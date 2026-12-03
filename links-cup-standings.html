@@ -217,6 +217,48 @@
       .seg button{ border:none; background:var(--surface); padding:7px 14px; font-weight:700; }
       .seg button.on{ background:var(--navy); color:#fff; }
 
+      /* ステージ2：時間×コート一覧 */
+      .ttwrap{ background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); overflow:hidden; }
+      table.tt{ width:100%; border-collapse:collapse; table-layout:fixed; font-size:12px; }
+      table.tt th, table.tt td{ border-bottom:1px solid var(--line); border-right:1px solid var(--line); padding:6px 5px; vertical-align:top; overflow-wrap:anywhere; }
+      table.tt th:last-child, table.tt td:last-child{ border-right:none; }
+      table.tt thead th{ background:var(--surface2); text-align:center; font-size:12.5px; }
+      table.tt th.tttime{ width:52px; text-align:center; font-weight:800; font-variant-numeric:tabular-nums; background:var(--surface2); }
+      table.tt td.ttempty{ color:var(--ink2); text-align:center; vertical-align:middle; }
+      .ttcell{ border-left:4px solid var(--line); padding-left:5px; }
+      .ttcell.c-s{ border-left-color:var(--cls-s); } .ttcell.c-u{ border-left-color:var(--cat-u); }
+      .ttcell.c-m{ border-left-color:var(--cat-m); } .ttcell.c-l{ border-left-color:var(--cat-l); }
+      .ttcell .ttlab{ font-weight:800; font-size:12px; line-height:1.35; }
+      .ttcell .ttteams{ font-weight:700; font-size:11.5px; line-height:1.4; margin-top:2px; }
+      .ttcell .ttteams .tbd{ color:var(--gold); }
+      .ttcell .ttscore{ font-size:11px; font-weight:800; color:var(--accent); margin-top:2px; font-variant-numeric:tabular-nums; }
+      .ttcell .ttref{ font-size:10.5px; color:var(--ink2); margin-top:2px; }
+      /* ステージ2：トーナメント山 */
+      .bracket{ display:grid; grid-template-columns:1fr; gap:10px; }
+      @media (min-width:900px){ .bracket{ grid-template-columns:1fr 1fr 1fr; } .bracket.mid{ grid-template-columns:1fr 1fr; max-width:820px; } }
+      .bcol{ display:flex; flex-direction:column; gap:10px; }
+      .bcol .bcol-title{ font-weight:800; font-size:13px; color:var(--ink2); text-align:center; background:var(--surface2); border:1px solid var(--line); border-radius:8px; padding:4px 6px; }
+      .bmatch{ background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:8px 10px; box-shadow:var(--shadow); }
+      .bmatch.cat-u{ border-color:rgba(168,220,30,.65); } .bmatch.cat-m{ border-color:rgba(255,171,74,.65); } .bmatch.cat-l{ border-color:rgba(45,212,191,.6); }
+      .bmatch .bhead{ display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; font-size:12px; color:var(--ink2); margin-bottom:5px; }
+      .bmatch .bhead .bname{ font-weight:800; color:var(--ink); font-size:13.5px; }
+      .bteam{ display:flex; gap:6px; align-items:baseline; padding:4px 6px; border-radius:6px; border-left:4px solid transparent; }
+      .bteam + .bteam{ margin-top:2px; }
+      .bteam .bn{ font-weight:700; flex:1 1 auto; overflow-wrap:anywhere; }
+      .bteam .bn.tbd{ color:var(--gold); font-weight:800; }
+      .bteam .bs{ font-size:12px; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
+      .bteam.is-win{ background:var(--accent-soft); border-left:5px solid var(--accent); }
+      .bteam.is-win .bn{ font-weight:800; }
+      .bteam.is-lose{ opacity:.62; }
+      .bpath{ display:flex; gap:6px; align-items:baseline; font-size:12px; margin-top:6px; padding-top:5px; }
+      .bpath.winpath{ border-top:3px solid var(--accent); }
+      .bpath.losepath{ border-top:2px dashed var(--ink2); }
+      .bpath .plab{ font-weight:800; flex:none; }
+      .bpath.winpath .plab{ color:var(--accent); } .bpath.losepath .plab{ color:var(--ink2); }
+      .linelegend{ display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12.5px; font-weight:700; margin:0 0 10px; }
+      .linelegend .ll-win{ border-top:3px solid var(--accent); padding-top:2px; }
+      .linelegend .ll-lose{ border-top:2px dashed var(--ink2); padding-top:3px; }
+
       .award{ display:grid; gap:8px; }
       @media (min-width:640px){ .award{ grid-template-columns:1fr 1fr; } }
       .award .abox{ background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 12px; box-shadow:var(--shadow); }
@@ -273,6 +315,35 @@
       #printArea .slip .sref .wline{ display:inline-block; width:34mm; height:auto; vertical-align:baseline; margin-left:2mm; }
       #printArea .slip .ssign{ margin-top:auto; }
       #printArea .slip .ssign td{ height:10mm; font-size:8.5px; color:#333; text-align:left; vertical-align:top; }
+      /* 印刷：時間×コート一覧 */
+      #printArea table.ttprint{ table-layout:fixed; font-size:10px; }
+      #printArea table.ttprint th, #printArea table.ttprint td{ text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+      #printArea table.ttprint th.ct2{ text-align:center; background:#eee; }
+      #printArea .ttplab{ font-weight:800; font-size:10px; }
+      #printArea .ttplab.cat-u{ color:#3f6212; } #printArea .ttplab.cat-m{ color:#9a3412; } #printArea .ttplab.cat-l{ color:#0f766e; } #printArea .ttplab.cat-s{ color:#92600a; }
+      #printArea .ttpteams{ font-weight:700; font-size:9.5px; line-height:1.35; }
+      #printArea .ttpscore{ font-weight:800; font-size:9.5px; }
+      #printArea .ttpref{ font-size:8.5px; color:#444; }
+      /* 印刷：トーナメント山 */
+      #printArea .pbr{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:4mm; margin-bottom:5mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+      #printArea .pbr.mid{ grid-template-columns:1fr 1fr; }
+      #printArea .pbrcol{ display:flex; flex-direction:column; gap:3mm; }
+      #printArea .pbrcol .pbrt{ font-weight:800; font-size:10.5px; text-align:center; background:#eee; border:1px solid #666; padding:2px; }
+      #printArea .pbm{ border:1.4px solid #444; border-radius:2mm; padding:2mm 2.4mm; break-inside:avoid; }
+      #printArea .pbm.cat-u{ border-color:#55701f; } #printArea .pbm.cat-m{ border-color:#b45309; } #printArea .pbm.cat-l{ border-color:#0f766e; }
+      #printArea .pbm .pbh{ font-size:9px; color:#333; display:flex; justify-content:space-between; gap:4px; }
+      #printArea .pbm .pbh .pbn{ font-weight:800; font-size:10.5px; color:#000; }
+      #printArea .pbteam{ display:flex; gap:4px; align-items:baseline; padding:1.2mm 1.5mm; margin-top:1mm; border-left:4px solid transparent; }
+      #printArea .pbteam.is-win{ background:#eef7d6; border-left:5px solid #55701f; font-weight:800; }
+      #printArea .pbteam.is-lose{ color:#555; }
+      #printArea .pbteam .pbtn2{ flex:1 1 auto; font-size:10px; font-weight:700; overflow-wrap:anywhere; }
+      #printArea .pbteam .pbtn2.tbd{ font-weight:800; }
+      #printArea .pbteam .pbts{ font-size:9.5px; font-weight:800; white-space:nowrap; }
+      #printArea .pbteam .wline{ display:block; border-bottom:1px solid #777; height:4mm; margin-top:0.6mm; }
+      #printArea .pbpath{ font-size:8.5px; margin-top:1.6mm; padding-top:1.2mm; }
+      #printArea .pbpath.winpath{ border-top:3px solid #222; }
+      #printArea .pbpath.losepath{ border-top:2px dashed #666; }
+      #printArea .pbpath .plab{ font-weight:800; }
       #printArea .pnote{ font-size:10.5px; color:#333; margin:0 0 6px; }
       #printArea h1{ font-size:17px; margin:0 0 2px; }
       #printArea h2{ font-size:14px; margin:14px 0 6px; }
@@ -801,6 +872,156 @@
         low.flat.forEach(function(f, i){ rank[13 + i] = f.id; });
       } else if(low && low.played > 0){ lowPending = true; }
       return { rank:rank, low:low, lowPending:lowPending };
+    }
+
+    /* ================= ステージ2：山・時間×コート ================= */
+    /* 勝者・敗者の進出先（太い実線＝勝者進出、点線＝敗者進出で示す） */
+    var S2_DEST = {
+      QF1:{ win:'上位準決勝①（15:30・④コート）', lose:'敗者準決勝①（16:00・④コート）' },
+      QF2:{ win:'上位準決勝①（15:30・④コート）', lose:'敗者準決勝①（16:00・④コート）' },
+      QF3:{ win:'上位準決勝②（15:30・⑤コート）', lose:'敗者準決勝②（16:00・⑤コート）' },
+      QF4:{ win:'上位準決勝②（15:30・⑤コート）', lose:'敗者準決勝②（16:00・⑤コート）' },
+      SF1:{ win:'上位決勝（17:00・④コート）', lose:'上位3位決定戦（16:30・④コート）' },
+      SF2:{ win:'上位決勝（17:00・④コート）', lose:'上位3位決定戦（16:30・④コート）' },
+      LS1:{ win:'5位決定戦（17:00・⑤コート）', lose:'7位決定戦（17:00・⑥コート）' },
+      LS2:{ win:'5位決定戦（17:00・⑤コート）', lose:'7位決定戦（17:00・⑥コート）' },
+      MS1:{ win:'中位決勝（16:30・⑤コート）', lose:'中位3位決定戦（16:00・⑥コート）' },
+      MS2:{ win:'中位決勝（16:30・⑤コート）', lose:'中位3位決定戦（16:00・⑥コート）' }
+    };
+    /* 総合順位が未確定でも山と一覧が出せるよう、ステージ2の試合オブジェクトを補って返す */
+    function s2Matches(matches){
+      var have = {};
+      matches.forEach(function(m){ if(m.kind === 'T') have[m.s2id] = true; });
+      var out = matches.filter(function(m){ return m.kind === 'T'; });
+      S2_DEFS.forEach(function(d){
+        if(have[d.id]) return;
+        var ra = resolveSrc(d.a), rb = resolveSrc(d.b);
+        var refItems = d.ref.map(function(r){
+          var x = resolveSrc(r);
+          return x.id ? {id:x.id} : {label:x.label};
+        });
+        var refParts = refItems.map(function(it){ return it.id ? teamName(it.id) : it.label; });
+        out.push({ id:'T-'+d.id, kind:'T', s2id:d.id, time:d.time, court:d.court, label:d.name, cat:d.cat,
+          aId:ra.id, bId:rb.id, aLabel:ra.label, bLabel:rb.label, refText: refParts.join('・'), refItems: refItems, key:'T:'+d.id });
+      });
+      return out;
+    }
+    function s2MatchById(list, id){
+      for(var i = 0; i < list.length; i++) if(list[i].s2id === id) return list[i];
+      return null;
+    }
+    function seedLabel(src){
+      /* 未定枠の場所がひと目で分かる表記：総合順位は「総合○位」、勝敗依存は試合名＋勝者/敗者 */
+      if(!src) return '未定';
+      if(src.rank) return '総合' + src.rank + '位';
+      var mid = src.win || src.lose || src.both;
+      var d = s2Def(mid);
+      var nm = d ? d.name : mid;
+      if(src.both) return nm + 'の両チーム';
+      return nm + (src.win ? ' 勝者' : ' 敗者');
+    }
+    function setsText(m){
+      var sets = getResult(m.key);
+      if(!sets || !matchWinner(sets)) return '';
+      return sets.map(function(x){ return x[0] + '-' + x[1]; }).join(' ');
+    }
+    /* 山の1試合（画面用）。未定チームはシード表記を大きく出し、手書き位置が分かるようにする */
+    function bracketMatchHTML(m){
+      if(!m) return '';
+      var ck = catKey(m.cat);
+      var sets = getResult(m.key);
+      var w = sets ? matchWinner(sets) : null;
+      var winnerId = w ? (w === 'a' ? m.aId : m.bId) : null;
+      var dest = S2_DEST[m.s2id];
+      function row(id, label, side){
+        var isW = winnerId && id === winnerId;
+        var isL = winnerId && id && id !== winnerId;
+        var name = id ? teamLabel(id) : '<span class="bn tbd">' + esc(seedLabelFor(m, side)) + '</span>';
+        var sc = '';
+        if(sets && matchWinner(sets)){
+          var mine = id === m.aId ? sets : (id === m.bId ? sets : null);
+          if(mine) sc = mine.map(function(x){ return id === m.aId ? x[0] : x[1]; }).join(' · ');
+        }
+        return '<div class="bteam' + (isW ? ' is-win' : isL ? ' is-lose' : '') + '">' +
+          (id ? '<span class="bn">' + name + '</span>' : name) +
+          (isW ? '<span class="winmark">○ 勝</span>' : '') +
+          (sc ? '<span class="bs">' + sc + '</span>' : '') + '</div>';
+      }
+      var h = '<div class="bmatch cat-' + ck + '">' +
+        '<div class="bhead"><span class="court">' + COURT_MARK[m.court] + '</span><span class="bname">' + esc(m.label) + '</span>' +
+        '<span>' + esc(m.time) + '</span><span class="tag catchip cat-' + ck + '">' + esc(m.cat) + '</span>' +
+        (w ? '<span class="stchip done">終了</span>' : '<span class="stchip">未実施</span>') + '</div>' +
+        row(m.aId, m.aLabel, 'a') + row(m.bId, m.bLabel, 'b');
+      if(setsText(m)) h += '<div class="note" style="margin:4px 0 0">セットスコア：' + esc(setsText(m)) + '</div>';
+      if(dest){
+        var oc = s2Outcome(m.s2id);
+        h += '<div class="bpath winpath"><span class="plab">勝者 →</span><span>' + esc(dest.win) + (oc ? '：' + esc(teamName(oc.winner)) : '') + '</span></div>' +
+          '<div class="bpath losepath"><span class="plab">敗者 →</span><span>' + esc(dest.lose) + (oc ? '：' + esc(teamName(oc.loser)) : '') + '</span></div>';
+      }
+      h += '<div class="note" style="margin:5px 0 0">審判：' + esc(m.refText || '―') + '</div></div>';
+      return h;
+    }
+    function seedLabelFor(m, side){
+      var d = s2Def(m.s2id);
+      if(!d) return side === 'a' ? (m.aLabel || '未定') : (m.bLabel || '未定');
+      return seedLabel(side === 'a' ? d.a : d.b);
+    }
+    function bracketHTML(matches){
+      var list = s2Matches(matches);
+      function col(title, ids){
+        var h = '<div class="bcol"><div class="bcol-title">' + esc(title) + '</div>';
+        ids.forEach(function(id){ h += bracketMatchHTML(s2MatchById(list, id)); });
+        return h + '</div>';
+      }
+      var h = '<div class="linelegend"><span class="ll-win">太い実線＝勝者の進出先</span><span class="ll-lose">点線＝敗者の進出先</span>' +
+        '<span>黄色の表記は未定枠（シード）です。印刷した山では、その枠の下の線に手書きでチーム名を入れられます。</span></div>';
+      h += '<h3 class="sub">上位トーナメント（総合1〜8位）</h3><div class="bracket">' +
+        col('準々決勝', ['QF1','QF2','QF3','QF4']) +
+        col('準決勝・敗者準決勝', ['SF1','SF2','LS1','LS2']) +
+        col('決勝・順位決定戦', ['UF','U3','P5','P7']) + '</div>';
+      h += '<h3 class="sub">中位トーナメント（総合9〜12位）</h3><div class="bracket mid">' +
+        col('準決勝', ['MS1','MS2']) +
+        col('決勝・3位決定戦', ['MF','M3']) + '</div>';
+      h += '<h3 class="sub">下位リーグ（総合13〜15位・総当たり）</h3><div class="bracket">' +
+        '<div class="bcol"><div class="bcol-title">リーグ戦（3試合）</div>' +
+        bracketMatchHTML(s2MatchById(list, 'LL1')) + bracketMatchHTML(s2MatchById(list, 'LL2')) + bracketMatchHTML(s2MatchById(list, 'LL3')) +
+        '</div><div class="bcol"><div class="bcol-title">決め方</div><div class="bmatch cat-l"><p class="note" style="margin:0">3チーム総当たりで13〜15位を決めます。順位表は下の「下位リーグ」に自動で集計されます（同率はジャンケンで解消）。</p></div></div></div>';
+      return h;
+    }
+    /* 午後の部（14:30以降）の時間×コート一覧。Sクラスの試合も同じ表に入れて全体が見渡せるようにする */
+    function timetableHTML(matches){
+      var all = matches.slice();
+      /* ステージ2は未生成でも予定として補う */
+      var haveT = {};
+      all.forEach(function(m){ if(m.kind === 'T') haveT[m.s2id] = true; });
+      s2Matches(all).forEach(function(m){ if(!haveT[m.s2id]) all.push(m); });
+      var rows = all.filter(function(m){ return timeMin(m.time) >= timeMin('14:30'); });
+      var times = [];
+      rows.forEach(function(m){ if(times.indexOf(m.time) < 0) times.push(m.time); });
+      times.sort(function(a, b){ return timeMin(a) - timeMin(b); });
+      var h = '<div class="ttwrap"><table class="tt"><thead><tr><th class="tttime">時刻</th>';
+      for(var c = 1; c <= 6; c++) h += '<th>' + COURT_MARK[c] + 'コート</th>';
+      h += '</tr></thead><tbody>';
+      times.forEach(function(t){
+        h += '<tr><th class="tttime">' + esc(t) + '</th>';
+        for(var c2 = 1; c2 <= 6; c2++){
+          var m = null;
+          rows.forEach(function(x){ if(x.time === t && x.court === c2) m = x; });
+          if(!m){ h += '<td class="ttempty">―</td>'; continue; }
+          var ck = m.kind === 'S' ? 's' : catKey(m.cat);
+          var an = m.aId ? esc(teamName(m.aId)) : '<span class="tbd">' + esc(m.kind === 'T' ? seedLabelFor(m, 'a') : (m.aLabel || '未定')) + '</span>';
+          var bn = m.bId ? esc(teamName(m.bId)) : '<span class="tbd">' + esc(m.kind === 'T' ? seedLabelFor(m, 'b') : (m.bLabel || '未定')) + '</span>';
+          var sc = setsText(m);
+          h += '<td><div class="ttcell c-' + ck + '"><div class="ttlab">' + esc(m.label) + '</div>' +
+            '<div class="ttteams">' + an + ' vs ' + bn + '</div>' +
+            (sc ? '<div class="ttscore">' + esc(sc) + '</div>' : '') +
+            '<div class="ttref">審判：' + esc(m.refText || '―') + '</div></div></td>';
+        }
+        h += '</tr>';
+      });
+      h += '</tbody></table></div>' +
+        '<p class="note">色分け：左の帯が金＝Sクラス、黄緑＝上位、オレンジ＝中位、青緑＝下位。黄色の表記は対戦チーム未定の枠です。</p>';
+      return h;
     }
 
     /* ================= Supabase 同期 ================= */
@@ -1357,6 +1578,12 @@
             ((ov.groups.some(function(g){ return g.tied; }) || !isUnlocked()) ? ' disabled' : '') + '>総合順位を確定してステージ2を作る</button></div>' +
             (ov.groups.some(function(g){ return g.tied; }) ? '<p class="note">同率のジャンケン結果を入力すると確定できます。</p>' : '');
         }
+        h += '<h3 class="sub">午後の部 時間×コート一覧（14:30以降・予定）</h3>' +
+          '<p class="note">総合順位が確定すると、黄色のシード表記が実際のチーム名に置き換わります。未定の枠はシード表記のまま印刷でき、手書きで書き込めます。</p>' +
+          timetableHTML(matches) +
+          '<h3 class="sub">ステージ2 トーナメント表（山・予定）</h3>' + bracketHTML(matches) +
+          '<div class="toolrow"><button class="btn navy" data-act="print" data-p="bracket">トーナメント表を印刷</button>' +
+          '<button class="btn navy" data-act="print" data-p="s2grid">時間×コート一覧を印刷</button></div>';
         return h;
       }
       /* 確定済み */
@@ -1380,6 +1607,11 @@
           s.wins + '</td><td>' + s.losses + '</td><td>' + fmtRatio(s) + '</td><td>' + (s.pf - s.pa > 0 ? '+' : '') + (s.pf - s.pa) + '</td><td style="text-align:left"><span class="dest cat-' + dck + '">' + dest + '</span></td></tr>';
       });
       h += '</tbody></table></div>';
+      h += '<h3 class="sub">午後の部 時間×コート一覧（14:30以降）</h3>' + timetableHTML(matches) +
+        '<div class="toolrow"><button class="btn navy" data-act="print" data-p="s2grid">時間×コート一覧を印刷</button></div>';
+      h += '<h3 class="sub">ステージ2 トーナメント表（山）</h3>' + bracketHTML(matches) +
+        '<div class="toolrow"><button class="btn navy" data-act="print" data-p="bracket">トーナメント表を印刷（得点・進出先つき）</button></div>' +
+        '<p class="note">山は結果が入るたびに自動で更新されます。勝者は太い実線、敗者は点線で進出先を示し、全試合が終わった状態で印刷すると、得点つきの完成版トーナメント表になります。そのままPDF保存もできます。</p>';
       /* 下位リーグ */
       var low = lowerStandings(matches);
       if(low){
@@ -1448,8 +1680,11 @@
         '<button class="btn navy" data-act="print" data-p="schedule">対戦表（コート別予定表）を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="slips">得点記入票を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="stage2">総合順位・ステージ2進行表を印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="bracket">トーナメント表（山）を印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="s2grid">時間×コート一覧を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="results">全試合の結果一覧を印刷</button></div>' +
-        '<p class="note">印刷物はすべてこの画面から出せます。ボタンを押すと印刷用レイアウトのプレビューが開くので、そのままブラウザの印刷機能から印刷してください。PDFで保存したいときは、印刷画面で送信先を「PDFとして保存」に変えてください。星取表・対戦表・記入票・進行表はA4横、結果一覧はA4縦です。</p>' +
+        '<p class="note">印刷物はすべてこの画面から出せます。ボタンを押すと印刷用レイアウトのプレビューが開くので、そのままブラウザの印刷機能から印刷してください。PDFで保存したいときは、印刷画面で送信先を「PDFとして保存」に変えてください。星取表・対戦表・記入票・進行表・トーナメント表・時間×コート一覧はA4横、結果一覧はA4縦です。</p>' +
+        '<p class="note">トーナメント表（山）は、総合順位を確定するとチーム名が入り、結果が入るたびに得点と勝者・敗者の進出先（太い実線＝勝者、点線＝敗者）が更新されます。まだ決まっていない枠は「総合1位」「準々決勝① 勝者」のようなシード表記＋手書き用の線で出るので、印刷して手書きで進めることもできます。全試合終了後に印刷すると、得点つきの完成版になります。時間×コート一覧は14:30以降の全コートの予定を1枚で見渡せる表です（Sクラスの試合も含みます）。</p>' +
         '<p class="note">得点記入票はA4横に6試合分（3列×2段）で、対戦カードと同じデータから作ります。組分けを確定すると予選30試合の記入票にそのチーム名が印字され、ステージ2は対戦チームが決まっている試合は実名、まだ決まっていない試合は「総合1位」などのシード表記＋手書き用の線で出ます。組分けを変えたら、印刷し直せば新しい内容になります。</p>' +
         '<h3 class="sub">バックアップ</h3><div class="toolrow">' +
         '<button class="btn sub" data-act="export">JSONを書き出す</button>' +
@@ -1584,6 +1819,90 @@
         '<td style="width:30%">記録者氏名</td><td style="width:35%">上段チーム主将　確認サイン</td><td style="width:35%">下段チーム主将　確認サイン</td>' +
         '</tr></tbody></table></div>';
     }
+    /* 印刷：トーナメント山の1試合。未定枠はシード表記＋手書き線、終了試合は勝者を太字・帯で示す */
+    function printBracketMatchHTML(m){
+      if(!m) return '';
+      var ck = catKey(m.cat);
+      var sets = getResult(m.key);
+      var w = sets ? matchWinner(sets) : null;
+      var winnerId = w ? (w === 'a' ? m.aId : m.bId) : null;
+      var dest = S2_DEST[m.s2id];
+      function row(id, side){
+        var isW = winnerId && id === winnerId;
+        var isL = winnerId && id && id !== winnerId;
+        var name = id ? esc(teamName(id)) + (classKey(id) ? '（' + classKey(id) + 'クラス）' : '')
+          : esc(seedLabelFor(m, side)) + '<span class="wline"></span>';
+        var sc = '';
+        if(sets && matchWinner(sets) && id){
+          sc = sets.map(function(x){ return side === 'a' ? x[0] : x[1]; }).join(' · ');
+        }
+        return '<div class="pbteam' + (isW ? ' is-win' : isL ? ' is-lose' : '') + '"><span class="pbtn2' + (id ? '' : ' tbd') + '">' + name + '</span>' +
+          (isW ? '<span>○勝</span>' : '') + (sc ? '<span class="pbts">' + sc + '</span>' : '') + '</div>';
+      }
+      var h = '<div class="pbm cat-' + ck + '"><div class="pbh"><span class="pbn">' + esc(m.label) + '</span><span>' + esc(m.time) + '・' + COURT_MARK[m.court] + 'コート・' + esc(m.cat) + '</span></div>' +
+        row(m.aId, 'a') + row(m.bId, 'b');
+      if(setsText(m)) h += '<div style="font-size:9px;font-weight:700;margin-top:1mm">セットスコア：' + esc(setsText(m)) + '</div>';
+      if(dest){
+        var oc = s2Outcome(m.s2id);
+        h += '<div class="pbpath winpath"><span class="plab">勝者 →</span> ' + esc(dest.win) + (oc ? '：' + esc(teamName(oc.winner)) : '') + '</div>' +
+          '<div class="pbpath losepath"><span class="plab">敗者 →</span> ' + esc(dest.lose) + (oc ? '：' + esc(teamName(oc.loser)) : '') + '</div>';
+      }
+      h += '<div style="font-size:8.5px;color:#444;margin-top:1mm">審判：' + esc(m.refText || '―') + '</div></div>';
+      return h;
+    }
+    function printBracketHTML(matches){
+      var list = s2Matches(matches);
+      function col(title, ids){
+        var h = '<div class="pbrcol"><div class="pbrt">' + esc(title) + '</div>';
+        ids.forEach(function(id){ h += printBracketMatchHTML(s2MatchById(list, id)); });
+        return h + '</div>';
+      }
+      var h = '<p class="pnote">太い実線＝勝者の進出先／点線＝敗者の進出先。シード表記の枠は未定枠で、下の線に手書きでチーム名を入れられます。色分け：黄緑＝上位、オレンジ＝中位、青緑＝下位。</p>';
+      h += '<h2>上位トーナメント（総合1〜8位）</h2><div class="pbr">' +
+        col('準々決勝', ['QF1','QF2','QF3','QF4']) +
+        col('準決勝・敗者準決勝', ['SF1','SF2','LS1','LS2']) +
+        col('決勝・順位決定戦', ['UF','U3','P5','P7']) + '</div>';
+      h += '<h2>中位トーナメント（総合9〜12位）</h2><div class="pbr mid">' +
+        col('準決勝', ['MS1','MS2']) + col('決勝・3位決定戦', ['MF','M3']) + '</div>';
+      h += '<h2>下位リーグ（総合13〜15位・総当たり）</h2><div class="pbr mid">' +
+        col('リーグ戦', ['LL1','LL2','LL3']) +
+        '<div class="pbrcol"><div class="pbrt">決め方</div><div class="pbm cat-l"><div style="font-size:9.5px">3チーム総当たりで13〜15位を決めます。同率の場合はジャンケン結果で決まります。</div></div></div></div>';
+      return h;
+    }
+    /* 印刷：午後の部 時間×コート一覧 */
+    function printTTGridHTML(matches){
+      var all = matches.slice();
+      var haveT = {};
+      all.forEach(function(m){ if(m.kind === 'T') haveT[m.s2id] = true; });
+      s2Matches(all).forEach(function(m){ if(!haveT[m.s2id]) all.push(m); });
+      var rows = all.filter(function(m){ return timeMin(m.time) >= timeMin('14:30'); });
+      var times = [];
+      rows.forEach(function(m){ if(times.indexOf(m.time) < 0) times.push(m.time); });
+      times.sort(function(a, b){ return timeMin(a) - timeMin(b); });
+      var h = '<p class="pnote">午後の部（14:30以降）の時間×コート一覧です。Sクラスの試合も含みます。未定の枠はシード表記で出ます。</p>' +
+        '<table class="ttprint"><thead><tr><th class="ct2" style="width:9mm">時刻</th>';
+      for(var c = 1; c <= 6; c++) h += '<th class="ct2">' + COURT_MARK[c] + 'コート</th>';
+      h += '</tr></thead><tbody>';
+      times.forEach(function(t){
+        h += '<tr><td class="ct2" style="font-weight:800">' + esc(t) + '</td>';
+        for(var c2 = 1; c2 <= 6; c2++){
+          var m = null;
+          rows.forEach(function(x){ if(x.time === t && x.court === c2) m = x; });
+          if(!m){ h += '<td style="text-align:center;color:#888">―</td>'; continue; }
+          var ck = m.kind === 'S' ? 's' : catKey(m.cat);
+          var an = m.aId ? esc(teamName(m.aId)) : esc(m.kind === 'T' ? seedLabelFor(m, 'a') : (m.aLabel || '未定'));
+          var bn = m.bId ? esc(teamName(m.bId)) : esc(m.kind === 'T' ? seedLabelFor(m, 'b') : (m.bLabel || '未定'));
+          var sc = setsText(m);
+          h += '<td><div class="ttplab cat-' + ck + '">' + esc(m.label) + '</div>' +
+            '<div class="ttpteams">' + an + ' vs ' + bn + '</div>' +
+            (sc ? '<div class="ttpscore">' + esc(sc) + '</div>' : '') +
+            '<div class="ttpref">審判：' + esc(m.refText || '―') + '</div></td>';
+        }
+        h += '</tr>';
+      });
+      h += '</tbody></table>';
+      return h;
+    }
     function buildPrint(kind){
       var matches = buildMatches();
       var area = document.getElementById('printArea');
@@ -1649,6 +1968,21 @@
           });
           h += '</tbody></table>';
         }
+      } else if(kind === 'bracket'){
+        area.className = '';
+        h += printBracketHTML(matches);
+        if(state.overall){
+          var fin2 = finalStandings(matches);
+          h += '<h2>最終順位</h2><table><thead><tr><th class="ct">順位</th><th class="tm">チーム</th><th class="ct">クラス</th></tr></thead><tbody>';
+          for(var r2 = 1; r2 <= 15; r2++){
+            var id2 = fin2.rank[r2];
+            h += '<tr><td class="ct">' + r2 + '</td><td class="tm">' + (id2 ? esc(teamName(id2)) : '―') + '</td><td class="ct">' + (id2 ? teamClass(id2) : '') + '</td></tr>';
+          }
+          h += '</tbody></table>';
+        }
+      } else if(kind === 's2grid'){
+        area.className = '';
+        h += '<h2>午後の部 時間×コート一覧（14:30以降）</h2>' + printTTGridHTML(matches);
       } else if(kind === 'slips'){
         area.className = 'slipsmode';
         var sms = slipMatches();
