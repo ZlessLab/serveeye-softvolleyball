@@ -135,13 +135,24 @@
       .tname .cls{ font-size:11px; font-weight:700; color:var(--ink2); border:1px solid var(--line); border-radius:4px; padding:0 4px; margin-left:5px; vertical-align:2px; }
       .tname.tbd{ color:var(--ink2); font-weight:600; font-size:14px; }
       .winmark{ color:var(--accent); font-weight:800; margin-left:6px; }
-      .sets{ margin-top:8px; border-top:1px dashed var(--line); padding-top:8px; display:grid; gap:5px; }
-      .setrow{ display:flex; align-items:center; gap:6px; }
-      .setrow .sl{ font-size:12px; color:var(--ink2); width:66px; flex:none; white-space:nowrap; }
+      .sets{ margin-top:8px; border-top:1px dashed var(--line); padding-top:8px; display:grid; gap:9px; }
+      /* 入力エリア先頭の補足：どちらの欄にどちらの点数を入れるかを1行で示す */
+      .setguide{ font-size:12.5px; font-weight:700; line-height:1.5; background:var(--surface2);
+        border:1px solid var(--line); border-radius:8px; padding:6px 9px; }
+      .setguide .scteam{ white-space:nowrap; word-break:keep-all; }
+      /* セット入力：チーム名（クラス色）を入力欄の真上に付け、名前と欄が対になるようにする */
+      .setrow{ display:block; }
+      .setrow .sl{ display:block; font-size:12px; color:var(--ink2); width:auto; font-weight:700; white-space:nowrap; margin-bottom:2px; }
+      .setpair{ display:flex; align-items:flex-end; gap:6px; }
+      .scorelab{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; gap:2px; }
+      .scteam{ font-size:12.5px; font-weight:800; line-height:1.3; word-break:keep-all; overflow-wrap:anywhere; }
+      .scorelab .scteam{ text-align:center; }
+      .scteam.tbdname{ color:var(--gold); }
+      .scorelab input{ width:100%; max-width:96px; }
+      .setpair .dash{ color:var(--ink2); flex:none; padding-bottom:9px; }
+      .setpair .swin{ font-size:12px; font-weight:700; color:var(--ink2); flex:none; padding-bottom:9px; }
       .statusrow .event .nb{ white-space:nowrap; }
-      .setrow input{ width:56px; text-align:center; font-variant-numeric:tabular-nums; border:1px solid var(--line); border-radius:7px; background:var(--surface2); padding:5px 2px; }
-      .setrow .dash{ color:var(--ink2); }
-      .setrow .swin{ font-size:12px; font-weight:700; color:var(--ink2); }
+      .setrow input{ text-align:center; font-variant-numeric:tabular-nums; border:1px solid var(--line); border-radius:7px; background:var(--surface2); padding:5px 2px; }
       .card .actions{ display:flex; gap:8px; margin-top:10px; align-items:center; flex-wrap:wrap; }
       .btn{ border:1px solid var(--accent); background:var(--accent); color:var(--accent-ink); border-radius:8px; padding:6px 16px; font-weight:700; }
       .btn.sub{ background:var(--surface); color:var(--ink); border-color:var(--line); }
@@ -242,8 +253,14 @@
       table.mx td.cell.l .mk{ color:var(--warn); }
       table.mx td.cell .ssc{ display:block; font-weight:800; font-size:13px; }
       table.mx td.cell .spts{ display:block; font-size:10.5px; color:var(--ink2); white-space:nowrap; margin-top:1px; }
+      table.mx td.cell .spts .sptline{ display:block; line-height:1.4; }
+      /* 結果表示のセット点数：紙の記入票と同じく、セットごとに縦に並べる（画面表示専用） */
+      .setlines{ display:inline-flex; flex-direction:column; vertical-align:top; }
+      .setlines .setline{ display:block; white-space:nowrap; line-height:1.4; }
       table.mx td.yet{ color:var(--ink2); }
-      table.mx td.diag{ background-color:var(--surface2); background-image:linear-gradient(to top right, transparent calc(50% - 1px), var(--line) calc(50% - 1px), var(--line) calc(50% + 1px), transparent calc(50% + 1px)); }
+      /* 自分同士のマスの斜線は、マスの内側に縮めて描く。隣のマスとつながって
+         表全体を横切る1本の線に見えないようにする */
+      table.mx td.diag{ background-color:var(--surface2); background-image:linear-gradient(to top right, transparent calc(50% - 1px), var(--line) calc(50% - 1px), var(--line) calc(50% + 1px), transparent calc(50% + 1px)); background-size:60% 60%; background-position:center; background-repeat:no-repeat; }
 
       /* tie (janken) panel */
       .tiepanel{ background:var(--gold-soft); border:1px solid var(--gold); border-radius:10px; padding:10px 12px; margin:10px 0; }
@@ -1219,6 +1236,14 @@
       if(!sets || !matchWinner(sets)) return '';
       return sets.map(function(x){ return x[0] + '-' + x[1]; }).join(' ');
     }
+    /* 画面表示専用：セットごとの点数を縦に並べたHTML（1セット＝1行）。
+       紙の記入票で「× 0-2」の下に「8-15」「8-15」と縦に書くのと同じ並び。
+       印刷物は setsText の横並びのまま変えない */
+    function setsLinesHTML(m){
+      var sets = getResult(m.key);
+      if(!sets || !matchWinner(sets)) return '';
+      return '<span class="setlines">' + sets.map(function(x){ return '<span class="setline">' + x[0] + '-' + x[1] + '</span>'; }).join('') + '</span>';
+    }
     /* 山の1試合（画面用）。未定チームはシード表記を大きく出し、手書き位置が分かるようにする */
     function bracketMatchHTML(m){
       if(!m) return '';
@@ -1246,7 +1271,7 @@
         '<span>' + esc(m.time) + '</span><span class="tag catchip cat-' + ck + '">' + esc(m.cat) + '</span>' +
         (w ? '<span class="stchip done">終了</span>' : '<span class="stchip">未実施</span>') + '</div>' +
         row(m.aId, m.aLabel, 'a') + row(m.bId, m.bLabel, 'b');
-      if(setsText(m)) h += '<div class="note" style="margin:4px 0 0">セットスコア：' + esc(setsText(m)) + '</div>';
+      if(setsText(m)) h += '<div class="note" style="margin:4px 0 0">セットスコア：' + setsLinesHTML(m) + '</div>';
       if(dest){
         var oc = s2Outcome(m.s2id);
         h += '<div class="bpath winpath"><span class="plab">勝者 →</span><span>' + esc(dest.win) + (oc ? '：' + esc(teamName(oc.winner)) : '') + '</span></div>' +
@@ -1313,7 +1338,7 @@
           var sc = setsText(m);
           h += '<td><div class="ttcell c-' + ck + '"><div class="ttlab">' + esc(m.label) + '</div>' +
             '<div class="ttteams">' + vsStackHTML(an, bn) + '</div>' +
-            (sc ? '<div class="ttscore">' + esc(sc) + '</div>' : '') +
+            (sc ? '<div class="ttscore">' + setsLinesHTML(m) + '</div>' : '') +
             '<div class="ttref">審判：' + esc(m.refText || '―') + '</div></div></td>';
         }
         h += '</tr>';
@@ -1538,7 +1563,7 @@
           var win = sw > sl;
           h += '<td class="cell ' + (win ? 'w' : 'l') + '"><span class="mk">' + (win ? '○' : '×') + '</span>' +
             '<span class="ssc">' + sw + '-' + sl + '</span>' +
-            '<span class="spts">' + mine.map(function(x){ return x[0] + '-' + x[1]; }).join(' ') + '</span></td>';
+            '<span class="spts">' + mine.map(function(x){ return '<span class="sptline">' + x[0] + '-' + x[1] + '</span>'; }).join('') + '</span></td>';
         });
         h += '</tr>';
       });
@@ -1662,16 +1687,27 @@
       h += '<div style="text-align:center;color:var(--ink2);font-size:12px">― 対 ―</div>';
       h += teamRow(m.bId, m.bLabel);
       var disabled = (!m.aId || !m.bId || !canEdit) ? ' disabled' : '';
-      h += '<div class="sets">';
+      /* 入力欄の真上に付けるチーム名（クラス色）。名前と欄が対になっていることを一目で分かるようにする */
+      function scoreNameHTML(id, label){
+        if(id){ var c = classKey(id); return '<span class="scteam' + (c ? ' tc-' + c.toLowerCase() : '') + '">' + esc(teamName(id)) + '</span>'; }
+        return '<span class="scteam tbdname">' + esc(label || '未定') + '</span>';
+      }
+      var aScoreName = scoreNameHTML(m.aId, m.aLabel);
+      var bScoreName = scoreNameHTML(m.bId, m.bLabel);
+      h += '<div class="sets">' +
+        '<div class="setguide">点数は、チーム名のついた欄に入れてください（左の欄＝' + aScoreName + '／右の欄＝' + bScoreName + '）</div>';
       for(var i = 0; i < 3; i++){
         var sv = sets[i] || [null, null];
         var show3 = i < 2 || sets.length > 2 || isSplit(sets[0], sets[1]);
         h += '<div class="setrow" data-setrow="' + i + '"' + (i === 2 && !show3 ? ' style="display:none"' : '') + '>' +
           '<span class="sl">第' + (i + 1) + 'セット</span>' +
-          '<input type="number" inputmode="numeric" min="0" max="17" data-score="a' + i + '" value="' + (sv[0] == null ? '' : sv[0]) + '"' + disabled + '>' +
+          '<div class="setpair">' +
+          '<label class="scorelab">' + aScoreName +
+          '<input type="number" inputmode="numeric" min="0" max="17" data-score="a' + i + '" value="' + (sv[0] == null ? '' : sv[0]) + '"' + disabled + '></label>' +
           '<span class="dash">―</span>' +
-          '<input type="number" inputmode="numeric" min="0" max="17" data-score="b' + i + '" value="' + (sv[1] == null ? '' : sv[1]) + '"' + disabled + '>' +
-          '<span class="swin" data-setwin="' + i + '">' + setWinText(sets[i]) + '</span></div>';
+          '<label class="scorelab">' + bScoreName +
+          '<input type="number" inputmode="numeric" min="0" max="17" data-score="b' + i + '" value="' + (sv[1] == null ? '' : sv[1]) + '"' + disabled + '></label>' +
+          '<span class="swin" data-setwin="' + i + '">' + setWinText(sets[i]) + '</span></div></div>';
       }
       h += '</div>' +
         '<div class="winconfirm hidden" data-winconfirm></div>' +
@@ -2586,7 +2622,7 @@
           var an = m.aId ? esc(teamName(m.aId)) : esc(m.kind === 'T' ? seedLabelFor(m, 'a') : (m.aLabel || '未定'));
           var bn = m.bId ? esc(teamName(m.bId)) : esc(m.kind === 'T' ? seedLabelFor(m, 'b') : (m.bLabel || '未定'));
           var mt = resultMetaText(m.key);
-          h += '<tr><td class="match-time" style="text-align:left;font-variant-numeric:tabular-nums">' + esc(m.time) + '</td><td class="match-court" style="text-align:left">' + COURT_MARK[m.court] + '</td><td class="tm match-label">' + esc(m.label) + (isBorrowedMatch(m) ? '（借用枠・本部入力）' : '') + '</td><td class="tm">' + vsStackHTML(an, bn) + '</td><td style="text-align:left;font-weight:700;white-space:nowrap">' + (sc ? esc(sc) : '<span style="color:var(--ink2)">―</span>') + '</td><td style="text-align:left;font-size:12px;color:var(--ink2)">' + esc(mt || '') + '</td></tr>';
+          h += '<tr><td class="match-time" style="text-align:left;font-variant-numeric:tabular-nums">' + esc(m.time) + '</td><td class="match-court" style="text-align:left">' + COURT_MARK[m.court] + '</td><td class="tm match-label">' + esc(m.label) + (isBorrowedMatch(m) ? '（借用枠・本部入力）' : '') + '</td><td class="tm">' + vsStackHTML(an, bn) + '</td><td style="text-align:left;font-weight:700;white-space:nowrap">' + (sc ? setsLinesHTML(m) : '<span style="color:var(--ink2)">―</span>') + '</td><td style="text-align:left;font-size:12px;color:var(--ink2)">' + esc(mt || '') + '</td></tr>';
         });
         h += '</tbody></table></div>';
         return h;
