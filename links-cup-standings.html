@@ -1957,7 +1957,7 @@
         '<p class="note">・借用枠：コート②③の予選試合は「借用枠・本部入力」と表示され、コート担当の画面では注意書きが出て入力が止まります（本部PINだけ入力できます）。<br>・入力中ロック：誰かがカードの入力を始めると、他の端末の同じカードに「入力中（本部／コート○が入力しています）」と出て入力できません。ただし画面を開いているだけ・見ているだけでは入力中にはならず、入力欄から離れたときや、入力が止まって45秒たったときに自動で解除されます（本部が入力画面を開きっぱなしにしていても、他の端末が締め出されることはありません）。画面を閉じる・裏に回したときもその端末の入力中は解除されます。本部は「引き継いで入力する」で上書きして引き継げます。<br>・古い画面の上書き防止：カードを開いた後に他端末でその試合が保存されていた場合、保存しても「この試合は既に入力済みです」と出て上書きしません。<br>・二重保存防止：同じ内容の再保存は何もしません。<br>・入力の記録：各試合に「誰が（本部／コート○）・いつ保存したか」が残り、カードと閲覧ページの結果一覧に小さく表示されます。紙の記入票との照合に使ってください。<br>・本部の代行：本部PINは全試合をいつでも入力・編集できます。担当が戻ったときは、共有により担当の画面は自動で次の試合になっています。</p>' +
         '<h3 class="sub">同期</h3><div class="toolrow">' +
         '<button class="btn sub" data-act="sync-now">今すぐ同期を確認</button></div>' +
-        '<p class="note">データは自動で保存・共有されます（画面表示中は約20秒ごとに最新を確認）。現在のデータ版数：' + rev + '</p>' +
+        '<p class="note">データは自動で保存・共有されます（画面表示中は約10秒ごとに最新を確認）。現在のデータ版数：' + rev + '</p>' +
         '<h3 class="sub">リセット</h3><div class="toolrow">' +
         '<button class="btn sub" data-act="reset" style="color:var(--warn);border-color:var(--warn)"' + (isHQ() ? '' : ' disabled') + '>全データを初期状態に戻す</button></div>' +
         '<p class="note">組分け・得点・順位などすべて消えます。共有している全端末にも反映されます。本部PIN・コートPINも初期値に戻ります。</p>';
@@ -2321,7 +2321,7 @@
     function renderViewer(){
       var matches = buildMatches();
       var tabs = [['standings','星取表'],['rank','順位'],['courts','コートの試合'],['stage2','第2ステージ']];
-      var h = '<p class="note" style="margin-top:14px">閲覧専用ページです。ボタンや入力欄はありません。試合結果は自動で更新されます（約20秒ごと）。見たい情報をタブで選んでください。</p>' + legendHTML(true);
+      var h = '<p class="note" style="margin-top:14px">閲覧専用ページです。ボタンや入力欄はありません。試合結果は自動で更新されます（約10秒ごと）。見たい情報をタブで選んでください。</p>' + legendHTML(true);
       h += '<div class="vtabs" role="tablist">' + tabs.map(function(tb){ return '<button data-vtab="' + tb[0] + '"' + (viewerTab===tb[0] ? ' class="active"' : '') + '>' + tb[1] + '</button>'; }).join('') + '</div>';
       if(viewerTab === 'standings'){
         h += '<h2 class="sec">星取表</h2>';
@@ -2892,7 +2892,7 @@
       netOk = false;
       renderSync();
     });
-    setInterval(pollRemote, 20000);
+    setInterval(pollRemote, 10000);
     if(!viewerMode){
       fetchLocks().then(function(){ if(!editing) render(); }).catch(function(){});
       setInterval(pollLocks, 8000);
