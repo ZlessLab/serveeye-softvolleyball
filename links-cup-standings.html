@@ -1320,7 +1320,11 @@
       if(act === 'tie-save'){
         var pid = el.getAttribute('data-panel');
         var reg = tieRegistry[pid];
-        var panel = el.closest('[data-panel]');
+        if(!reg) return;
+        /* ボタン自身も data-panel を持つため、closest('[data-panel]') だとボタンが返ってしまう。
+           パネルの div（.tiepanel）を明示的に探す */
+        var panel = el.closest('.tiepanel') || document.querySelector('div.tiepanel[data-panel="' + pid + '"]');
+        if(!panel) return;
         var tmsg = panel.querySelector('[data-tie-msg]');
         var order = new Array(reg.ids.length).fill(null);
         var bad = false;
@@ -1330,7 +1334,7 @@
           if(!pos || order[pos - 1]) bad = true;
           else order[pos - 1] = tid;
         });
-        if(bad || order.some(function(x){ return !x; })){ tmsg.textContent = '全チームに重ならない順位を選んでください。'; return; }
+        if(bad || order.some(function(x){ return !x; })){ if(tmsg) tmsg.textContent = '全チームに重ならない順位を選んでください。'; return; }
         state.ties[tieKey(reg.context, reg.ids)] = order;
         mutate();
         return;
