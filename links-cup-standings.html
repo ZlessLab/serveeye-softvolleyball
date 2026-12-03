@@ -363,6 +363,19 @@
       #printArea .mx td{ font-size:13px; padding:5px 5px; }
       #printArea .mx .sc{ display:block; font-size:11px; color:#333; }
       #printArea .diag{ background:#ddd; }
+      /* 星取表マトリクスは列数が多く、自動レイアウトだと内容の最小幅の合計が
+         印刷可能幅を超えて右端の列が切れる。固定レイアウトで表幅＝印刷可能幅にし、
+         列幅を割合で配分する。セット点数は1セット1行の縦積みにしてマスを細く保つ */
+      #printArea table.mx{ table-layout:fixed; }
+      #printArea .mx th, #printArea .mx td{ padding:4px 3px; overflow:hidden; }
+      #printArea .mx th.tm, #printArea .mx td.tm{ width:19%; }
+      #printArea .mx td.tm{ word-break:keep-all; overflow-wrap:break-word; }
+      #printArea .mx th.wlcol{ width:4.5%; }
+      #printArea .mx th.ratiocol{ width:8.5%; }
+      #printArea .mx th.diffcol{ width:8.5%; }
+      #printArea .mx th.rkcol{ width:6%; }
+      #printArea .mx .sc{ font-size:9.5px; line-height:1.35; }
+      #printArea .mx .scl{ display:block; white-space:nowrap; }
       /* 印刷表の折り返し対策：見出し・時刻・コート・区分・結果など短い項目は割らず、
          チーム名・審判名は語の途中で割れないよう keep-all にし、列幅で受ける */
       #printArea th{ white-space:nowrap; word-break:keep-all; }
@@ -380,24 +393,24 @@
       #printArea table.pprogress th:nth-child(1){ width:8%; } #printArea table.pprogress th:nth-child(2){ width:7%; }
       #printArea table.pprogress th:nth-child(3){ width:18%; } #printArea table.pprogress th:nth-child(4){ width:33%; }
       #printArea table.pprogress th:nth-child(5){ width:13%; } #printArea table.pprogress th:nth-child(6){ width:21%; }
-      #printOverlay #printArea table.presults{ min-width:640px; }
-      #printOverlay #printArea table.psched, #printOverlay #printArea table.pprogress{ min-width:760px; }
-      #printOverlay #printArea table.ttprint{ min-width:900px; }
+      #printView #printArea table.presults{ min-width:640px; }
+      #printView #printArea table.psched, #printView #printArea table.pprogress{ min-width:760px; }
+      #printView #printArea table.ttprint{ min-width:900px; }
       /* 表形式の印刷物（星取表・進行表・結果一覧・時間×コート・トーナメント表）は
          A4横のページいっぱいに広げる。掲示用も兼ねるので文字は大きめにする */
       #printArea.fitmode table{ font-size:13.5px; }
-      #printOverlay #printArea.fitmode{ max-width:none; width:277mm; }
+      #printView #printArea.fitmode{ max-width:none; width:277mm; }
       /* 1ページに収まる印刷物は、表を縦方向にも伸ばしてページ全体にバランスよく広げる */
-      #printOverlay #printArea.fillpage{ display:flex; flex-direction:column; min-height:190mm; }
-      #printOverlay #printArea.fillpage > table, #printOverlay #printArea.fillpage > .pbr{ flex:1 1 auto; }
+      #printView #printArea.fillpage{ display:flex; flex-direction:column; min-height:190mm; }
+      #printView #printArea.fillpage > table, #printView #printArea.fillpage > .pbr{ flex:1 1 auto; }
       /* 対戦表（コート別予定表）はA4縦・コートごとに1ページ。各ページの中で
          表がページいっぱいに広がるよう、シート単位で高さを確保して表を伸ばす */
-      #printOverlay #printArea.schedmode{ max-width:none; width:194mm; }
+      #printView #printArea.schedmode{ max-width:none; width:194mm; }
       /* 対戦表はA4縦の可印幅（194mm）に収めるため、横向き前提の最小幅指定を解除する */
-      #printOverlay #printArea.schedmode table.psched{ min-width:0; width:100%; }
+      #printView #printArea.schedmode table.psched{ min-width:0; width:100%; }
       #printArea .psheet{ display:flex; flex-direction:column; }
-      #printOverlay #printArea .psheet{ min-height:278mm; margin:0 auto 12mm; }
-      #printOverlay #printArea .psheet:last-child{ margin-bottom:0; }
+      #printView #printArea .psheet{ min-height:278mm; margin:0 auto 12mm; }
+      #printView #printArea .psheet:last-child{ margin-bottom:0; }
       #printArea .psheet table{ flex:1 1 auto; margin-bottom:0; }
       #printArea .psheet table th, #printArea .psheet table td{ padding:4px 6px; }
       /* 結果一覧シート（コート別・5列：コート列はシート見出しで示すため落とす） */
@@ -407,6 +420,40 @@
       #printArea table.presheet th:nth-child(5){ width:21%; }
       #printArea .psheet-head{ font-size:11.5px; color:#333; margin-bottom:2mm; }
       #printArea .psheet-title{ font-size:19px; margin:0 0 4mm; }
+      /* 読み上げ用順位表（表彰・発表用）：A4縦1ページいっぱいに、順位の大きい数字＋
+         チーム名（クラス色）＋成績を上から順に並べる。行の高さはシートの flex で
+         ページ全体に配分され、チーム名・成績は語の途中で割らない */
+      #printArea table.paward{ table-layout:fixed; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+      #printArea table.paward td{ border:1px solid #666; vertical-align:middle; padding:4px 8px; }
+      #printArea table.paward td.rk2{ text-align:center; font-weight:900; font-size:36px; line-height:1.1; white-space:nowrap; }
+      #printArea table.paward td.rk2 .rkunit{ font-size:17px; font-weight:800; margin-left:2px; }
+      #printArea table.paward td.rk2 .awtie{ display:block; font-size:12px; font-weight:800; color:#92600a; }
+      #printArea table.paward td.tm2{ text-align:left; }
+      #printArea table.paward .awname{ font-size:22px; font-weight:800; line-height:1.3; word-break:keep-all; overflow-wrap:break-word; }
+      #printArea table.paward .awname.tn-s{ color:#b45309; }
+      #printArea table.paward .awname.tn-a{ color:#1d4ed8; }
+      #printArea table.paward .awname.tn-b{ color:#be185d; }
+      #printArea table.paward .awcls2{ display:inline-block; font-size:13px; font-weight:800; border:1.2px solid #888; border-radius:3px; padding:0 5px; margin-left:7px; vertical-align:3px; white-space:nowrap; }
+      #printArea table.paward .awcls2.tn-s{ color:#92600a; border-color:#92600a; }
+      #printArea table.paward .awcls2.tn-a{ color:#1d4ed8; border-color:#1d4ed8; }
+      #printArea table.paward .awcls2.tn-b{ color:#be185d; border-color:#be185d; }
+      #printArea table.paward td.st2{ text-align:left; font-size:16.5px; font-weight:700; line-height:1.5; white-space:nowrap; word-break:keep-all; }
+      #printArea table.paward td.dst2{ text-align:center; }
+      #printArea table.paward .awbadge{ display:inline-block; font-size:16px; font-weight:900; border-radius:4px; padding:1px 10px; margin-left:9px; vertical-align:3px; white-space:nowrap; }
+      #printArea table.paward .awbadge.gold{ background:#e7c65a; color:#3a2c02; }
+      #printArea table.paward .awbadge.silver{ background:#d9dee3; color:#2c3540; }
+      #printArea table.paward .awdest{ display:inline-block; font-size:18px; font-weight:900; color:#fff; border-radius:4px; padding:2px 12px; white-space:nowrap; }
+      #printArea table.paward .awdest.cat-u{ background:#4d7c0f; }
+      #printArea table.paward .awdest.cat-m{ background:#c2410c; }
+      #printArea table.paward .awdest.cat-l{ background:#0f766e; }
+      #printArea table.paward .awclsmark{ display:inline-block; font-size:15.5px; font-weight:900; border:1.8px solid #888; border-radius:4px; padding:1px 9px; white-space:nowrap; }
+      #printArea table.paward .awclsmark.tn-a{ color:#1d4ed8; border-color:#1d4ed8; }
+      #printArea table.paward .awclsmark.tn-b{ color:#be185d; border-color:#be185d; }
+      #printArea table.paward .awtbd{ font-size:18px; font-weight:700; color:#888; }
+      /* 列幅：S順位表（順位／チーム／成績）、総合順位（順位／チーム／成績／進出先）、最終順位（順位／チーム／表彰） */
+      #printArea table.paward.v-s td.rk2{ width:15%; } #printArea table.paward.v-s td.tm2{ width:47%; } #printArea table.paward.v-s td.st2{ width:38%; }
+      #printArea table.paward.v-o td.rk2{ width:13%; } #printArea table.paward.v-o td.tm2{ width:36%; } #printArea table.paward.v-o td.st2{ width:33%; } #printArea table.paward.v-o td.dst2{ width:18%; }
+      #printArea table.paward.v-f td.rk2{ width:15%; } #printArea table.paward.v-f td.tm2{ width:52%; } #printArea table.paward.v-f td.dst2{ width:33%; }
       /* 得点記入票（A4横・3列×2段＝6試合/枚、切り離して使う） */
       #printArea .slipgrid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:4mm; }
       #printArea .slip{ border:1.6px solid #55701f; border-radius:2mm; padding:2.4mm 2.8mm; height:89mm;
@@ -485,12 +532,30 @@
       #printArea h1{ font-size:21px; margin:0 0 2px; }
       #printArea h2{ font-size:17px; margin:14px 0 6px; }
       #printArea .pmeta{ font-size:12.5px; color:#333; margin-bottom:8px; }
-      #printOverlay{ position:fixed; inset:0; z-index:90; background:#fff; overflow:auto; padding:14px 12px 40px; }
-      #printOverlay #printArea{ display:block; color:#000; font-size:12px; max-width:1100px; margin:0 auto; }
+      /* ===== 印刷専用表示 =====
+         印刷の種類を選ぶと通常画面（.wrap）は丸ごと消え、その印刷物だけが
+         用紙の形（A4横＝横長／A4縦＝縦長）のシートで画面いっぱいに表示される。
+         印刷対象はページ内にこのシート1つだけ、という状態にする。
+         シートは用紙の実寸（mm）で組み、画面幅に合わせて縮小表示する（拡大縮小は
+         画面表示だけ。印刷時は等倍に戻す） */
+      body.printmode .wrap, body.printmode #dlgRoot{ display:none !important; }
+      #printView{ background:#2e332c; min-height:100vh; padding:0 0 30px; }
+      .pvbar{ position:sticky; top:0; z-index:60; background:var(--surface); border-bottom:1px solid var(--line);
+        padding:10px 12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+      .pvbar .note{ margin:0; flex:1 1 200px; }
+      #pvStage{ position:relative; margin:14px auto 0; padding:0 6px; }
+      /* シートは用紙実寸で画面より広いため、中央寄せ（margin auto）だと右へ溢れる。
+         左端を基準にステージ幅へ縮小し、幅ぴったりに収める */
+      #pvScale{ background:#fff; margin:0; padding:8mm; transform-origin:top left;
+        box-shadow:0 3px 18px rgba(0,0,0,.55); }
+      #pvScale.land{ width:297mm; }
+      #pvScale.port{ width:210mm; }
+      #pvScale.nopad{ padding:0; }
+      #printView #printArea{ display:block; color:#000; font-size:12px; margin:0 auto; }
       /* 記入票プレビューは用紙（A4横）の実寸幅で見せる。狭い画面ではプレビュー内だけ横スクロールする */
-      #printOverlay #printArea.slipsmode{ max-width:none; width:277mm; }
+      #printView #printArea.slipsmode{ max-width:none; width:277mm; }
       /* チームプレート（A4横1チーム1枚・黒背景・余白最小限） */
-      #printOverlay #printArea.platesmode{ max-width:none; width:297mm; }
+      #printView #printArea.platesmode{ max-width:none; width:297mm; }
       #printArea .plate{ width:297mm; height:210mm; background:#000; color:#fff; display:flex; flex-direction:column;
         align-items:center; justify-content:center; text-align:center; padding:12mm 14mm; overflow:hidden;
         page-break-after:always; break-after:page; page-break-inside:avoid; break-inside:avoid;
@@ -501,36 +566,37 @@
       #printArea .plate.cls-a .plate-name, #printArea .plate.cls-a .plate-pref{ color:#5ea8ff; }
       #printArea .plate.cls-b .plate-name, #printArea .plate.cls-b .plate-pref{ color:#ff7eb0; }
       #printArea .plate-pref{ width:100%; text-align:center; font-weight:700; line-height:1.25; white-space:nowrap; word-break:keep-all; margin-top:9mm; }
-      .printbar{ max-width:1100px; margin:0 auto 12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-      .printbar .note{ margin:0; }
       @media print{
         body{ background:#fff; }
-        .wrap, .dlgback, .printbar{ display:none !important; }
-        #printOverlay{ position:static; overflow:visible; padding:0; }
+        /* 印刷するのは印刷専用表示のシート（#printArea）の中身だけに徹底する。
+           通常画面の要素が印刷に混ざって同じ表が2重に出ないよう、
+           レイアウト除去（display:none）と描画除去（visibility）の両方で締める。
+           画面表示用の拡大縮小・シートの余白・影も印刷ではすべて外す */
+        .wrap, #dlgRoot, .dlgback, .pvbar{ display:none !important; }
+        body *{ visibility:hidden; }
+        #printArea, #printArea *{ visibility:visible; }
+        #printView{ background:#fff; min-height:0; padding:0; }
+        #pvStage{ margin:0; padding:0; height:auto !important; }
+        #pvScale{ transform:none !important; width:auto !important; padding:0 !important; margin:0; box-shadow:none; background:none; }
         #printArea{ display:block; color:#000; font-size:12px; }
         #printArea.fitmode{ width:auto; }
-        #printArea.fillpage{ display:flex; flex-direction:column; min-height:188mm; }
+        /* ページいっぱいに広げる指定は、ページの高さ（100vh＝用紙の縦寸）から
+           余白を引いた値にして、横向き・縦向きどちらのページでも追随させる */
+        #printArea.fillpage{ display:flex; flex-direction:column; min-height:188mm; min-height:calc(100vh - 16mm); }
         #printArea.fillpage > table, #printArea.fillpage > .pbr{ flex:1 1 auto; }
         /* 対戦表：コートごとにA4縦1ページ。シートの高さをページに合わせ、
            中の表がページいっぱいに広がるようにする */
         #printArea.schedmode{ width:auto; }
-        #printArea .psheet{ min-height:276mm; page-break-after:always; break-after:page; }
+        #printArea .psheet{ min-height:276mm; min-height:calc(100vh - 16mm); page-break-after:always; break-after:page; }
         #printArea .psheet:last-child{ page-break-after:auto; break-after:auto; }
         #printArea.slipsmode{ width:auto; }
         #printArea.platesmode{ width:auto; }
       }
-      @page{ size:A4 landscape; margin:8mm; }
-      /* 印刷の種類ごとに名前付きページを割り当て、向き（横／縦）が種類の間で混ざらないようにする。
-         land＝表形式と得点記入票（A4横）、port＝対戦表（A4縦）、plates＝チームプレート（A4横・余白なし） */
-      @page land{ size:A4 landscape; margin:8mm; }
-      @page port{ size:A4 portrait; margin:8mm; }
-      @page plates{ size:A4 landscape; margin:0; }
-      #printArea.fitmode{ page:land; }
-      #printArea.slipsmode{ page:land; }
-      #printArea.portrait{ page:port; }
-      #printArea.schedmode{ page:port; }
-      #printArea.platesmode{ page:plates; }
+      /* 用紙の向き・余白（@page）は静的には持たない。印刷専用表示を開くときに、
+         そのシート専用の @page ルールだけを #pageRule へ差し込む（doPrint）。
+         種類ごとの向き指定が同時に存在して競合する状態を作らないため */
     </style>
+    <style id="pageRule"></style>
   </head>
   <body>
     <div class="wrap">
@@ -561,12 +627,13 @@
       <main id="view"></main>
     </div>
 
-    <div id="printOverlay" class="hidden">
-      <div class="printbar">
-        <button class="btn sub" id="btnClosePrint">アプリに戻る</button>
-        <span class="note">印刷用レイアウトのプレビューです。このままブラウザの印刷機能（メニューや共有ボタンから「印刷」）でA4印刷してください。PDFで保存したいときは、印刷画面で送信先を「PDFとして保存」に変えてください。</span>
+    <div id="printView" class="hidden">
+      <div class="pvbar">
+        <button class="btn" id="btnDoPrint">印刷する</button>
+        <button class="btn sub" id="btnClosePrint">戻る</button>
+        <span class="note">印刷専用表示です。下のシート（用紙の形）だけが印刷されます。「印刷する」が反応しないときは、ブラウザの共有ボタンやメニューから「印刷」を選んでください。PDFで保存したいときは、印刷画面で送信先を「PDFとして保存」に変えてください。</span>
       </div>
-      <div id="printArea"></div>
+      <div id="pvStage"><div id="pvScale"><div id="printArea"></div></div></div>
     </div>
     <div id="dlgRoot"></div>
 
@@ -2192,10 +2259,15 @@
         '<button class="btn navy" data-act="print" data-p="s2grid">時間×コート一覧を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="results">全試合の結果一覧を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="plates">チームプレートを印刷</button></div>' +
-        '<p class="note">印刷物はすべてこの画面から出せます。ボタンを押すと印刷用レイアウトのプレビューが開くので、そのままブラウザの印刷機能から印刷してください。PDFで保存したいときは、印刷画面で送信先を「PDFとして保存」に変えてください。星取表・対戦表・記入票・進行表・トーナメント表・時間×コート一覧・チームプレートはA4横、結果一覧はA4縦です。</p>' +
+        '<p class="note">印刷物はすべてこの画面から出せます。ボタンを押すと、その印刷物だけが用紙の形のシートで表示される「印刷専用表示」に切り替わります（通常画面は消え、印刷されるのはシートだけです）。あとは「印刷する」ボタンから印刷してください。PDFで保存したいときは、印刷画面で送信先を「PDFとして保存」に変えてください。用紙の向きは種類ごとに自動で切り替わります：対戦表・結果一覧・読み上げ用順位表はA4縦、それ以外（星取表・記入票・進行表・トーナメント表・時間×コート一覧・チームプレート）はA4横です。</p>' +
         '<p class="note">チームプレートは全24チーム分を、1チームにつきA4横1枚いっぱいで出します。背景は黒、チーム名と県名は参加クラス色（S＝金、A＝青、B＝ピンク）です。チーム名に「（香川）」のような県名の括弧書きが入っている場合は、括弧の前をチーム名の行、括弧部分を下の県名の行に分けて表示します（team Links(S) のような半角のクラス表記は名前の一部としてそのまま1行に出ます）。黒い背景をそのまま印刷・PDF化するには、印刷画面で「背景グラフィック」をオンにしてください。</p>' +
         '<p class="note">トーナメント表（山）は、総合順位を確定するとチーム名が入り、結果が入るたびに得点と勝者・敗者の進出先（太い実線＝勝者、点線＝敗者）が更新されます。まだ決まっていない枠は「総合1位」「準々決勝① 勝者」のようなシード表記＋手書き用の線で出るので、印刷して手書きで進めることもできます。全試合終了後に印刷すると、得点つきの完成版になります。時間×コート一覧は14:30以降の全コートの予定を1枚で見渡せる表です（Sクラスの試合も含みます）。</p>' +
         '<p class="note">得点記入票はA4横に6試合分（3列×2段）で、対戦カードと同じデータから作ります。組分けを確定すると予選30試合の記入票にそのチーム名が印字され、ステージ2は対戦チームが決まっている試合は実名、まだ決まっていない試合は「総合1位」などのシード表記＋手書き用の線で出ます。組分けを変えたら、印刷し直せば新しい内容になります。</p>' +
+        '<h3 class="sub">表彰・発表用（読み上げ用順位表）</h3><div class="toolrow">' +
+        '<button class="btn navy" data-act="print" data-p="awardS">Sクラス順位表（読み上げ用）を印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="awardOverall">総合順位（読み上げ用）を印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="awardFinal">最終順位（読み上げ用）を印刷</button></div>' +
+        '<p class="note">表彰・結果発表の読み上げ専用の印刷物です。いずれもA4縦1枚に、順位の大きい数字・チーム名（クラス色）・成績を上から順に並べ、行の高さと文字をページいっぱいに自動調整します。そのまま上から読み上げれば発表できます。PDFで保存したいときは、他の印刷物と同じく印刷画面で送信先を「PDFとして保存」に変えてください。<br>・Sクラス順位表：最終順位1〜9位（成績は勝敗・取得セット−失セット・得失点差）。1位に「優勝」、2位に「準優勝」が付きます。全36試合が終わるまでは「暫定」と出ます。<br>・総合順位：A・B合同の総合順位1〜15位（成績は勝敗・セット率・得失点差）と、第2ステージの進出先（上位／中位／下位）を付けます。予選の途中や総合順位の未確定の間は「暫定」と出ます。予選終了後の進出先の発表に使ってください。<br>・最終順位：第2ステージの結果まで含めた最終順位1〜15位に、Aクラス／Bクラスそれぞれの優勝・準優勝マークを付けます。閉会式の結果発表用です。まだ決まっていない順位は無理に出さず「未定」と表示し、決まった分だけが入ります。</p>' +
         '<h3 class="sub">バックアップ</h3><div class="toolrow">' +
         '<button class="btn sub" data-act="export">JSONを書き出す</button>' +
         '<label class="btn sub" style="display:inline-flex;align-items:center' + (isHQ() ? '' : ';opacity:.45') + '">JSONを読み込む<input type="file" id="importFile" accept=".json,application/json" class="hidden"' + (isHQ() ? '' : ' disabled') + '></label></div>' +
@@ -2226,7 +2298,7 @@
       flat.forEach(function(f){ rankOf[f.id] = anyPlayed ? f.rank : '―'; });
       var h = '<h2>' + esc(title) + '</h2><table class="mx"><thead><tr><th class="tm">チーム</th>';
       ids.forEach(function(_, i){ h += '<th class="ct">' + (i + 1) + '</th>'; });
-      h += '<th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th><th class="ct">順位</th></tr></thead><tbody>';
+      h += '<th class="wlcol">勝</th><th class="wlcol">敗</th><th class="ratiocol">セット率</th><th class="diffcol">得失点差</th><th class="ct rkcol">順位</th></tr></thead><tbody>';
       ids.forEach(function(id, i){
         var s = stats[id];
         h += '<tr><td class="tm">' + (i + 1) + '. ' + esc(teamName(id)) + '</td>';
@@ -2237,7 +2309,7 @@
           if(!m || !sets || !matchWinner(sets)){ h += '<td class="ct">―</td>'; return; }
           var mine = m.aId === id ? sets : sets.map(function(x){ return [x[1], x[0]]; });
           var w = matchWinner(mine) === 'a';
-          var sc = mine.map(function(x){ return x[0] + '-' + x[1]; }).join(' ');
+          var sc = mine.map(function(x){ return '<span class="scl">' + x[0] + '-' + x[1] + '</span>'; }).join('');
           h += '<td class="ct">' + (w ? '○' : '●') + '<span class="sc">' + sc + '</span></td>';
         });
         h += '<td>' + s.wins + '</td><td>' + s.losses + '</td><td>' + fmtRatio(s) + '</td><td>' +
@@ -2258,7 +2330,7 @@
       low.flat.forEach(function(f){ rankOf[f.id] = lowPlayed ? 12 + f.rank : '―'; });
       var h = '<h2>下位リーグ（13〜15位）</h2><table class="mx"><thead><tr><th class="tm">チーム</th>';
       low.ids.forEach(function(_, i){ h += '<th class="ct">' + (i + 1) + '</th>'; });
-      h += '<th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th><th class="ct">順位</th></tr></thead><tbody>';
+      h += '<th class="wlcol">勝</th><th class="wlcol">敗</th><th class="ratiocol">セット率</th><th class="diffcol">得失点差</th><th class="ct rkcol">順位</th></tr></thead><tbody>';
       low.ids.forEach(function(id, i){
         var s = low.stats[id];
         h += '<tr><td class="tm">' + (i + 1) + '. ' + esc(teamName(id)) + '</td>';
@@ -2269,7 +2341,7 @@
           if(!m || !sets || !matchWinner(sets)){ h += '<td class="ct">―</td>'; return; }
           var mine = m.aId === id ? sets : sets.map(function(x){ return [x[1], x[0]]; });
           var w = matchWinner(mine) === 'a';
-          h += '<td class="ct">' + (w ? '○' : '●') + '<span class="sc">' + mine.map(function(x){ return x[0] + '-' + x[1]; }).join(' ') + '</span></td>';
+          h += '<td class="ct">' + (w ? '○' : '●') + '<span class="sc">' + mine.map(function(x){ return '<span class="scl">' + x[0] + '-' + x[1] + '</span>'; }).join('') + '</span></td>';
         });
         h += '<td>' + s.wins + '</td><td>' + s.losses + '</td><td>' + fmtRatio(s) + '</td><td>' +
           (s.pf - s.pa > 0 ? '+' : '') + (s.pf - s.pa) + '</td><td class="ct">' + (rankOf[id] || '―') + '</td></tr>';
@@ -2475,11 +2547,124 @@
       }
       return h + '</div>';
     }
+    /* ================= 読み上げ用順位表（表彰・発表用） =================
+       A4縦1ページ。順位の大きい数字＋チーム名（クラス色）＋成績を上から順に並べ、
+       上から読み上げるだけで発表できる形にする。シート（.psheet）の中で表が
+       ページいっぱいに伸び、行の高さが自動で配分される */
+    function awardSheetOpen(title, note){
+      return '<div class="psheet"><div class="psheet-head">第18回Links cup　2026年12月6日（日）｜香我美トレーニングセンター</div>' +
+        '<h2 class="psheet-title">' + esc(title) + '</h2>' +
+        (note ? '<p class="pnote">' + esc(note) + '</p>' : '');
+    }
+    function awardDiff(s){ return (s.pf - s.pa > 0 ? '+' : '') + (s.pf - s.pa); }
+    /* 1. Sクラス順位表：最終順位1〜9位。全36試合が終わるまでは暫定 */
+    function printAwardSHTML(matches){
+      var ss = sStandings(matches);
+      var title = 'Sクラス順位' + (ss.complete ? '' : '（暫定）');
+      var note = ss.complete
+        ? 'Sクラス総当たり全36試合の結果です。優勝から順に、上から読み上げてください。'
+        : '暫定順位です（' + ss.played + ' / 36試合 終了時点）。全試合が終わると確定順位になります。';
+      var h = awardSheetOpen(title, note);
+      h += '<table class="paward v-s"><tbody>';
+      ss.flat.forEach(function(f){
+        var s = ss.stats[f.id];
+        var badge = f.rank === 1 ? '<span class="awbadge gold">優勝</span>'
+          : f.rank === 2 ? '<span class="awbadge silver">準優勝</span>' : '';
+        h += '<tr><td class="rk2">' + f.rank + '<span class="rkunit">位</span>' + (f.tied ? '<span class="awtie">同率</span>' : '') + '</td>' +
+          '<td class="tm2"><span class="awname tn-s">' + esc(teamName(f.id)) + '</span>' + badge + '</td>' +
+          '<td class="st2">' + s.wins + '勝 ' + s.losses + '敗<br>セット ' + s.sw + '–' + s.sl + '<br>得失点差 ' + awardDiff(s) + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+      return h;
+    }
+    /* 2. 総合順位：A・B合同の総合順位1〜15位と進出先。未確定の間は暫定 */
+    function printAwardOverallHTML(matches){
+      var confirmed = !!state.overall;
+      var rows = null, stats = null, played = 0;
+      if(confirmed){
+        var pre = allPrelimMatches(matches);
+        stats = computeStats(pre.ids, pre.vm);
+        played = pre.vm.length;
+        rows = state.overall.order.map(function(id, i){ return { id:id, rank:i + 1, tied:false }; });
+      } else if(state.groupsConfirmed){
+        var pre2 = allPrelimMatches(matches);
+        stats = computeStats(pre2.ids, pre2.vm);
+        played = pre2.vm.length;
+        rows = flattenGroups(rankTeams(pre2.ids, pre2.vm));
+      }
+      var title = '総合順位' + (confirmed ? '' : '（暫定）');
+      var note = confirmed
+        ? '予選終了後の確定順位です。右端が第2ステージの進出先です。上から読み上げてください。'
+        : '暫定順位です（予選 ' + played + ' / 30試合 終了時点）。総合順位を確定すると、確定版になります。';
+      var h = awardSheetOpen(title, note);
+      if(!rows){
+        h += '<p>グループ編成がまだ確定していないため、総合順位はまだ出せません。グループ編成を確定すると、予選の結果に応じた暫定順位がここに表示されます。</p></div>';
+        return h;
+      }
+      h += '<table class="paward v-o"><tbody>';
+      rows.forEach(function(f){
+        var s = stats[f.id];
+        var c = teamClass(f.id);
+        var dest = f.rank <= 8 ? ['u', '上位'] : f.rank <= 12 ? ['m', '中位'] : ['l', '下位'];
+        h += '<tr><td class="rk2">' + f.rank + '<span class="rkunit">位</span>' + (f.tied ? '<span class="awtie">同率</span>' : '') + '</td>' +
+          '<td class="tm2"><span class="awname tn-' + (c ? c.toLowerCase() : '') + '">' + esc(teamName(f.id)) + '</span>' +
+          (c ? '<span class="awcls2 tn-' + c.toLowerCase() + '">' + c + 'クラス</span>' : '') + '</td>' +
+          '<td class="st2">' + s.wins + '勝 ' + s.losses + '敗<br>セット率 ' + fmtRatio(s) + '<br>得失点差 ' + awardDiff(s) + '</td>' +
+          '<td class="dst2"><span class="awdest cat-' + dest[0] + '">' + dest[1] + '</span></td></tr>';
+      });
+      h += '</tbody></table></div>';
+      return h;
+    }
+    /* 3. 最終順位：第2ステージの結果まで含めた1〜15位。決まった分だけ出し、残りは「未定」 */
+    function printAwardFinalHTML(matches){
+      var fin = finalStandings(matches);
+      /* クラス別表彰：最終順位の中で各クラスの最上位＝優勝、2番目＝準優勝。
+         ただし、そのチームより上の順位に未定が1つでも残っていると順位が覆りうるので、
+         マークは「1位からその順位まで全て確定している」チームにだけ付ける */
+      var classTop = { A:[], B:[] };
+      var decided = 0;
+      if(fin){
+        var prefixClosed = true;
+        for(var r = 1; r <= 15; r++){
+          var id0 = fin.rank[r];
+          if(!id0){ prefixClosed = false; continue; }
+          decided++;
+          if(!prefixClosed) continue;
+          var c0 = teamClass(id0);
+          if(c0 && classTop[c0].length < 2) classTop[c0].push(id0);
+        }
+      }
+      var note = !fin
+        ? '最終順位はまだ決まっていません。総合順位を確定し、第2ステージの結果が入ると、決まった順位からここに表示されます。'
+        : decided === 15
+          ? '全順位が確定しています。優勝から順に、上から読み上げてください。'
+          : '決まった順位だけを表示しています（' + decided + ' / 15位）。未定の順位は第2ステージの結果が入ると自動で入ります。クラス優勝・準優勝のマークは、上位の順位がすべて確定して順位が覆らなくなった分から付きます。';
+      var h = awardSheetOpen('最終順位', note);
+      h += '<table class="paward v-f"><tbody>';
+      for(var r2 = 1; r2 <= 15; r2++){
+        var id = fin ? fin.rank[r2] : null;
+        h += '<tr><td class="rk2">' + r2 + '<span class="rkunit">位</span></td>';
+        if(id){
+          var c = teamClass(id);
+          var mark = '';
+          if(c && classTop[c][0] === id) mark = '<span class="awclsmark tn-' + c.toLowerCase() + '">' + c + 'クラス 優勝</span>';
+          else if(c && classTop[c][1] === id) mark = '<span class="awclsmark tn-' + c.toLowerCase() + '">' + c + 'クラス 準優勝</span>';
+          h += '<td class="tm2"><span class="awname tn-' + (c ? c.toLowerCase() : '') + '">' + esc(teamName(id)) + '</span>' +
+            (c ? '<span class="awcls2 tn-' + c.toLowerCase() + '">' + c + 'クラス</span>' : '') + '</td>' +
+            '<td class="dst2">' + mark + '</td>';
+        } else {
+          h += '<td class="tm2"><span class="awtbd">未定</span></td><td class="dst2"></td>';
+        }
+        h += '</tr>';
+      }
+      h += '</tbody></table></div>';
+      return h;
+    }
     function buildPrint(kind){
       var matches = buildMatches();
       var area = document.getElementById('printArea');
-      /* 記入票・プレートは1枚ごとに完結するため、共通見出しは付けない */
-      var h = (kind === 'slips' || kind === 'plates') ? '' : printHead();
+      /* 記入票・プレート・読み上げ用順位表は1枚ごとに完結するため、共通見出しは付けない */
+      var h = (kind === 'slips' || kind === 'plates' || kind === 'awardS' || kind === 'awardOverall' || kind === 'awardFinal') ? '' : printHead();
       if(kind === 'standings'){
         area.className = 'fitmode fillpage';
         var ss = sStandings(matches);
@@ -2598,6 +2783,16 @@
         area.className = 'platesmode';
         S_TEAMS.forEach(function(_, i){ h += plateHTML(sId(i)); });
         AB_TEAMS.forEach(function(_, i){ h += plateHTML(abId(i)); });
+      } else if(kind === 'awardS'){
+        /* 読み上げ用順位表はA4縦・1ページ（対戦表と同じ名前付きページ port を使う） */
+        area.className = 'portrait fitmode schedmode';
+        h = printAwardSHTML(matches);
+      } else if(kind === 'awardOverall'){
+        area.className = 'portrait fitmode schedmode';
+        h = printAwardOverallHTML(matches);
+      } else if(kind === 'awardFinal'){
+        area.className = 'portrait fitmode schedmode';
+        h = printAwardFinalHTML(matches);
       } else {
         /* 結果一覧も対戦表と同じくA4縦・コートごとに1ページ（コート列は見出しで示すため落とす） */
         area.className = 'portrait fitmode schedmode';
@@ -2639,16 +2834,53 @@
         }
       });
     }
+    /* 印刷専用表示を開く：通常画面は丸ごと消え（body.printmode）、その印刷物だけが
+       用紙の形のシートで表示される。シートは用紙の実寸で組み、画面幅に合わせて
+       縮小して見せる（印刷時はCSSで等倍に戻る） */
+    var PV_PORTRAIT = { schedule:1, results:1, awardS:1, awardOverall:1, awardFinal:1 };
+    /* 用紙ルールは、その印刷物専用の @page だけを #pageRule に差し込む。
+       向きの割り当て：対戦表・結果一覧・読み上げ用3種＝A4縦／プレート＝A4横・余白なし／その他＝A4横 */
+    function setPageRule(kind){
+      var pr = document.getElementById('pageRule');
+      if(!pr) return;
+      pr.textContent = kind === 'plates'
+        ? '@page{ size:A4 landscape; margin:0; }'
+        : PV_PORTRAIT[kind]
+          ? '@page{ size:A4 portrait; margin:8mm; }'
+          : '@page{ size:A4 landscape; margin:8mm; }';
+    }
     function doPrint(kind){
       buildPrint(kind);
-      document.getElementById('printOverlay').classList.remove('hidden');
+      var scale = document.getElementById('pvScale');
+      scale.className = PV_PORTRAIT[kind] ? 'port' : 'land';
+      if(kind === 'plates') scale.className += ' nopad';
+      setPageRule(kind);
+      document.getElementById('printView').classList.remove('hidden');
+      document.body.classList.add('printmode');
       window.scrollTo(0, 0);
-      document.getElementById('printOverlay').scrollTop = 0;
       fitPlateNames();
+      fitPrintView();
     }
     function closePrint(){
-      document.getElementById('printOverlay').classList.add('hidden');
+      document.getElementById('printView').classList.add('hidden');
+      document.body.classList.remove('printmode');
+      var pr = document.getElementById('pageRule');
+      if(pr) pr.textContent = '';
     }
+    /* シート（用紙実寸）を画面幅いっぱいに縮小表示し、ステージの高さを合わせる */
+    function fitPrintView(){
+      var pv = document.getElementById('printView');
+      var stage = document.getElementById('pvStage');
+      var scaleEl = document.getElementById('pvScale');
+      if(!pv || !stage || !scaleEl || pv.classList.contains('hidden')) return;
+      var avail = stage.clientWidth - 12;
+      var w = scaleEl.offsetWidth;
+      if(!avail || !w) return;
+      var s = avail / w;
+      scaleEl.style.transform = 'scale(' + s + ')';
+      stage.style.height = Math.ceil(scaleEl.offsetHeight * s) + 'px';
+    }
+    window.addEventListener('resize', fitPrintView);
 
     /* ================= 閲覧用ページ（view=viewer） =================
        参加者向けの見せるだけの表示。編集ボタン・入力欄・PIN入力は一切出さない。
@@ -3214,6 +3446,7 @@
         adoptRemote(pendingRemote);
       });
       document.getElementById('btnClosePrint').addEventListener('click', closePrint);
+      document.getElementById('btnDoPrint').addEventListener('click', function(){ window.print(); });
       document.getElementById('btnOverwrite').addEventListener('click', function(){
         if(!pendingRemote) return;
         if(!isHQ()){
