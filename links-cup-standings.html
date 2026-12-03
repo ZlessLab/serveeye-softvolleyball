@@ -197,6 +197,13 @@
       .grow .gbtns{ display:flex; gap:5px; }
       .grow .gbtns button{ width:44px; border:1px solid var(--line); background:var(--surface2); border-radius:8px; font-weight:800; }
       .grow .gbtns button.on{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+      /* チーム名の編集 */
+      .nedit{ display:grid; gap:8px; }
+      @media (min-width:760px){ .nedit{ grid-template-columns:1fr 1fr; } }
+      .nrow{ display:flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:7px 10px; box-shadow:var(--shadow); }
+      .nrow input{ flex:1 1 auto; min-width:0; border:1px solid var(--line); border-radius:7px; background:var(--surface2); padding:6px 9px; }
+      .nrow .ndef{ font-size:11.5px; color:var(--ink2); flex:none; }
+
       .gcount{ display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
       .gcount .gc{ background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:6px 12px; font-weight:700; }
       .gcount .gc.full{ border-color:var(--accent); color:var(--accent); }
@@ -236,11 +243,44 @@
       #printArea .mx td{ font-size:10.5px; padding:2px 3px; }
       #printArea .mx .sc{ display:block; font-size:8.5px; color:#333; }
       #printArea .diag{ background:#ddd; }
+      /* 得点記入票（A4横・3列×2段＝6試合/枚、切り離して使う） */
+      #printArea .slipgrid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:4mm; }
+      #printArea .slip{ border:1.6px solid #55701f; border-radius:2mm; padding:2.4mm 2.8mm; height:89mm;
+        display:flex; flex-direction:column; break-inside:avoid; page-break-inside:avoid;
+        -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+      #printArea .slip .shead{ display:flex; justify-content:space-between; align-items:baseline; font-size:9.5px; color:#222; }
+      #printArea .slip .shead .stitle{ font-weight:800; font-size:10.5px; }
+      #printArea .slip .smeta{ display:flex; justify-content:space-between; align-items:center; gap:4px; margin:1mm 0 1.6mm;
+        border-bottom:2.2px solid #a8dc1e; padding-bottom:1mm; }
+      #printArea .slip .smeta.cat-m{ border-bottom-color:#ffab4a; }
+      #printArea .slip .smeta.cat-l{ border-bottom-color:#14b8a6; }
+      #printArea .slip .scls{ font-weight:800; font-size:11.5px; }
+      #printArea .slip .sno{ font-weight:800; font-size:11.5px; white-space:nowrap; }
+      #printArea .slip table{ margin:0; }
+      #printArea .slip th, #printArea .slip td{ border:1px solid #555; padding:1px 3px; }
+      #printArea .slip th{ font-size:9px; background:#f0f0f0; text-align:center; }
+      #printArea .slip td.setc{ width:15mm; height:11.5mm; }
+      #printArea .slip td.tmcell{ text-align:left; height:11.5mm; vertical-align:middle; }
+      #printArea .slip .pname{ font-weight:800; font-size:11px; line-height:1.3; overflow-wrap:anywhere; }
+      #printArea .slip .pcls{ display:inline-block; font-size:8.5px; font-weight:800; border:1px solid #888; border-radius:2px; padding:0 3px; margin-left:4px; vertical-align:1px; }
+      #printArea .slip .pcls.pc-s{ color:#92600a; border-color:#92600a; }
+      #printArea .slip .pcls.pc-a{ color:#1d4ed8; border-color:#1d4ed8; }
+      #printArea .slip .pcls.pc-b{ color:#be185d; border-color:#be185d; }
+      #printArea .slip .pbar{ display:inline-block; width:3mm; height:3mm; border-radius:1px; margin-right:3px; vertical-align:-0.5mm; }
+      #printArea .slip .pbar.pb-s{ background:#d97706; } #printArea .slip .pbar.pb-a{ background:#3b82f6; } #printArea .slip .pbar.pb-b{ background:#ec4899; }
+      #printArea .slip .wline{ display:block; border-bottom:1px solid #777; height:4.5mm; margin-top:1mm; }
+      #printArea .slip .sref{ font-size:10px; font-weight:700; margin:1.6mm 0; }
+      #printArea .slip .sref .wline{ display:inline-block; width:34mm; height:auto; vertical-align:baseline; margin-left:2mm; }
+      #printArea .slip .ssign{ margin-top:auto; }
+      #printArea .slip .ssign td{ height:10mm; font-size:8.5px; color:#333; text-align:left; vertical-align:top; }
+      #printArea .pnote{ font-size:10.5px; color:#333; margin:0 0 6px; }
       #printArea h1{ font-size:17px; margin:0 0 2px; }
       #printArea h2{ font-size:14px; margin:14px 0 6px; }
       #printArea .pmeta{ font-size:11px; color:#333; margin-bottom:8px; }
       #printOverlay{ position:fixed; inset:0; z-index:90; background:#fff; overflow:auto; padding:14px 12px 40px; }
       #printOverlay #printArea{ display:block; color:#000; font-size:12px; max-width:1100px; margin:0 auto; }
+      /* 記入票プレビューは用紙（A4横）の実寸幅で見せる。狭い画面ではプレビュー内だけ横スクロールする */
+      #printOverlay #printArea.slipsmode{ max-width:none; width:277mm; }
       .printbar{ max-width:1100px; margin:0 auto 12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
       .printbar .note{ margin:0; }
       @media print{
@@ -248,6 +288,7 @@
         .wrap, .dlgback, .printbar{ display:none !important; }
         #printOverlay{ position:static; overflow:visible; padding:0; }
         #printArea{ display:block; color:#000; font-size:12px; }
+        #printArea.slipsmode{ width:auto; }
       }
       @page{ size:A4 landscape; margin:10mm; }
       @page portrait{ size:A4 portrait; margin:12mm; }
@@ -284,9 +325,8 @@
 
     <div id="printOverlay" class="hidden">
       <div class="printbar">
-        <button class="btn navy" id="btnDoPrint">この内容を印刷する</button>
         <button class="btn sub" id="btnClosePrint">アプリに戻る</button>
-        <span class="note">印刷用レイアウトのプレビューです。ブラウザの印刷機能からA4で印刷してください。</span>
+        <span class="note">印刷用レイアウトのプレビューです。このままブラウザの印刷機能（メニューや共有ボタンから「印刷」）でA4印刷してください。PDFで保存したいときは、印刷画面で送信先を「PDFとして保存」に変えてください。</span>
       </div>
       <div id="printArea"></div>
     </div>
@@ -362,10 +402,15 @@
     ];
     function sId(i){ return 's'+i; }
     function abId(i){ return 'ab'+i; }
-    function teamName(id){
+    /* 既定のチーム名（コード内の一覧）。編集した名前は state.teamNames に上書き保存される */
+    function defaultTeamName(id){
       if(id.charAt(0)==='s' && id.charAt(1)!=='t'){ var i=+id.slice(1); if(!isNaN(i) && S_TEAMS[i]) return S_TEAMS[i]; }
       if(id.indexOf('ab')===0){ var j=+id.slice(2); if(AB_TEAMS[j]) return AB_TEAMS[j].name; }
       return id;
+    }
+    function teamName(id){
+      if(typeof state !== 'undefined' && state && state.teamNames && state.teamNames[id]) return state.teamNames[id];
+      return defaultTeamName(id);
     }
     function teamClass(id){
       if(id.indexOf('ab')===0){ var j=+id.slice(2); if(AB_TEAMS[j]) return AB_TEAMS[j].cls; }
@@ -378,7 +423,7 @@
     var UNLOCK_KEY = 'links-cup-18th-unlocked-v1';
     function initialState(){
       return { version:1, groups:{A:[],B:[],C:[]}, groupsConfirmed:false,
-        overallMode:'B', methodBDecided:true, overall:null, overallHash:null, results:{}, ties:{}, pin: DEFAULT_PIN };
+        overallMode:'B', methodBDecided:true, overall:null, overallHash:null, results:{}, ties:{}, pin: DEFAULT_PIN, teamNames:{} };
     }
     /* 当日方式はBに決定（2026-12-03）。旧既定（方式A）で保存済みの共有データも、
        総合順位が未確定のうちは一度だけ方式Bへ寄せる。以後の手動切替は妨げない。 */
@@ -399,7 +444,7 @@
       renderLockChip();
     }
     function currentPin(){ return (state.pin && /^\d+$/.test(String(state.pin))) ? String(state.pin) : DEFAULT_PIN; }
-    function normalizePin(){ state.pin = currentPin(); }
+    function normalizePin(){ state.pin = currentPin(); if(!state.teamNames || typeof state.teamNames !== 'object') state.teamNames = {}; }
     function renderLockChip(){
       var chip = document.getElementById('lockChip');
       if(!chip) return;
@@ -571,7 +616,7 @@
         rd[1].forEach(function(m, mi){
           var a = sId(m[1]), b = sId(m[2]);
           list.push({ id:'S'+ri+'-'+mi, kind:'S', time:rd[0], court:m[0], label:'Sクラス総当たり',
-            aId:a, bId:b, refText: S_TEAMS[m[3]], refItems:[{id:sId(m[3])}], key: pairKey('S', a, b) });
+            aId:a, bId:b, refText: teamName(sId(m[3])), refItems:[{id:sId(m[3])}], key: pairKey('S', a, b) });
         });
       });
       if(state.groupsConfirmed){
@@ -1229,7 +1274,7 @@
       }).join('') + '</div><div class="gedit">';
       AB_TEAMS.forEach(function(t, i){
         var id = abId(i), cur = groupOf(id);
-        h += '<div class="grow"><span class="gn"><span class="tc-' + t.cls.toLowerCase() + '">' + esc(t.name) + '</span><span class="cls c-' + t.cls.toLowerCase() + '">' + t.cls + 'クラス</span></span>' +
+        h += '<div class="grow"><span class="gn"><span class="tc-' + t.cls.toLowerCase() + '">' + esc(teamName(id)) + '</span><span class="cls c-' + t.cls.toLowerCase() + '">' + t.cls + 'クラス</span></span>' +
           '<span class="gbtns">' + ['A','B','C'].map(function(g){
             return '<button data-act="assign" data-team="' + id + '" data-g="' + g + '"' + (cur === g ? ' class="on"' : '') + (isUnlocked() ? '' : ' disabled') + '>' + g + '</button>';
           }).join('') + '</span></div>';
@@ -1238,7 +1283,35 @@
         '<button class="btn" data-act="confirm-groups"' + ((['A','B','C'].every(function(g){ return state.groups[g].length === 5; }) && isUnlocked()) ? '' : ' disabled') + '>この組分けで確定する</button>' +
         (state.groupsConfirmed ? '<button class="btn sub" data-act="unconfirm-groups"' + (isUnlocked() ? '' : ' disabled') + '>確定を取り消す</button>' : '') +
         '</div>';
+      h += teamNameEditorHTML();
       return h;
+    }
+    /* チーム名の編集（全24チーム）。地名などの補足も名前の一部としてそのまま入れられる。
+       名前はIDではなく表示名だけの変更なので、入力済みの結果や組分けには影響しない */
+    function teamNameEditorHTML(){
+      var lockedNow = !isUnlocked();
+      var h = '<h3 class="sub">チーム名の編集</h3>' +
+        '<p class="note">表示するチーム名を自由に変えられます。地名などの補足もそのまま入れてください（例：チーム名（香川））。変更は対戦カード・星取表・順位・印刷物すべてに反映され、他の端末とも共有されます。名前を変えても、入力済みの得点や組分けは消えません。</p>' +
+        '<div class="nedit">';
+      S_TEAMS.forEach(function(_, i){
+        var id = sId(i);
+        h += nameRowHTML(id, 'S');
+      });
+      AB_TEAMS.forEach(function(t, i){
+        h += nameRowHTML(abId(i), t.cls);
+      });
+      h += '</div><div class="toolrow">' +
+        '<button class="btn" data-act="team-names-save"' + (lockedNow ? ' disabled' : '') + '>チーム名を保存する</button>' +
+        '<button class="btn sub" data-act="team-names-reset"' + (lockedNow ? ' disabled' : '') + '>すべて元の名前に戻す</button>' +
+        '<span class="cmsg err" id="tnameMsg"></span></div>';
+      return h;
+    }
+    function nameRowHTML(id, cls){
+      var cur = teamName(id), def = defaultTeamName(id);
+      var cvar = cls === 'S' ? 'var(--cls-s)' : cls === 'A' ? 'var(--cls-a)' : 'var(--cls-b)';
+      return '<div class="nrow"><span style="flex:none;font-size:11px;font-weight:700;color:' + cvar + ';border:1px solid ' + cvar + ';border-radius:4px;padding:0 4px">' + cls + 'クラス</span>' +
+        '<input type="text" data-tname-input="' + id + '" aria-label="' + esc(def) + 'のチーム名" value="' + esc(cur) + '" maxlength="40" autocomplete="off"' + (isUnlocked() ? '' : ' disabled') + '>' +
+        (cur !== def ? '<span class="ndef">元：' + esc(def) + '</span>' : '') + '</div>';
     }
 
     /* ================= 星取表画面 ================= */
@@ -1372,9 +1445,12 @@
       h +=
         '<h3 class="sub">A4印刷</h3><div class="toolrow">' +
         '<button class="btn navy" data-act="print" data-p="standings">星取表を印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="schedule">対戦表（コート別予定表）を印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="slips">得点記入票を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="stage2">総合順位・ステージ2進行表を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="results">全試合の結果一覧を印刷</button></div>' +
-        '<p class="note">ボタンを押すと印刷用レイアウトのプレビューが開きます。その画面の「この内容を印刷する」から印刷できます。星取表と進行表はA4横、結果一覧はA4縦です。</p>' +
+        '<p class="note">印刷物はすべてこの画面から出せます。ボタンを押すと印刷用レイアウトのプレビューが開くので、そのままブラウザの印刷機能から印刷してください。PDFで保存したいときは、印刷画面で送信先を「PDFとして保存」に変えてください。星取表・対戦表・記入票・進行表はA4横、結果一覧はA4縦です。</p>' +
+        '<p class="note">得点記入票はA4横に6試合分（3列×2段）で、対戦カードと同じデータから作ります。組分けを確定すると予選30試合の記入票にそのチーム名が印字され、ステージ2は対戦チームが決まっている試合は実名、まだ決まっていない試合は「総合1位」などのシード表記＋手書き用の線で出ます。組分けを変えたら、印刷し直せば新しい内容になります。</p>' +
         '<h3 class="sub">バックアップ</h3><div class="toolrow">' +
         '<button class="btn sub" data-act="export">JSONを書き出す</button>' +
         '<label class="btn sub" style="display:inline-flex;align-items:center' + (isUnlocked() ? '' : ';opacity:.45') + '">JSONを読み込む<input type="file" id="importFile" accept=".json,application/json" class="hidden"' + (isUnlocked() ? '' : ' disabled') + '></label></div>' +
@@ -1457,10 +1533,62 @@
     function printHead(){
       return '<h1>第18回Links cup</h1><div class="pmeta">2026年12月6日（日）｜香我美トレーニングセンター</div>';
     }
+    /* 得点記入票の対象試合：対戦カードとまったく同じデータ（buildMatches）から作る。
+       そのため組分け確定後のチーム名（編集した名前を含む）がそのまま印字される。
+       総合順位が未確定のときだけ、ステージ2はシード表記の雛形として補う */
+    function slipMatches(){
+      var ms = buildMatches().slice();
+      if(!state.overall){
+        S2_DEFS.forEach(function(d){
+          var ra = resolveSrc(d.a), rb = resolveSrc(d.b);
+          var refItems = d.ref.map(function(r){
+            var x = resolveSrc(r);
+            return x.id ? {id:x.id} : {label:x.label};
+          });
+          var refParts = refItems.map(function(it){ return it.id ? teamName(it.id) : it.label; });
+          ms.push({ id:'T-'+d.id, kind:'T', s2id:d.id, time:d.time, court:d.court, label:d.name, cat:d.cat,
+            aId:ra.id, bId:rb.id, aLabel:ra.label, bLabel:rb.label, refText: refParts.join('・'), refItems: refItems, key:'T:'+d.id });
+        });
+      }
+      ms.sort(function(x, y){
+        var dt = timeMin(x.time) - timeMin(y.time);
+        return dt !== 0 ? dt : x.court - y.court;
+      });
+      return ms;
+    }
+    /* 記入票のチーム欄：チームが決まっていれば実名＋クラス表記、未定ならシード表記＋手書き線 */
+    function slipTeamCell(id, label){
+      if(id){
+        var c = classKey(id);
+        return '<span class="pbar pb-' + (c ? c.toLowerCase() : '') + '"></span><span class="pname">' + esc(teamName(id)) + '</span>' +
+          (c ? '<span class="pcls pc-' + c.toLowerCase() + '">' + c + 'クラス</span>' : '');
+      }
+      return '<span class="pname">' + esc(label || '未定') + '</span><span class="wline"></span>';
+    }
+    function slipHTML(m, num){
+      var ck = m.kind === 'T' ? catKey(m.cat) : '';
+      var head = m.kind === 'S' ? 'Sクラス / ' + COURT_MARK[m.court] + 'コート'
+        : m.kind === 'P' ? 'A・B予選 ' + m.group + '組 / ' + COURT_MARK[m.court] + 'コート'
+        : 'ステージ2 ' + m.cat + ' / ' + COURT_MARK[m.court] + 'コート';
+      var refNeedsLine = (m.refItems || []).some(function(it){ return !it.id; });
+      return '<div class="slip">' +
+        '<div class="shead"><span>2026-12-06　第18回 Links cup</span><span class="stitle">得点記入票</span></div>' +
+        '<div class="smeta' + (ck ? ' cat-' + ck : '') + '"><span class="scls">' + esc(head) + '</span>' +
+        '<span class="sno">第' + num + '試合　' + esc(m.time) + '</span></div>' +
+        '<table><thead><tr><th style="text-align:left">チーム名</th><th>第1セット</th><th>第2セット</th><th>第3セット</th></tr></thead><tbody>' +
+        '<tr><td class="tmcell">' + slipTeamCell(m.aId, m.aLabel) + '</td><td class="setc"></td><td class="setc"></td><td class="setc"></td></tr>' +
+        '<tr><td class="tmcell">' + slipTeamCell(m.bId, m.bLabel) + '</td><td class="setc"></td><td class="setc"></td><td class="setc"></td></tr>' +
+        '</tbody></table>' +
+        '<div class="sref">審判：' + esc(m.refText || '―') + (refNeedsLine ? '<span class="wline"></span>' : '') + '</div>' +
+        '<table class="ssign"><tbody><tr>' +
+        '<td style="width:30%">記録者氏名</td><td style="width:35%">上段チーム主将　確認サイン</td><td style="width:35%">下段チーム主将　確認サイン</td>' +
+        '</tr></tbody></table></div>';
+    }
     function buildPrint(kind){
       var matches = buildMatches();
       var area = document.getElementById('printArea');
-      var h = printHead();
+      /* 記入票は1枚に6試合を収めるため、共通見出しは付けない（各票に大会名が入っている） */
+      var h = kind === 'slips' ? '' : printHead();
       if(kind === 'standings'){
         area.className = '';
         var ss = sStandings(matches);
@@ -1505,6 +1633,35 @@
           h += '<tr><td class="ct">' + r + '</td><td class="tm">' + (id ? esc(teamName(id)) : '―') + '</td><td class="ct">' + (id ? teamClass(id) : '') + '</td></tr>';
         }
         h += '</tbody></table>';
+      } else if(kind === 'schedule'){
+        area.className = '';
+        h += '<p class="pnote">対戦表（コート別予定表）です。組分け・チーム名はアプリの現在の内容で印字されます。</p>';
+        for(var c = 1; c <= 6; c++){
+          var cm = matches.filter(function(m){ return m.court === c; });
+          h += '<h2>' + COURT_MARK[c] + 'コート</h2>';
+          if(!cm.length){ h += '<p>このコートの試合はまだありません。</p>'; continue; }
+          h += '<table><thead><tr><th class="ct">時刻</th><th class="tm">区分</th><th class="tm">対戦</th><th class="tm">審判</th></tr></thead><tbody>';
+          cm.forEach(function(m){
+            var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
+            var bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
+            h += '<tr><td class="ct">' + m.time + '</td><td class="tm">' + esc(m.label) + '</td><td class="tm">' +
+              esc(an) + ' vs ' + esc(bn) + '</td><td class="tm">' + esc(m.refText || '―') + '</td></tr>';
+          });
+          h += '</tbody></table>';
+        }
+      } else if(kind === 'slips'){
+        area.className = 'slipsmode';
+        var sms = slipMatches();
+        var counters = {};
+        if(!state.groupsConfirmed){
+          h += '<p class="pnote">※ A・B予選の記入票は、グループ編成を確定すると追加されます（いまはSクラスとステージ2の雛形のみ）。</p>';
+        }
+        h += '<div class="slipgrid">';
+        sms.forEach(function(m){
+          counters[m.court] = (counters[m.court] || 0) + 1;
+          h += slipHTML(m, counters[m.court]);
+        });
+        h += '</div>';
       } else {
         area.className = 'portrait';
         h += '<h2>全試合 結果一覧</h2><table><thead><tr><th class="ct">時刻</th><th class="ct">コート</th><th class="tm">区分</th><th class="tm">対戦</th><th class="tm">結果</th><th class="tm">審判</th></tr></thead><tbody>';
@@ -1580,9 +1737,33 @@
         return;
       }
       /* データを変更する操作はPIN解除が必須（ボタンの無効化に加えてここでも守る） */
-      var gatedActs = ['save-card','clear-card','assign','confirm-groups','unconfirm-groups','tie-save','tie-clear','mode','confirm-overall','reconfirm-overall','reset'];
+      var gatedActs = ['save-card','clear-card','assign','confirm-groups','unconfirm-groups','tie-save','tie-clear','mode','confirm-overall','reconfirm-overall','reset','team-names-save','team-names-reset'];
       if(gatedActs.indexOf(act) >= 0 && !isUnlocked()){
         showPinUnlock().then(function(ok){ if(ok) render(); });
+        return;
+      }
+      if(act === 'team-names-save'){
+        var tmsg = document.getElementById('tnameMsg');
+        var overrides = {}, badName = '';
+        viewEl.querySelectorAll('[data-tname-input]').forEach(function(inp){
+          var id = inp.getAttribute('data-tname-input');
+          var v = inp.value.trim();
+          if(!v){ badName = id; return; }
+          if(v !== defaultTeamName(id)) overrides[id] = v;
+        });
+        if(badName){ if(tmsg) tmsg.textContent = '空欄のチーム名があります。名前を入れてから保存してください。'; return; }
+        state.teamNames = overrides;
+        mutate();
+        showDialog('チーム名を保存しました。対戦カード・星取表・印刷物に反映されます。', [{ label:'閉じる', value:true, cls:'' }]);
+        return;
+      }
+      if(act === 'team-names-reset'){
+        if(!state.teamNames || !Object.keys(state.teamNames).length){ showDialog('変更済みのチーム名はありません。', [{ label:'閉じる', value:true, cls:'' }]); return; }
+        showConfirm('編集したチーム名をすべて元の名前に戻します。続けますか？').then(function(ok){
+          if(!ok) return;
+          state.teamNames = {};
+          mutate();
+        });
         return;
       }
       if(act === 'filter'){ matchFilter = el.getAttribute('data-f'); render(); return; }
@@ -1748,10 +1929,10 @@
         if(el) onAction(el.getAttribute('data-act'), el);
       });
       viewEl.addEventListener('focusin', function(e){
-        if(e.target.matches('[data-score]')) editing = true;
+        if(e.target.matches('[data-score],[data-tname-input]')) editing = true;
       });
       viewEl.addEventListener('focusout', function(e){
-        if(e.target.matches('[data-score]')) editing = false;
+        if(e.target.matches('[data-score],[data-tname-input]')) editing = false;
       });
       viewEl.addEventListener('input', function(e){
         if(e.target.matches('[data-score]')){
@@ -1799,9 +1980,6 @@
           return;
         }
         adoptRemote(pendingRemote);
-      });
-      document.getElementById('btnDoPrint').addEventListener('click', function(){
-        try { window.print(); } catch(e){}
       });
       document.getElementById('btnClosePrint').addEventListener('click', closePrint);
       document.getElementById('btnOverwrite').addEventListener('click', function(){
