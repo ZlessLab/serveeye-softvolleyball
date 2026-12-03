@@ -270,22 +270,22 @@
       .seg button{ border:none; background:var(--surface); padding:7px 14px; font-weight:700; }
       .seg button.on{ background:var(--navy); color:#fff; }
 
-      /* ステージ2：時間×コート一覧 */
-      .ttwrap{ background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); overflow:hidden; }
-      table.tt{ width:100%; border-collapse:collapse; table-layout:fixed; font-size:12px; }
-      table.tt th, table.tt td{ border-bottom:1px solid var(--line); border-right:1px solid var(--line); padding:6px 5px; vertical-align:top; overflow-wrap:anywhere; }
+      /* ステージ2：時間×コート一覧。スマホでは列を潰さず、最小幅を保って横スクロールで見せる */
+      .ttwrap{ background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; }
+      table.tt{ width:100%; min-width:900px; border-collapse:collapse; table-layout:fixed; font-size:12px; }
+      table.tt th, table.tt td{ border-bottom:1px solid var(--line); border-right:1px solid var(--line); padding:6px 6px; vertical-align:top; }
       table.tt th:last-child, table.tt td:last-child{ border-right:none; }
-      table.tt thead th{ background:var(--surface2); text-align:center; font-size:12.5px; }
-      table.tt th.tttime{ width:52px; text-align:center; font-weight:800; font-variant-numeric:tabular-nums; background:var(--surface2); }
+      table.tt thead th{ background:var(--surface2); text-align:center; font-size:12.5px; white-space:nowrap; word-break:keep-all; }
+      table.tt th.tttime{ width:58px; min-width:58px; text-align:center; font-weight:800; font-variant-numeric:tabular-nums; background:var(--surface2); white-space:nowrap; word-break:keep-all; }
       table.tt td.ttempty{ color:var(--ink2); text-align:center; vertical-align:middle; }
       .ttcell{ border-left:4px solid var(--line); padding-left:5px; }
       .ttcell.c-s{ border-left-color:var(--cls-s); } .ttcell.c-u{ border-left-color:var(--cat-u); }
       .ttcell.c-m{ border-left-color:var(--cat-m); } .ttcell.c-l{ border-left-color:var(--cat-l); }
-      .ttcell .ttlab{ font-weight:800; font-size:12px; line-height:1.35; }
-      .ttcell .ttteams{ font-weight:700; font-size:11.5px; line-height:1.4; margin-top:2px; }
+      .ttcell .ttlab{ font-weight:800; font-size:12px; line-height:1.35; white-space:nowrap; word-break:keep-all; }
+      .ttcell .ttteams{ font-weight:700; font-size:11.5px; line-height:1.4; margin-top:2px; word-break:keep-all; overflow-wrap:break-word; }
       .ttcell .ttteams .tbd{ color:var(--gold); }
-      .ttcell .ttscore{ font-size:11px; font-weight:800; color:var(--accent); margin-top:2px; font-variant-numeric:tabular-nums; }
-      .ttcell .ttref{ font-size:10.5px; color:var(--ink2); margin-top:2px; }
+      .ttcell .ttscore{ font-size:11px; font-weight:800; color:var(--accent); margin-top:2px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+      .ttcell .ttref{ font-size:10.5px; color:var(--ink2); margin-top:2px; word-break:keep-all; overflow-wrap:break-word; }
       /* ステージ2：トーナメント山 */
       .bracket{ display:grid; grid-template-columns:1fr; gap:10px; }
       @media (min-width:900px){ .bracket{ grid-template-columns:1fr 1fr 1fr; } .bracket.mid{ grid-template-columns:1fr 1fr; max-width:820px; } }
@@ -338,6 +338,26 @@
       #printArea .mx td{ font-size:10.5px; padding:2px 3px; }
       #printArea .mx .sc{ display:block; font-size:8.5px; color:#333; }
       #printArea .diag{ background:#ddd; }
+      /* 印刷表の折り返し対策：見出し・時刻・コート・区分・結果など短い項目は割らず、
+         チーム名・審判名は語の途中で割れないよう keep-all にし、列幅で受ける */
+      #printArea th{ white-space:nowrap; word-break:keep-all; }
+      #printArea td.ct, #printArea th.ct{ white-space:nowrap; word-break:keep-all; }
+      #printArea td.nw{ white-space:nowrap; word-break:keep-all; }
+      #printArea td.keep{ word-break:keep-all; overflow-wrap:break-word; }
+      #printArea table.presults{ table-layout:fixed; }
+      #printArea table.presults th:nth-child(1){ width:9%; } #printArea table.presults th:nth-child(2){ width:8%; }
+      #printArea table.presults th:nth-child(3){ width:17%; } #printArea table.presults th:nth-child(4){ width:32%; }
+      #printArea table.presults th:nth-child(5){ width:13%; } #printArea table.presults th:nth-child(6){ width:21%; }
+      #printArea table.psched{ table-layout:fixed; }
+      #printArea table.psched th:nth-child(1){ width:9%; } #printArea table.psched th:nth-child(2){ width:18%; }
+      #printArea table.psched th:nth-child(3){ width:45%; } #printArea table.psched th:nth-child(4){ width:28%; }
+      #printArea table.pprogress{ table-layout:fixed; }
+      #printArea table.pprogress th:nth-child(1){ width:8%; } #printArea table.pprogress th:nth-child(2){ width:7%; }
+      #printArea table.pprogress th:nth-child(3){ width:18%; } #printArea table.pprogress th:nth-child(4){ width:33%; }
+      #printArea table.pprogress th:nth-child(5){ width:13%; } #printArea table.pprogress th:nth-child(6){ width:21%; }
+      #printOverlay #printArea table.presults{ min-width:640px; }
+      #printOverlay #printArea table.psched, #printOverlay #printArea table.pprogress{ min-width:760px; }
+      #printOverlay #printArea table.ttprint{ min-width:900px; }
       /* 得点記入票（A4横・3列×2段＝6試合/枚、切り離して使う） */
       #printArea .slipgrid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:4mm; }
       #printArea .slip{ border:1.6px solid #55701f; border-radius:2mm; padding:2.4mm 2.8mm; height:89mm;
@@ -358,6 +378,9 @@
       #printArea .slip td.setc{ width:15mm; height:19mm; }
       #printArea .slip td.tmcell{ text-align:left; height:19mm; vertical-align:middle; }
       #printArea .slip .pname{ font-weight:800; font-size:11px; line-height:1.3; overflow-wrap:anywhere; }
+      /* 記入票：チーム名の文字自体をクラス色／カテゴリー色にする（印刷でも色が出るよう濃いめの色） */
+      #printArea .slip .pname.pc-s{ color:#b45309; } #printArea .slip .pname.pc-a{ color:#1d4ed8; } #printArea .slip .pname.pc-b{ color:#be185d; }
+      #printArea .slip .pname.cat-u{ color:#3f6212; } #printArea .slip .pname.cat-m{ color:#9a3412; } #printArea .slip .pname.cat-l{ color:#0f766e; }
       #printArea .slip .pcls{ display:inline-block; font-size:8.5px; font-weight:800; border:1px solid #888; border-radius:2px; padding:0 3px; margin-left:4px; vertical-align:1px; }
       #printArea .slip .pcls.pc-s{ color:#92600a; border-color:#92600a; }
       #printArea .slip .pcls.pc-a{ color:#1d4ed8; border-color:#1d4ed8; }
@@ -371,13 +394,14 @@
       #printArea .slip .ssign td{ height:12mm; font-size:8px; color:#333; text-align:left; vertical-align:top; white-space:nowrap; }
       /* 印刷：時間×コート一覧 */
       #printArea table.ttprint{ table-layout:fixed; font-size:10px; }
-      #printArea table.ttprint th, #printArea table.ttprint td{ text-align:left; vertical-align:top; overflow-wrap:anywhere; }
-      #printArea table.ttprint th.ct2{ text-align:center; background:#eee; }
-      #printArea .ttplab{ font-weight:800; font-size:10px; }
+      #printArea table.ttprint th, #printArea table.ttprint td{ text-align:left; vertical-align:top; }
+      #printArea table.ttprint th.ct2{ text-align:center; background:#eee; white-space:nowrap; word-break:keep-all; }
+      #printArea table.ttprint td.ct2{ white-space:nowrap; word-break:keep-all; }
+      #printArea .ttplab{ font-weight:800; font-size:10px; white-space:nowrap; word-break:keep-all; }
       #printArea .ttplab.cat-u{ color:#3f6212; } #printArea .ttplab.cat-m{ color:#9a3412; } #printArea .ttplab.cat-l{ color:#0f766e; } #printArea .ttplab.cat-s{ color:#92600a; }
-      #printArea .ttpteams{ font-weight:700; font-size:9.5px; line-height:1.35; }
-      #printArea .ttpscore{ font-weight:800; font-size:9.5px; }
-      #printArea .ttpref{ font-size:8.5px; color:#444; }
+      #printArea .ttpteams{ font-weight:700; font-size:9.5px; line-height:1.35; word-break:keep-all; overflow-wrap:break-word; }
+      #printArea .ttpscore{ font-weight:800; font-size:9.5px; white-space:nowrap; }
+      #printArea .ttpref{ font-size:8.5px; color:#444; word-break:keep-all; overflow-wrap:break-word; }
       /* 印刷：トーナメント山 */
       #printArea .pbr{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:4mm; margin-bottom:5mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
       #printArea .pbr.mid{ grid-template-columns:1fr 1fr; }
@@ -2134,13 +2158,16 @@
       return ms;
     }
     /* 記入票のチーム欄：チームが決まっていれば実名＋クラス表記、未定ならシード表記＋手書き線 */
-    function slipTeamCell(id, label){
+    function slipTeamCell(id, label, m){
+      var catCls = (m && m.kind === 'T') ? catKey(m.cat) : '';
       if(id){
         var c = classKey(id);
-        return '<span class="pbar pb-' + (c ? c.toLowerCase() : '') + '"></span><span class="pname">' + esc(teamName(id)) + '</span>' +
+        var nameCls = catCls ? 'cat-' + catCls : (c ? 'pc-' + c.toLowerCase() : '');
+        return '<span class="pbar pb-' + (c ? c.toLowerCase() : '') + '"></span><span class="pname' + (nameCls ? ' ' + nameCls : '') + '">' + esc(teamName(id)) + '</span>' +
           (c ? '<span class="pcls pc-' + c.toLowerCase() + '">' + c + 'クラス</span>' : '');
       }
-      return '<span class="pname">' + esc(label || '未定') + '</span><span class="wline"></span>';
+      var seedCls = catCls ? 'cat-' + catCls : '';
+      return '<span class="pname' + (seedCls ? ' ' + seedCls : '') + '">' + esc(label || '未定') + '</span><span class="wline"></span>';
     }
     function slipHTML(m, num){
       var ck = m.kind === 'T' ? catKey(m.cat) : '';
@@ -2153,8 +2180,8 @@
         '<div class="smeta' + (ck ? ' cat-' + ck : '') + '"><span class="scls">' + esc(head) + '</span>' +
         '<span class="sno">第' + num + '試合　' + esc(m.time) + '</span></div>' +
         '<table class="stable"><thead><tr><th style="text-align:left">チーム名</th><th>第1セット</th><th>第2セット</th><th>第3セット</th></tr></thead><tbody>' +
-        '<tr><td class="tmcell">' + slipTeamCell(m.aId, m.aLabel) + '</td><td class="setc"></td><td class="setc"></td><td class="setc"></td></tr>' +
-        '<tr><td class="tmcell">' + slipTeamCell(m.bId, m.bLabel) + '</td><td class="setc"></td><td class="setc"></td><td class="setc"></td></tr>' +
+        '<tr><td class="tmcell">' + slipTeamCell(m.aId, m.aLabel, m) + '</td><td class="setc"></td><td class="setc"></td><td class="setc"></td></tr>' +
+        '<tr><td class="tmcell">' + slipTeamCell(m.bId, m.bLabel, m) + '</td><td class="setc"></td><td class="setc"></td><td class="setc"></td></tr>' +
         '</tbody></table>' +
         '<div class="sref">審判：' + esc(m.refText || '―') + (refNeedsLine ? '<span class="wline"></span>' : '') + '</div>' +
         '<table class="ssign"><tbody><tr>' +
@@ -2222,11 +2249,11 @@
       rows.forEach(function(m){ if(times.indexOf(m.time) < 0) times.push(m.time); });
       times.sort(function(a, b){ return timeMin(a) - timeMin(b); });
       var h = '<p class="pnote">午後の部（14:30以降）の時間×コート一覧です。Sクラスの試合も含みます。未定の枠はシード表記で出ます。</p>' +
-        '<table class="ttprint"><thead><tr><th class="ct2" style="width:9mm">時刻</th>';
+        '<table class="ttprint"><thead><tr><th class="ct2" style="width:13mm">時刻</th>';
       for(var c = 1; c <= 6; c++) h += '<th class="ct2">' + COURT_MARK[c] + 'コート</th>';
       h += '</tr></thead><tbody>';
       times.forEach(function(t){
-        h += '<tr><td class="ct2" style="font-weight:800">' + esc(t) + '</td>';
+        h += '<tr><td class="ct2" style="font-weight:800;white-space:nowrap">' + esc(t) + '</td>';
         for(var c2 = 1; c2 <= 6; c2++){
           var m = null;
           rows.forEach(function(x){ if(x.time === t && x.court === c2) m = x; });
@@ -2268,7 +2295,7 @@
           h += '<h2>総合順位</h2><table><thead><tr><th class="ct">順位</th><th class="tm">チーム</th><th class="ct">クラス</th><th class="ct">組</th><th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th></tr></thead><tbody>';
           state.overall.order.forEach(function(id, i){
             var s = stats[id];
-            h += '<tr><td class="ct">' + (i + 1) + '</td><td class="tm">' + esc(teamName(id)) + '</td><td class="ct">' + teamClass(id) + '</td><td class="ct">' + (groupOf(id) || '―') + '</td><td>' +
+            h += '<tr><td class="ct">' + (i + 1) + '</td><td class="tm keep">' + esc(teamName(id)) + '</td><td class="ct">' + teamClass(id) + '</td><td class="ct">' + (groupOf(id) || '―') + '</td><td>' +
               s.wins + '</td><td>' + s.losses + '</td><td>' + fmtRatio(s) + '</td><td>' + (s.pf - s.pa > 0 ? '+' : '') + (s.pf - s.pa) + '</td></tr>';
           });
           h += '</tbody></table>';
@@ -2277,14 +2304,14 @@
         } else {
           h += '<p>総合順位はまだ確定していません。</p>';
         }
-        h += '<h2>ステージ2 進行表</h2><table><thead><tr><th class="ct">時刻</th><th class="ct">コート</th><th class="tm">試合</th><th class="tm">対戦</th><th class="tm">結果</th><th class="tm">審判</th></tr></thead><tbody>';
+        h += '<h2>ステージ2 進行表</h2><table class="pprogress"><thead><tr><th class="ct">時刻</th><th class="ct">コート</th><th class="tm">試合</th><th class="tm">対戦</th><th class="tm">結果</th><th class="tm">審判</th></tr></thead><tbody>';
         matches.filter(function(m){ return m.kind === 'T'; }).forEach(function(m){
           var sets = getResult(m.key);
           var res = sets && matchWinner(sets) ? sets.map(function(x){ return x[0] + '-' + x[1]; }).join(' ') : '―';
           var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
           var bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
-          h += '<tr><td class="ct">' + m.time + '</td><td class="ct">' + COURT_MARK[m.court] + '</td><td class="tm">' + esc(m.label) + '</td><td class="tm">' +
-            esc(an) + ' vs ' + esc(bn) + '</td><td class="tm">' + res + '</td><td class="tm">' + esc(m.refText || '―') + '</td></tr>';
+          h += '<tr><td class="ct">' + m.time + '</td><td class="ct">' + COURT_MARK[m.court] + '</td><td class="tm nw">' + esc(m.label) + '</td><td class="tm keep">' +
+            esc(an) + ' vs ' + esc(bn) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
         });
         h += '</tbody></table>';
         var fin = finalStandings(matches);
@@ -2301,12 +2328,12 @@
           var cm = matches.filter(function(m){ return m.court === c; });
           h += '<h2>' + COURT_MARK[c] + 'コート</h2>';
           if(!cm.length){ h += '<p>このコートの試合はまだありません。</p>'; continue; }
-          h += '<table><thead><tr><th class="ct">時刻</th><th class="tm">区分</th><th class="tm">対戦</th><th class="tm">審判</th></tr></thead><tbody>';
+          h += '<table class="psched"><thead><tr><th class="ct">時刻</th><th class="tm">区分</th><th class="tm">対戦</th><th class="tm">審判</th></tr></thead><tbody>';
           cm.forEach(function(m){
             var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
             var bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
-            h += '<tr><td class="ct">' + m.time + '</td><td class="tm">' + esc(m.label) + '</td><td class="tm">' +
-              esc(an) + ' vs ' + esc(bn) + '</td><td class="tm">' + esc(m.refText || '―') + '</td></tr>';
+            h += '<tr><td class="ct">' + m.time + '</td><td class="tm nw">' + esc(m.label) + '</td><td class="tm keep">' +
+              esc(an) + ' vs ' + esc(bn) + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
           });
           h += '</tbody></table>';
         }
@@ -2340,14 +2367,14 @@
         h += '</div>';
       } else {
         area.className = 'portrait';
-        h += '<h2>全試合 結果一覧</h2><table><thead><tr><th class="ct">時刻</th><th class="ct">コート</th><th class="tm">区分</th><th class="tm">対戦</th><th class="tm">結果</th><th class="tm">審判</th></tr></thead><tbody>';
+        h += '<h2>全試合 結果一覧</h2><table class="presults"><thead><tr><th class="ct">時刻</th><th class="ct">コート</th><th class="tm">区分</th><th class="tm">対戦</th><th class="tm">結果</th><th class="tm">審判</th></tr></thead><tbody>';
         matches.forEach(function(m){
           var sets = getResult(m.key);
           var res = sets && matchWinner(sets) ? sets.map(function(x){ return x[0] + '-' + x[1]; }).join(' ') : '―';
           var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
           var bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
-          h += '<tr><td class="ct">' + m.time + '</td><td class="ct">' + COURT_MARK[m.court] + '</td><td class="tm">' + esc(m.label) + '</td><td class="tm">' +
-            esc(an) + ' vs ' + esc(bn) + '</td><td class="tm">' + res + '</td><td class="tm">' + esc(m.refText || '―') + '</td></tr>';
+          h += '<tr><td class="ct">' + m.time + '</td><td class="ct">' + COURT_MARK[m.court] + '</td><td class="tm nw">' + esc(m.label) + '</td><td class="tm keep">' +
+            esc(an) + ' vs ' + esc(bn) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
         });
         h += '</tbody></table>';
       }
