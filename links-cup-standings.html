@@ -199,16 +199,42 @@
       .viewtoggle-row .vt-label{ font-size:13px; font-weight:700; color:var(--ink2); }
 
       /* tables */
-      .tblwrap{ background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); overflow:hidden; }
+      .tblwrap{ background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; }
       table.st{ width:100%; border-collapse:collapse; font-size:14px; }
+      /* 合計表は列が潰れないよう最小幅を持たせ、狭い画面では横スクロールで見せる。
+         見出し・数値は途中で割らず、チーム名の列だけ折り返しを許す */
+      table.st.wide{ min-width:600px; }
+      table.st.wide th, table.st.wide td{ white-space:nowrap; }
+      table.st.wide td.tm, table.st.wide th.tm{ white-space:normal; }
       table.st th, table.st td{ padding:7px 8px; border-bottom:1px solid var(--line); text-align:right; font-variant-numeric:tabular-nums; }
       table.st th{ background:var(--surface2); font-size:12.5px; color:var(--ink2); font-weight:700; }
       table.st td.tm, table.st th.tm{ text-align:left; font-weight:700; }
-      table.st td.rk, table.st th.rk{ text-align:center; width:44px; font-weight:800; }
+      table.st td.rk, table.st th.rk{ text-align:center; width:44px; font-weight:800; white-space:nowrap; }
       table.st tr:last-child td{ border-bottom:none; }
       table.st tr.champ td{ background:var(--gold-soft); }
-      .tie-badge{ font-size:11px; font-weight:700; color:var(--gold); background:var(--gold-soft); border-radius:4px; padding:0 5px; margin-left:5px; }
+      .tie-badge{ font-size:11px; font-weight:700; color:var(--gold); background:var(--gold-soft); border-radius:4px; padding:0 5px; margin-left:5px; white-space:nowrap; }
       .prov{ font-size:11.5px; color:var(--gold); font-weight:700; }
+
+      /* 対戦マトリクス（画面用）：左端のチーム名列を固定したまま横スクロールできる */
+      .mxwrap{ background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); overflow-x:auto; -webkit-overflow-scrolling:touch; margin:0 0 6px; }
+      table.mx{ border-collapse:separate; border-spacing:0; font-size:13px; }
+      table.mx th, table.mx td{ border-bottom:1px solid var(--line); border-right:1px solid var(--line); padding:6px 7px; text-align:center; font-variant-numeric:tabular-nums; }
+      table.mx tr > *:last-child{ border-right:none; }
+      table.mx tbody tr:last-child th, table.mx tbody tr:last-child td{ border-bottom:none; }
+      table.mx thead th{ background:var(--surface2); font-size:11.5px; color:var(--ink2); vertical-align:bottom; }
+      table.mx thead th.opp{ min-width:74px; }
+      table.mx thead th.opp .onm{ display:block; font-size:11.5px; line-height:1.3; overflow-wrap:anywhere; }
+      table.mx .ono{ display:inline-block; min-width:17px; font-size:11px; font-weight:700; color:var(--ink2); }
+      table.mx th.tm{ position:sticky; left:0; z-index:2; background:var(--surface); text-align:left; font-weight:700; white-space:nowrap; box-shadow:2px 0 3px rgba(0,0,0,.35); }
+      table.mx thead th.tm{ background:var(--surface2); z-index:3; font-size:12px; color:var(--ink2); }
+      table.mx td.cell{ min-width:74px; }
+      table.mx td.cell .mk{ display:block; font-size:17px; font-weight:800; line-height:1.25; }
+      table.mx td.cell.w .mk{ color:var(--accent); }
+      table.mx td.cell.l .mk{ color:var(--warn); }
+      table.mx td.cell .ssc{ display:block; font-weight:800; font-size:13px; }
+      table.mx td.cell .spts{ display:block; font-size:10.5px; color:var(--ink2); white-space:nowrap; margin-top:1px; }
+      table.mx td.yet{ color:var(--ink2); }
+      table.mx td.diag{ background-color:var(--surface2); background-image:linear-gradient(to top right, transparent calc(50% - 1px), var(--line) calc(50% - 1px), var(--line) calc(50% + 1px), transparent calc(50% + 1px)); }
 
       /* tie (janken) panel */
       .tiepanel{ background:var(--gold-soft); border:1px solid var(--gold); border-radius:10px; padding:10px 12px; margin:10px 0; }
@@ -1369,17 +1395,61 @@
       h += '<span class="li"><span class="dot d-ref"></span>審判は枠で強調</span></div>';
       return h;
     }
+    /* 合計表用：クラスバッジを付けず、クラス色のチーム名だけを返す（チーム名の列を空けるため） */
+    function teamNameOnly(id){
+      var c = classKey(id);
+      return '<span class="' + (c ? 'tc-' + c.toLowerCase() : '') + '">' + esc(teamName(id)) + '</span>';
+    }
     function standingsTableHTML(flat, stats, opts){
       opts = opts || {};
-      var h = '<div class="tblwrap"><table class="st"><thead><tr>' +
+      var h = '<div class="tblwrap"><table class="st wide"><thead><tr>' +
         '<th class="rk">順位</th><th class="tm">チーム</th><th>勝</th><th>敗</th><th>セット</th><th>セット率</th><th>得失点差</th></tr></thead><tbody>';
       flat.forEach(function(f){
         var s = stats[f.id];
         var champ = opts.champTop && f.rank === 1;
         h += '<tr' + (champ ? ' class="champ"' : '') + '><td class="rk">' + f.rank +
           (f.tied ? '<span class="tie-badge">同率</span>' : '') + (f.janken ? '<span class="tie-badge">ジャンケン</span>' : '') +
-          '</td><td class="tm">' + teamLabel(f.id) + '</td><td>' + s.wins + '</td><td>' + s.losses + '</td><td>' +
+          '</td><td class="tm">' + teamNameOnly(f.id) + '</td><td>' + s.wins + '</td><td>' + s.losses + '</td><td>' +
           s.sw + '–' + s.sl + '</td><td>' + fmtRatio(s) + '</td><td>' + (s.pf - s.pa > 0 ? '+' : '') + (s.pf - s.pa) + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+      return h;
+    }
+    /* 対戦マトリクス（画面用）：行のチームから見た相手ごとの結果をマス目で出す。
+       ○＝勝ち・×＝負け、その下にセット数と各セットの点数を併記する。未対戦は「－」、自分同士は斜線。
+       左端のチーム名列は固定され、表は横スクロールで見られる */
+    function screenMatrixHTML(ids, matches, filter){
+      var pairMap = {};
+      matches.forEach(function(m){
+        if(!m.aId || !m.bId) return;
+        if(filter && !filter(m)) return;
+        if(ids.indexOf(m.aId) < 0 || ids.indexOf(m.bId) < 0) return;
+        pairMap[[m.aId, m.bId].sort().join('~')] = m;
+      });
+      var h = '<div class="mxwrap"><table class="mx"><thead><tr><th class="tm">チーム ＼ 相手</th>';
+      ids.forEach(function(oid, j){
+        var c = classKey(oid);
+        h += '<th class="opp"><span class="ono">' + (j + 1) + '</span><span class="onm' + (c ? ' tc-' + c.toLowerCase() : '') + '">' + esc(teamName(oid)) + '</span></th>';
+      });
+      h += '</tr></thead><tbody>';
+      ids.forEach(function(id, i){
+        var c = classKey(id);
+        h += '<tr><th class="tm"><span class="ono">' + (i + 1) + '</span><span class="' + (c ? 'tc-' + c.toLowerCase() : '') + '">' + esc(teamName(id)) + '</span></th>';
+        ids.forEach(function(oid, j){
+          if(i === j){ h += '<td class="diag"></td>'; return; }
+          var m = pairMap[[id, oid].sort().join('~')];
+          var sets = m ? getResult(m.key) : null;
+          if(!m || !sets || !matchWinner(sets)){ h += '<td class="yet">－</td>'; return; }
+          var mine = m.aId === id ? sets : sets.map(function(x){ return [x[1], x[0]]; });
+          var sw = 0;
+          mine.forEach(function(x){ if(x[0] > x[1]) sw++; });
+          var sl = mine.length - sw;
+          var win = sw > sl;
+          h += '<td class="cell ' + (win ? 'w' : 'l') + '"><span class="mk">' + (win ? '○' : '×') + '</span>' +
+            '<span class="ssc">' + sw + '-' + sl + '</span>' +
+            '<span class="spts">' + mine.map(function(x){ return x[0] + '-' + x[1]; }).join(' ') + '</span></td>';
+        });
+        h += '</tr>';
       });
       h += '</tbody></table></div>';
       return h;
@@ -1792,14 +1862,19 @@
       var h = '<h2 class="sec">星取表</h2>' + lockBannerHTML() + legendHTML(false);
       var ss = sStandings(matches);
       h += '<h3 class="sub">Sクラス（9チーム総当たり）' + (ss.complete ? '' : ' <span class="prov">暫定：' + ss.played + ' / 36試合</span>') + '</h3>' +
-        standingsTableHTML(ss.flat, ss.stats, { champTop:true }) + (ss.complete ? tiePanelsHTML(ss.groups, 'Sクラス') : '');
+        standingsTableHTML(ss.flat, ss.stats, { champTop:true }) +
+        '<p class="note">対戦表（マス目）は、行のチームから見た相手ごとの結果です。○＝勝ち、×＝負け、その下にセット数と各セットの点数が出ます。表は横にスクロールできます。</p>' +
+        screenMatrixHTML(ss.ids, matches, function(m){ return m.kind === 'S'; }) +
+        (ss.complete ? tiePanelsHTML(ss.groups, 'Sクラス') : '');
       if(!state.groupsConfirmed){
         h += '<h3 class="sub">A・B合同クラス</h3><div class="empty">グループ編成を確定すると、A組・B組・C組の星取表が表示されます。</div>';
       } else {
         ['A','B','C'].forEach(function(g){
           var gs = groupStandings(g, matches);
           h += '<h3 class="sub">' + g + '組' + (gs.complete ? '' : ' <span class="prov">暫定：' + gs.played + ' / 10試合</span>') + '</h3>' +
-            standingsTableHTML(gs.flat, gs.stats) + (gs.complete ? tiePanelsHTML(gs.groups, g + '組') : '');
+            standingsTableHTML(gs.flat, gs.stats) +
+            screenMatrixHTML(gs.ids, matches, function(m){ return m.kind === 'P'; }) +
+            (gs.complete ? tiePanelsHTML(gs.groups, g + '組') : '');
         });
       }
       h += '<p class="note">順位は 勝数 → セット率（取得セット÷失セット）→ 得失点差 → 直接対戦 → ジャンケン結果 の順で決まります。3チーム以上が並んだ場合は、そのチーム同士の対戦だけで再集計します。</p>';
@@ -1848,13 +1923,13 @@
         var grp = groupOf(id);
         return { id:id, rank:i + 1, tied:false, grp:grp };
       });
-      h += '<h3 class="sub">総合順位（確定済み）</h3><div class="tblwrap"><table class="st"><thead><tr>' +
+      h += '<h3 class="sub">総合順位（確定済み）</h3><div class="tblwrap"><table class="st wide"><thead><tr>' +
         '<th class="rk">順位</th><th class="tm">チーム</th><th>組</th><th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th><th>進出先</th></tr></thead><tbody>';
       orderFlat.forEach(function(f){
         var s = stats[f.id];
         var dest = f.rank <= 8 ? '上位トーナメント' : f.rank <= 12 ? '中位トーナメント' : '下位リーグ';
         var dck = f.rank <= 8 ? 'u' : f.rank <= 12 ? 'm' : 'l';
-        h += '<tr><td class="rk">' + f.rank + '</td><td class="tm">' + teamLabel(f.id) + '</td><td>' + (f.grp || '―') + '組</td><td>' +
+        h += '<tr><td class="rk">' + f.rank + '</td><td class="tm">' + teamNameOnly(f.id) + '</td><td>' + (f.grp || '―') + '組</td><td>' +
           s.wins + '</td><td>' + s.losses + '</td><td>' + fmtRatio(s) + '</td><td>' + (s.pf - s.pa > 0 ? '+' : '') + (s.pf - s.pa) + '</td><td style="text-align:left"><span class="dest cat-' + dck + '">' + dest + '</span></td></tr>';
       });
       h += '</tbody></table></div>';
@@ -1868,6 +1943,7 @@
       if(low){
         h += '<h3 class="sub">下位リーグ（13〜15位）' + (low.complete ? '' : ' <span class="prov">進行中：' + low.played + ' / 3試合</span>') + '</h3>' +
           standingsTableHTML(low.flat.map(function(f){ return { id:f.id, rank:12 + f.rank, tied:f.tied, janken:f.janken }; }), low.stats) +
+          screenMatrixHTML(low.ids, matches, function(m){ return m.kind === 'T' && (m.s2id === 'LL1' || m.s2id === 'LL2' || m.s2id === 'LL3'); }) +
           (low.complete ? tiePanelsHTML(low.groups, '下位リーグ') : '');
       }
       /* 最終順位と表彰 */
@@ -2329,14 +2405,17 @@
         h += '<div class="chips"><button data-vclass="S"' + (viewerClassTab==='S' ? ' class="active"' : '') + '>Sクラス</button><button data-vclass="AB"' + (viewerClassTab==='AB' ? ' class="active"' : '') + '>A・B合同クラス</button></div>';
         if(viewerClassTab === 'S'){
           var ss = sStandings(matches);
-          h += '<h3 class="sub">Sクラス（9チーム総当たり）' + (ss.complete ? '' : ' <span class="prov">暫定：' + ss.played + ' / 36試合</span>') + '</h3>' + standingsTableHTML(ss.flat, ss.stats, { champTop:true });
+          h += '<h3 class="sub">Sクラス（9チーム総当たり）' + (ss.complete ? '' : ' <span class="prov">暫定：' + ss.played + ' / 36試合</span>') + '</h3>' + standingsTableHTML(ss.flat, ss.stats, { champTop:true }) +
+            '<p class="note">対戦表（マス目）は、行のチームから見た相手ごとの結果です。○＝勝ち、×＝負け、その下にセット数と各セットの点数が出ます。表は横にスクロールできます。</p>' +
+            screenMatrixHTML(ss.ids, matches, function(m){ return m.kind === 'S'; });
         } else {
           if(!state.groupsConfirmed){
             h += '<div class="empty">グループ編成が確定すると、A組・B組・C組の星取表が表示されます。</div>';
           } else {
             ['A','B','C'].forEach(function(g){
               var gs = groupStandings(g, matches);
-              h += '<h3 class="sub">' + g + '組' + (gs.complete ? '' : ' <span class="prov">暫定：' + gs.played + ' / 10試合</span>') + '</h3>' + standingsTableHTML(gs.flat, gs.stats);
+              h += '<h3 class="sub">' + g + '組' + (gs.complete ? '' : ' <span class="prov">暫定：' + gs.played + ' / 10試合</span>') + '</h3>' + standingsTableHTML(gs.flat, gs.stats) +
+                screenMatrixHTML(gs.ids, matches, function(m){ return m.kind === 'P'; });
             });
           }
         }
@@ -2366,12 +2445,12 @@
         h += '<div class="confirmed-big">確定済みの総合順位です</div>';
         var pre = allPrelimMatches(matches);
         var stats = computeStats(pre.ids, pre.vm);
-        h += '<div class="tblwrap"><table class="st"><thead><tr><th class="rk">順位</th><th class="tm">チーム</th><th>組</th><th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th><th>進出先</th></tr></thead><tbody>';
+        h += '<div class="tblwrap"><table class="st wide"><thead><tr><th class="rk">順位</th><th class="tm">チーム</th><th>組</th><th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th><th>進出先</th></tr></thead><tbody>';
         state.overall.order.forEach(function(id, i){
           var s = stats[id];
           var dest = (i + 1) <= 8 ? '上位トーナメント' : (i + 1) <= 12 ? '中位トーナメント' : '下位リーグ';
           var dck = (i + 1) <= 8 ? 'u' : (i + 1) <= 12 ? 'm' : 'l';
-          h += '<tr><td class="rk">' + (i + 1) + '</td><td class="tm">' + teamLabel(id) + '</td><td>' + (groupOf(id) || '―') + '組</td><td>' + s.wins + '</td><td>' + s.losses + '</td><td>' + fmtRatio(s) + '</td><td>' + (s.pf - s.pa > 0 ? '+' : '') + (s.pf - s.pa) + '</td><td style="text-align:left"><span class="dest cat-' + dck + '">' + dest + '</span></td></tr>';
+          h += '<tr><td class="rk">' + (i + 1) + '</td><td class="tm">' + teamNameOnly(id) + '</td><td>' + (groupOf(id) || '―') + '組</td><td>' + s.wins + '</td><td>' + s.losses + '</td><td>' + fmtRatio(s) + '</td><td>' + (s.pf - s.pa > 0 ? '+' : '') + (s.pf - s.pa) + '</td><td style="text-align:left"><span class="dest cat-' + dck + '">' + dest + '</span></td></tr>';
         });
         h += '</tbody></table></div>';
         var fin = finalStandings(matches);
@@ -2391,10 +2470,10 @@
           var provGroups = rankTeams(pre2.ids, pre2.vm);
           var provFlat = flattenGroups(provGroups);
           h += '<p class="note">予選 ' + pre2.vm.length + ' / 30試合 入力済み時点の暫定順位です。</p>';
-          h += '<div class="tblwrap"><table class="st"><thead><tr><th class="rk">暫定順位</th><th class="tm">チーム</th><th>組</th><th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th></tr></thead><tbody>';
+          h += '<div class="tblwrap"><table class="st wide"><thead><tr><th class="rk">暫定順位</th><th class="tm">チーム</th><th>組</th><th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th></tr></thead><tbody>';
           provFlat.forEach(function(f){
             var s2 = stats2[f.id];
-            h += '<tr><td class="rk">' + f.rank + (f.tied ? '<span class="tie-badge">同率</span>' : '') + '</td><td class="tm">' + teamLabel(f.id) + '</td><td>' + (groupOf(f.id) || '―') + '組</td><td>' + s2.wins + '</td><td>' + s2.losses + '</td><td>' + fmtRatio(s2) + '</td><td>' + (s2.pf - s2.pa > 0 ? '+' : '') + (s2.pf - s2.pa) + '</td></tr>';
+            h += '<tr><td class="rk">' + f.rank + (f.tied ? '<span class="tie-badge">同率</span>' : '') + '</td><td class="tm">' + teamNameOnly(f.id) + '</td><td>' + (groupOf(f.id) || '―') + '組</td><td>' + s2.wins + '</td><td>' + s2.losses + '</td><td>' + fmtRatio(s2) + '</td><td>' + (s2.pf - s2.pa > 0 ? '+' : '') + (s2.pf - s2.pa) + '</td></tr>';
           });
           h += '</tbody></table></div>';
         } else {
