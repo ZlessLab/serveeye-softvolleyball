@@ -392,6 +392,9 @@
       #printArea .slip .pbar.pb-s{ background:#d97706; } #printArea .slip .pbar.pb-a{ background:#3b82f6; } #printArea .slip .pbar.pb-b{ background:#ec4899; }
       #printArea .slip .wline{ display:block; border-bottom:1px solid #777; height:4.5mm; margin-top:1mm; }
       #printArea .slip .sref{ font-size:10px; font-weight:700; margin:2.6mm 0; }
+      /* 記入票：第2ステージ票の審判欄も、チーム名欄と同じカテゴリー色にする（順位表記などの未定枠を含む） */
+      #printArea .slip .sref .rname{ font-weight:800; }
+      #printArea .slip .sref .rname.cat-u{ color:#3f6212; } #printArea .slip .sref .rname.cat-m{ color:#9a3412; } #printArea .slip .sref .rname.cat-l{ color:#0f766e; }
       #printArea .slip .sref .wline{ display:inline-block; width:34mm; height:auto; vertical-align:baseline; margin-left:2mm; }
       #printArea .slip .ssign{ table-layout:fixed; }
       #printArea .slip .ssign td{ height:12mm; font-size:8px; color:#333; text-align:left; vertical-align:top; white-space:nowrap; }
@@ -2196,6 +2199,16 @@
         : m.kind === 'P' ? 'A・B予選 ' + m.group + '組 / ' + COURT_MARK[m.court] + 'コート'
         : 'ステージ2 ' + m.cat + ' / ' + COURT_MARK[m.court] + 'コート';
       var refNeedsLine = (m.refItems || []).some(function(it){ return !it.id; });
+      /* 第2ステージ票の審判欄：順位表記（例「1位」）などの未定枠も、チーム名欄と同じカテゴリー色で出す */
+      var refHTML;
+      if(m.kind === 'T' && ck && m.refItems && m.refItems.length){
+        refHTML = m.refItems.map(function(it){
+          var txt = it.id ? teamName(it.id) : (it.label || '―');
+          return '<span class="rname cat-' + ck + '">' + esc(txt) + '</span>';
+        }).join('・');
+      } else {
+        refHTML = esc(m.refText || '―');
+      }
       return '<div class="slip">' +
         '<div class="shead"><span>2026-12-06　第18回 Links cup</span><span class="stitle">得点記入票</span></div>' +
         '<div class="smeta' + (ck ? ' cat-' + ck : '') + '"><span class="scls">' + esc(head) + '</span>' +
@@ -2204,7 +2217,7 @@
         '<tr><td class="tmcell">' + slipTeamCell(m.aId, m.aLabel, m) + '</td><td class="setc"></td><td class="setc"></td><td class="setc"></td></tr>' +
         '<tr><td class="tmcell">' + slipTeamCell(m.bId, m.bLabel, m) + '</td><td class="setc"></td><td class="setc"></td><td class="setc"></td></tr>' +
         '</tbody></table>' +
-        '<div class="sref">審判：' + esc(m.refText || '―') + (refNeedsLine ? '<span class="wline"></span>' : '') + '</div>' +
+        '<div class="sref">審判：' + refHTML + (refNeedsLine ? '<span class="wline"></span>' : '') + '</div>' +
         '<table class="ssign"><tbody><tr>' +
         '<td style="width:26%">記録者氏名</td><td style="width:37%">上段チーム主将　確認サイン</td><td style="width:37%">下段チーム主将　確認サイン</td>' +
         '</tr></tbody></table></div>';
