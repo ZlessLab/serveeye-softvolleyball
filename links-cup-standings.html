@@ -121,6 +121,16 @@
       .stchip.done{ background:var(--accent-soft); color:var(--accent); }
       .stchip.bad{ background:var(--warn-soft); color:var(--warn); }
 
+      /* winner confirmation (pre-save) */
+      .winconfirm{ margin-top:10px; padding:9px 11px; border:2px solid var(--accent); background:var(--accent-soft);
+        border-radius:9px; font-weight:800; font-size:16px; line-height:1.45; overflow-wrap:anywhere; }
+      .winconfirm.saved{ border-color:var(--line); background:var(--surface2); color:var(--ink2); font-size:14px; }
+      .lockchip{ cursor:pointer; font:inherit; }
+      .pinrow{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+      .pinrow input{ border:1px solid var(--line); border-radius:8px; background:var(--surface2); padding:6px 10px; width:200px; max-width:100%; }
+      .dlg input.pinfield{ width:100%; border:1px solid var(--line); border-radius:8px; background:var(--surface2); padding:8px 10px; margin:0 0 6px; font-size:17px; }
+      .dlg .perr{ color:var(--warn); font-weight:700; font-size:13px; min-height:1.2em; margin-bottom:8px; }
+
       /* court-independent view */
       .court-grid{ display:grid; grid-template-columns:1fr; gap:10px; }
       @media (min-width:760px) and (max-width:1199px){ .court-grid{ grid-template-columns:1fr 1fr; } }
@@ -223,6 +233,7 @@
         <div class="statusrow">
           <span class="event">第18回Links cup ｜ <span class="nb">2026年12月6日（日）</span><span class="nb">香我美トレーニングセンター</span></span>
           <span class="sync" id="syncChip"><span class="dot"></span><span id="syncText">接続中…</span></span>
+          <button class="sync lockchip" id="lockChip" type="button">編集ロック中</button>
         </div>
         <nav class="tabs" id="tabs">
           <button data-view="matches" class="active">対戦カード</button>
@@ -336,9 +347,58 @@
     function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 
     /* ================= 状態 ================= */
+    var DEFAULT_PIN = '1206';
+    var UNLOCK_KEY = 'links-cup-18th-unlocked-v1';
     function initialState(){
       return { version:1, groups:{A:[],B:[],C:[]}, groupsConfirmed:false,
-        overallMode:'A', overall:null, overallHash:null, results:{}, ties:{} };
+        overallMode:'A', overall:null, overallHash:null, results:{}, ties:{}, pin: DEFAULT_PIN };
+    }
+    /* 編集用PIN：PINそのものは共有データ（state.pin）に持ち、変更は全端末へ同期される。
+       解除状態は端末側（localStorage）にだけ保持し、一度解除した端末では再入力を求めない。 */
+    var unlocked = false;
+    try { unlocked = localStorage.getItem(UNLOCK_KEY) === '1'; } catch(e){}
+    function isUnlocked(){ return unlocked; }
+    function setUnlocked(v){
+      unlocked = !!v;
+      try { if(v) localStorage.setItem(UNLOCK_KEY, '1'); else localStorage.removeItem(UNLOCK_KEY); } catch(e){}
+      renderLockChip();
+    }
+    function currentPin(){ return (state.pin && /^\d+$/.test(String(state.pin))) ? String(state.pin) : DEFAULT_PIN; }
+    function normalizePin(){ state.pin = currentPin(); }
+    function renderLockChip(){
+      var chip = document.getElementById('lockChip');
+      if(!chip) return;
+      chip.textContent = unlocked ? '編集：解除中' : '編集：ロック中（PIN）';
+      chip.title = unlocked ? '印刷・データ画面でロックし直せます' : 'タップでPINを入力して解除';
+    }
+    /* PIN入力ダイアログ（自前）。正しいPINで解除できたら true を返す */
+    function showPinUnlock(){
+      return new Promise(function(resolve){
+        if(unlocked){ resolve(true); return; }
+        var root = document.getElementById('dlgRoot');
+        var back = document.createElement('div');
+        back.className = 'dlgback';
+        back.innerHTML = '<div class="dlg"><div class="dm">編集用PINを入力してください。\n閲覧と印刷はPINなしでそのままできます。</div>' +
+          '<input class="pinfield" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN">' +
+          '<div class="perr"></div>' +
+          '<div class="da"><button class="btn sub" data-r="cancel">キャンセル</button><button class="btn" data-r="ok">解除する</button></div></div>';
+        root.appendChild(back);
+        var input = back.querySelector('.pinfield');
+        var err = back.querySelector('.perr');
+        function close(val){ if(back.parentNode) root.removeChild(back); resolve(val); }
+        back.querySelector('[data-r="cancel"]').addEventListener('click', function(){ close(false); });
+        back.querySelector('[data-r="ok"]').addEventListener('click', function(){
+          if(input.value === currentPin()){ setUnlocked(true); close(true); }
+          else { err.textContent = 'PINが違います。もう一度入力してください。'; input.value = ''; input.focus(); }
+        });
+        input.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); back.querySelector('[data-r="ok"]').click(); } });
+        setTimeout(function(){ input.focus(); }, 30);
+      });
+    }
+    function lockBannerHTML(){
+      if(unlocked) return '';
+      return '<div class="banner info"><b>閲覧モード（編集ロック中）です。</b>得点の入力やデータの変更には編集用PINの解除が必要です。閲覧と印刷はこのままできます。' +
+        '<div class="acts"><button class="btn" data-act="unlock">PINを入力して解除する</button></div></div>';
     }
     var state = initialState();
     var rev = 0;              /* サーバー上の revision（0=未作成） */
@@ -675,7 +735,7 @@
         var raw = localStorage.getItem(CACHE_KEY);
         if(!raw) return false;
         var c = JSON.parse(raw);
-        if(c && c.data && c.data.version === 1){ state = c.data; rev = c.revision || 0; dirty = !!c.dirty; return true; }
+        if(c && c.data && c.data.version === 1){ state = c.data; normalizePin(); rev = c.revision || 0; dirty = !!c.dirty; return true; }
       } catch(e){}
       return false;
     }
@@ -731,6 +791,7 @@
     }
     function adoptRemote(remote){
       state = remote.data;
+      normalizePin();
       rev = remote.revision;
       dirty = false; conflict = false; pendingRemote = null; netOk = true;
       saveCache(); renderSync(); render();
@@ -824,14 +885,14 @@
           '<div class="note" style="margin:0 0 6px">実際のジャンケンの結果どおりに、各チームの順位を選んで保存してください。</div>';
         g.ids.forEach(function(id){
           var cur = saved ? (saved.indexOf(id) + 1) : 0;
-          h += '<div class="trow"><span class="tn">' + teamLabel(id) + '</span><select data-tie-team="' + id + '"><option value="">― 選択 ―</option>';
+          h += '<div class="trow"><span class="tn">' + teamLabel(id) + '</span><select data-tie-team="' + id + '"' + (isUnlocked() ? '' : ' disabled') + '><option value="">― 選択 ―</option>';
           for(var i = 1; i <= g.ids.length; i++){
             h += '<option value="' + i + '"' + (cur === i ? ' selected' : '') + '>' + i + '位</option>';
           }
           h += '</select></div>';
         });
-        h += '<div class="toolrow" style="margin-bottom:0"><button class="btn" data-act="tie-save" data-panel="' + pid + '">ジャンケン結果を保存</button>' +
-          (saved ? '<button class="btn sub" data-act="tie-clear" data-panel="' + pid + '">入力を取り消す</button>' : '') +
+        h += '<div class="toolrow" style="margin-bottom:0"><button class="btn" data-act="tie-save" data-panel="' + pid + '"' + (isUnlocked() ? '' : ' disabled') + '>ジャンケン結果を保存</button>' +
+          (saved ? '<button class="btn sub" data-act="tie-clear" data-panel="' + pid + '"' + (isUnlocked() ? '' : ' disabled') + '>入力を取り消す</button>' : '') +
           '<span class="cmsg err" data-tie-msg></span></div></div>';
       });
       return h;
@@ -851,7 +912,10 @@
       var winnerId = w ? (w === 'a' ? m.aId : m.bId) : null;
       var st = resultStatus(m);
       var tagCls = m.kind === 'S' ? 's' : m.kind === 'T' ? 't' : '';
-      var h = '<div class="card' + (w ? ' done' : '') + '" data-card data-key="' + esc(m.key) + '">' +
+      var lockedNow = !isUnlocked();
+      var h = '<div class="card' + (w ? ' done' : '') + '" data-card data-key="' + esc(m.key) + '"' +
+        ' data-a-name="' + esc(m.aId ? teamName(m.aId) : '') + '" data-b-name="' + esc(m.bId ? teamName(m.bId) : '') + '"' +
+        ((!m.aId || !m.bId) ? ' data-tbd="1"' : '') + '>' +
         '<div class="chead"><span class="court">' + COURT_MARK[m.court] + '</span>' +
         '<span class="tag ' + tagCls + '">' + esc(m.label) + '</span>' +
         '<span class="stchip ' + st.cls + '">' + st.text + '</span>' +
@@ -872,7 +936,7 @@
       h += teamRow(m.aId, m.aLabel);
       h += '<div style="text-align:center;color:var(--ink2);font-size:12px">― 対 ―</div>';
       h += teamRow(m.bId, m.bLabel);
-      var disabled = (!m.aId || !m.bId) ? ' disabled' : '';
+      var disabled = (!m.aId || !m.bId || lockedNow) ? ' disabled' : '';
       h += '<div class="sets">';
       for(var i = 0; i < 3; i++){
         var sv = sets[i] || [null, null];
@@ -884,7 +948,9 @@
           '<input type="number" inputmode="numeric" min="0" max="17" data-score="b' + i + '" value="' + (sv[1] == null ? '' : sv[1]) + '"' + disabled + '>' +
           '<span class="swin" data-setwin="' + i + '">' + setWinText(sets[i]) + '</span></div>';
       }
-      h += '</div><div class="actions">' +
+      h += '</div>' +
+        '<div class="winconfirm hidden" data-winconfirm></div>' +
+        '<div class="actions">' +
         '<button class="btn" data-act="save-card"' + disabled + '>保存</button>' +
         '<button class="btn sub" data-act="clear-card"' + disabled + '>クリア</button>' +
         '<span class="cmsg" data-cardmsg></span></div></div>';
@@ -956,7 +1022,8 @@
       var h = '<h2 class="sec">対戦カード</h2>' +
         '<p class="note">' + (isCourt
           ? 'コートごとに独立して進みます。各コートの現在の試合だけを表示し、保存するとそのコートだけ次の試合に切り替わります（他のコートは変わりません）。入力済みの試合を直すときは「一覧」に切り替えてください。第3セットは1対1になったときだけ開きます。得点は15点先取・2点差・上限17点です。'
-          : '時間枠順の一覧です。入力済みの試合もここから修正できます（修正は星取表・順位に反映されます）。第3セットは1対1になったときだけ開きます。得点は15点先取・2点差・上限17点です。') + '</p>';
+          : '時間枠順の一覧です。入力済みの試合もここから修正できます（修正は星取表・順位に反映されます）。第3セットは1対1になったときだけ開きます。得点は15点先取・2点差・上限17点です。') + '</p>' +
+        lockBannerHTML();
       if(overallStale()){
         h += '<div class="banner warn"><b>予選の結果または組分けが変更されています。</b>確定済みの総合順位・ステージ2と食い違う可能性があります。「総合順位・ステージ2」の画面で再確定してください。</div>';
       }
@@ -1037,6 +1104,37 @@
       var row3 = cardEl.querySelector('[data-setrow="2"]');
       if(row3) row3.style.display = isSplit(sets[0], sets[1]) ? '' : 'none';
     }
+    /* 保存前の勝者確認：入力内容で勝敗が決まったら確認表示を出し、保存ボタンの文言を勝者入りに変える。
+       勝敗が決まらない入力途中では確認表示を出さず、保存ボタンも押せないままにする。 */
+    function refreshCardConfirm(cardEl){
+      var saveBtn = cardEl.querySelector('[data-act="save-card"]');
+      var box = cardEl.querySelector('[data-winconfirm]');
+      if(!saveBtn || !box) return;
+      function hideConfirm(label){
+        box.classList.add('hidden'); box.classList.remove('saved'); box.textContent = '';
+        saveBtn.textContent = label || '保存'; saveBtn.disabled = true;
+      }
+      if(!isUnlocked() || cardEl.getAttribute('data-tbd')){ hideConfirm('保存'); return; }
+      var sets = readCardSets(cardEl);
+      var w = matchWinner(sets);
+      if(!w){ hideConfirm('保存'); return; }
+      var wa = 0, wb = 0;
+      sets.forEach(function(s){ if(s[0] > s[1]) wa++; else wb++; });
+      var winnerName = w === 'a' ? cardEl.getAttribute('data-a-name') : cardEl.getAttribute('data-b-name');
+      var wSets = w === 'a' ? wa : wb, lSets = w === 'a' ? wb : wa;
+      var saved = getResult(cardEl.getAttribute('data-key'));
+      var same = saved && JSON.stringify(saved) === JSON.stringify(sets);
+      box.classList.remove('hidden');
+      if(same){
+        box.classList.add('saved');
+        box.textContent = winnerName + ' の勝ち（セットカウント ' + wSets + '-' + lSets + '）で登録済みです';
+        saveBtn.textContent = '保存'; saveBtn.disabled = true;
+      } else {
+        box.classList.remove('saved');
+        box.textContent = winnerName + ' の勝ち（セットカウント ' + wSets + '-' + lSets + '）で登録します';
+        saveBtn.textContent = winnerName + 'の勝ちで保存'; saveBtn.disabled = false;
+      }
+    }
 
     /* ================= グループ編成画面 ================= */
     function groupOf(id){
@@ -1046,7 +1144,8 @@
     }
     function renderGroups(){
       var h = '<h2 class="sec">グループ編成</h2>' +
-        '<p class="note">A・B合同15チームを、A組・B組・C組に5チームずつ割り振ってください。確定すると、確定スケジュールの枠・コート・審判の型で予選30試合の対戦カードが自動で組み上がります。Sクラスは総当たりのため編成は不要です。</p>';
+        '<p class="note">A・B合同15チームを、A組・B組・C組に5チームずつ割り振ってください。確定すると、確定スケジュールの枠・コート・審判の型で予選30試合の対戦カードが自動で組み上がります。Sクラスは総当たりのため編成は不要です。</p>' +
+        lockBannerHTML();
       if(state.groupsConfirmed){
         h += '<div class="banner info"><b>組分けは確定済みです。</b>割り振りを変更すると、予選・ステージ2の入力済み結果はすべて消えます。</div>';
       }
@@ -1058,12 +1157,12 @@
         var id = abId(i), cur = groupOf(id);
         h += '<div class="grow"><span class="gn">' + esc(t.name) + '<span class="cls" style="font-size:11px;color:var(--ink2);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:6px">' + t.cls + 'クラス</span></span>' +
           '<span class="gbtns">' + ['A','B','C'].map(function(g){
-            return '<button data-act="assign" data-team="' + id + '" data-g="' + g + '"' + (cur === g ? ' class="on"' : '') + '>' + g + '</button>';
+            return '<button data-act="assign" data-team="' + id + '" data-g="' + g + '"' + (cur === g ? ' class="on"' : '') + (isUnlocked() ? '' : ' disabled') + '>' + g + '</button>';
           }).join('') + '</span></div>';
       });
       h += '</div><div class="toolrow">' +
-        '<button class="btn" data-act="confirm-groups"' + (['A','B','C'].every(function(g){ return state.groups[g].length === 5; }) ? '' : ' disabled') + '>この組分けで確定する</button>' +
-        (state.groupsConfirmed ? '<button class="btn sub" data-act="unconfirm-groups">確定を取り消す</button>' : '') +
+        '<button class="btn" data-act="confirm-groups"' + ((['A','B','C'].every(function(g){ return state.groups[g].length === 5; }) && isUnlocked()) ? '' : ' disabled') + '>この組分けで確定する</button>' +
+        (state.groupsConfirmed ? '<button class="btn sub" data-act="unconfirm-groups"' + (isUnlocked() ? '' : ' disabled') + '>確定を取り消す</button>' : '') +
         '</div>';
       return h;
     }
@@ -1071,7 +1170,7 @@
     /* ================= 星取表画面 ================= */
     function renderStandings(){
       var matches = buildMatches();
-      var h = '<h2 class="sec">星取表</h2>';
+      var h = '<h2 class="sec">星取表</h2>' + lockBannerHTML();
       var ss = sStandings(matches);
       h += '<h3 class="sub">Sクラス（9チーム総当たり）' + (ss.complete ? '' : ' <span class="prov">暫定：' + ss.played + ' / 36試合</span>') + '</h3>' +
         standingsTableHTML(ss.flat, ss.stats, { champTop:true }) + (ss.complete ? tiePanelsHTML(ss.groups, 'Sクラス') : '');
@@ -1091,11 +1190,11 @@
     /* ================= 総合順位・ステージ2画面 ================= */
     function renderStage2(){
       var matches = buildMatches();
-      var h = '<h2 class="sec">総合順位・ステージ2</h2>';
+      var h = '<h2 class="sec">総合順位・ステージ2</h2>' + lockBannerHTML();
       h += '<h3 class="sub">総合順位の決め方</h3>' +
         '<div class="seg" role="group">' +
-        '<button data-act="mode" data-m="A"' + (state.overallMode === 'A' ? ' class="on"' : '') + '>方式A：組順位を優先</button>' +
-        '<button data-act="mode" data-m="B"' + (state.overallMode === 'B' ? ' class="on"' : '') + '>方式B：全体の成績順</button></div>' +
+        '<button data-act="mode" data-m="A"' + (state.overallMode === 'A' ? ' class="on"' : '') + (isUnlocked() ? '' : ' disabled') + '>方式A：組順位を優先</button>' +
+        '<button data-act="mode" data-m="B"' + (state.overallMode === 'B' ? ' class="on"' : '') + (isUnlocked() ? '' : ' disabled') + '>方式B：全体の成績順</button></div>' +
         '<p class="note">' + (state.overallMode === 'A'
           ? '各組の1位同士を成績で比べて1〜3位、2位同士で4〜6位…と並べます。組で1位を取ったチームが他組の2位より下になることはありません。'
           : '組順位を使わず、15チーム全体を勝数→セット率→得失点差で一列に並べます。') + '</p>';
@@ -1108,7 +1207,7 @@
           var flat = flattenGroups(ov.groups);
           h += standingsTableHTML(flat, ov.stats) + tiePanelsHTML(ov.groups, '総合順位') +
             '<div class="toolrow"><button class="btn" data-act="confirm-overall"' +
-            (ov.groups.some(function(g){ return g.tied; }) ? ' disabled' : '') + '>総合順位を確定してステージ2を作る</button></div>' +
+            ((ov.groups.some(function(g){ return g.tied; }) || !isUnlocked()) ? ' disabled' : '') + '>総合順位を確定してステージ2を作る</button></div>' +
             (ov.groups.some(function(g){ return g.tied; }) ? '<p class="note">同率のジャンケン結果を入力すると確定できます。</p>' : '');
         }
         return h;
@@ -1116,7 +1215,7 @@
       /* 確定済み */
       if(overallStale()){
         h += '<div class="banner warn"><b>予選の結果または組分け・方式が変更されています。</b>今の総合順位と食い違う可能性があります。' +
-          '<div class="acts"><button class="btn navy" data-act="reconfirm-overall">総合順位を再確定する</button></div></div>';
+          '<div class="acts"><button class="btn navy" data-act="reconfirm-overall"' + (isUnlocked() ? '' : ' disabled') + '>総合順位を再確定する</button></div></div>';
       }
       var pre = allPrelimMatches(matches);
       var stats = computeStats(pre.ids, pre.vm);
@@ -1181,6 +1280,21 @@
     /* ================= 印刷・データ画面 ================= */
     function renderTools(){
       var h = '<h2 class="sec">印刷・データ</h2>' +
+        '<h3 class="sub">編集用PIN</h3>';
+      if(!isUnlocked()){
+        h += '<p class="note">この端末はロック中です。閲覧と印刷は誰でもできますが、得点の入力・保存、組分けやステージ2の確定、リセット、バックアップの読み込みにはPINの解除が必要です。</p>' +
+          '<div class="pinrow"><input type="password" id="pinInput" inputmode="numeric" autocomplete="off" placeholder="PINを入力">' +
+          '<button class="btn" data-act="unlock-tools">解除する</button>' +
+          '<span class="cmsg err" id="pinMsg"></span></div>';
+      } else {
+        h += '<p class="note">この端末は解除中です。この端末では再入力を求めません。使い終わったらロックし直せます。</p>' +
+          '<div class="toolrow"><button class="btn sub" data-act="lock">ロックし直す（この端末）</button></div>' +
+          '<div class="pinrow"><input type="password" id="newPin" inputmode="numeric" autocomplete="off" placeholder="新しいPIN（4〜8桁の数字）">' +
+          '<button class="btn sub" data-act="pin-change">PINを変更する</button>' +
+          '<span class="cmsg err" id="pinChangeMsg"></span></div>' +
+          '<p class="note">変更したPINは共有データに反映され、他の端末の解除にも必要になります。全データをリセットすると、PINは初期値に戻ります。</p>';
+      }
+      h +=
         '<h3 class="sub">A4印刷</h3><div class="toolrow">' +
         '<button class="btn navy" data-act="print" data-p="standings">星取表を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="stage2">総合順位・ステージ2進行表を印刷</button>' +
@@ -1188,14 +1302,14 @@
         '<p class="note">ボタンを押すと印刷用レイアウトのプレビューが開きます。その画面の「この内容を印刷する」から印刷できます。星取表と進行表はA4横、結果一覧はA4縦です。</p>' +
         '<h3 class="sub">バックアップ</h3><div class="toolrow">' +
         '<button class="btn sub" data-act="export">JSONを書き出す</button>' +
-        '<label class="btn sub" style="display:inline-flex;align-items:center">JSONを読み込む<input type="file" id="importFile" accept=".json,application/json" class="hidden"></label></div>' +
+        '<label class="btn sub" style="display:inline-flex;align-items:center' + (isUnlocked() ? '' : ';opacity:.45') + '">JSONを読み込む<input type="file" id="importFile" accept=".json,application/json" class="hidden"' + (isUnlocked() ? '' : ' disabled') + '></label></div>' +
         '<p class="note">大会データ全体をJSONファイルとして保存・復元できます。同期の保険として、節目ごとに書き出しておくと安心です。</p>' +
         '<h3 class="sub">同期</h3><div class="toolrow">' +
         '<button class="btn sub" data-act="sync-now">今すぐ同期を確認</button></div>' +
         '<p class="note">データは自動で保存・共有されます（画面表示中は約20秒ごとに最新を確認）。現在のデータ版数：' + rev + '</p>' +
         '<h3 class="sub">リセット</h3><div class="toolrow">' +
-        '<button class="btn sub" data-act="reset" style="color:var(--warn);border-color:var(--warn)">全データを初期状態に戻す</button></div>' +
-        '<p class="note">組分け・得点・順位などすべて消えます。共有している全端末にも反映されます。</p>';
+        '<button class="btn sub" data-act="reset" style="color:var(--warn);border-color:var(--warn)"' + (isUnlocked() ? '' : ' disabled') + '>全データを初期状態に戻す</button></div>' +
+        '<p class="note">組分け・得点・順位などすべて消えます。共有している全端末にも反映されます。編集用PINも初期値に戻ります。</p>';
       return h;
     }
 
@@ -1354,6 +1468,8 @@
       else if(currentView === 'stage2') h = renderStage2();
       else if(currentView === 'tools') h = renderTools();
       viewEl.innerHTML = h;
+      renderLockChip();
+      viewEl.querySelectorAll('[data-card]').forEach(function(c){ refreshCardConfirm(c); });
     }
 
     /* ================= イベント ================= */
@@ -1368,6 +1484,32 @@
     }
     function onAction(act, el){
       var matches;
+      if(act === 'unlock'){ showPinUnlock().then(function(ok){ if(ok) render(); }); return; }
+      if(act === 'unlock-tools'){
+        var pinIn = document.getElementById('pinInput');
+        var pinMsg = document.getElementById('pinMsg');
+        if(pinIn && pinIn.value === currentPin()){ setUnlocked(true); render(); }
+        else if(pinMsg){ pinMsg.textContent = 'PINが違います。'; if(pinIn){ pinIn.value = ''; pinIn.focus(); } }
+        return;
+      }
+      if(act === 'lock'){ setUnlocked(false); render(); return; }
+      if(act === 'pin-change'){
+        if(!isUnlocked()) return;
+        var newPinIn = document.getElementById('newPin');
+        var pcMsg = document.getElementById('pinChangeMsg');
+        var nv = newPinIn ? newPinIn.value.trim() : '';
+        if(!/^\d{4,8}$/.test(nv)){ if(pcMsg) pcMsg.textContent = '新しいPINは4〜8桁の数字で入力してください。'; return; }
+        state.pin = nv;
+        mutate();
+        showDialog('編集用PINを変更しました。この端末は解除中のままです。', [{ label:'閉じる', value:true, cls:'' }]);
+        return;
+      }
+      /* データを変更する操作はPIN解除が必須（ボタンの無効化に加えてここでも守る） */
+      var gatedActs = ['save-card','clear-card','assign','confirm-groups','unconfirm-groups','tie-save','tie-clear','mode','confirm-overall','reconfirm-overall','reset'];
+      if(gatedActs.indexOf(act) >= 0 && !isUnlocked()){
+        showPinUnlock().then(function(ok){ if(ok) render(); });
+        return;
+      }
       if(act === 'filter'){ matchFilter = el.getAttribute('data-f'); render(); return; }
       if(act === 'match-view'){ matchViewMode = el.getAttribute('data-m'); render(); return; }
       if(act === 'save-card' || act === 'clear-card'){
@@ -1539,13 +1681,18 @@
       viewEl.addEventListener('input', function(e){
         if(e.target.matches('[data-score]')){
           var card = e.target.closest('[data-card]');
-          if(card) refreshSet3(card);
+          if(card){ refreshSet3(card); refreshCardConfirm(card); }
         }
       });
       viewEl.addEventListener('change', function(e){
         if(e.target.id === 'importFile'){
           var file = e.target.files[0];
           if(!file) return;
+          if(!isUnlocked()){
+            e.target.value = '';
+            showDialog('バックアップの読み込みには編集用PINの解除が必要です。先に「印刷・データ」画面で解除してください。', [{ label:'閉じる', value:true, cls:'' }]);
+            return;
+          }
           var reader = new FileReader();
           reader.onload = function(){
             try {
@@ -1555,6 +1702,7 @@
               showConfirm('読み込んだJSONで現在のデータを置き換えます。共有している全端末にも反映されます。実行しますか？').then(function(ok){
                 if(!ok) return;
                 state = data;
+                normalizePin();
                 mutate();
               });
             } catch(err){
@@ -1564,8 +1712,17 @@
           reader.readAsText(file);
         }
       });
+      document.getElementById('lockChip').addEventListener('click', function(){
+        if(!isUnlocked()){ showPinUnlock().then(function(ok){ if(ok) render(); }); }
+        else { currentView = 'tools'; render(); window.scrollTo(0, 0); }
+      });
       document.getElementById('btnUseRemote').addEventListener('click', function(){
-        if(pendingRemote) adoptRemote(pendingRemote);
+        if(!pendingRemote) return;
+        if(!isUnlocked()){
+          showPinUnlock().then(function(ok){ if(ok && pendingRemote) adoptRemote(pendingRemote); });
+          return;
+        }
+        adoptRemote(pendingRemote);
       });
       document.getElementById('btnDoPrint').addEventListener('click', function(){
         try { window.print(); } catch(e){}
@@ -1573,6 +1730,10 @@
       document.getElementById('btnClosePrint').addEventListener('click', closePrint);
       document.getElementById('btnOverwrite').addEventListener('click', function(){
         if(!pendingRemote) return;
+        if(!isUnlocked()){
+          showPinUnlock().then(function(ok){ if(ok) render(); });
+          return;
+        }
         rev = pendingRemote.revision;
         conflict = false; pendingRemote = null;
         dirty = true;
@@ -1585,8 +1746,10 @@
     /* ================= 起動 ================= */
     initEvents();
     var hadCache = loadCache();
+    normalizePin();
     render();
     renderSync();
+    renderLockChip();
     fetchRemote().then(function(remote){
       netOk = true;
       if(remote){
