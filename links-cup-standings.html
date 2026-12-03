@@ -121,6 +121,18 @@
       .stchip.done{ background:var(--accent-soft); color:var(--accent); }
       .stchip.bad{ background:var(--warn-soft); color:var(--warn); }
 
+      /* court-independent view */
+      .court-grid{ display:grid; grid-template-columns:1fr; gap:10px; }
+      @media (min-width:760px) and (max-width:1199px){ .court-grid{ grid-template-columns:1fr 1fr; } }
+      @media (min-width:1200px){ .court-grid{ grid-template-columns:repeat(3, 1fr); gap:8px; } }
+      .courtprog{ display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; font-size:12.5px; color:var(--ink2); font-weight:700; margin:2px 0 6px; }
+      .courtprog .ptime{ color:var(--ink); font-size:15px; font-weight:800; font-variant-numeric:tabular-nums; }
+      .break-note{ font-size:12px; font-weight:600; color:var(--gold); background:var(--gold-soft); border-radius:6px; padding:3px 8px; margin:4px 0 6px; }
+      .tbd-banner{ font-size:12.5px; font-weight:700; color:var(--gold); background:var(--gold-soft); border-radius:6px; padding:5px 8px; margin:4px 0 6px; }
+      .court-done-msg{ font-weight:800; font-size:15px; margin:6px 0 4px; }
+      .viewtoggle-row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 12px; }
+      .viewtoggle-row .vt-label{ font-size:13px; font-weight:700; color:var(--ink2); }
+
       /* tables */
       .tblwrap{ background:var(--surface); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); overflow:hidden; }
       table.st{ width:100%; border-collapse:collapse; font-size:14px; }
@@ -338,6 +350,7 @@
     var editing = false;      /* 得点入力中はリモート反映を保留 */
     var currentView = 'matches';
     var matchFilter = 'all';
+    var matchViewMode = 'court'; /* 'court' = コート別（主表示） / 'list' = 時間枠順の一覧 */
 
     function pairKey(prefix, a, b){ return prefix + ':' + [a,b].sort().join('~'); }
     function getResult(key){ return state.results[key] || null; }
@@ -831,7 +844,8 @@
       if(matchWinner(sets)) return { cls:'done', text:'入力済' };
       return { cls:'bad', text:'入力途中' };
     }
-    function cardHTML(m){
+    function cardHTML(m, extra){
+      extra = extra || {};
       var sets = getResult(m.key) || [];
       var w = matchWinner(sets);
       var winnerId = w ? (w === 'a' ? m.aId : m.bId) : null;
@@ -842,6 +856,15 @@
         '<span class="tag ' + tagCls + '">' + esc(m.label) + '</span>' +
         '<span class="stchip ' + st.cls + '">' + st.text + '</span>' +
         '<span class="ref">審判 <b>' + esc(m.refText || '―') + '</b></span></div>';
+      if(extra.progress){
+        h += '<div class="courtprog"><span class="ptime">' + esc(m.time) + '</span><span>' + esc(extra.progress) + '</span></div>';
+      }
+      if(extra.breakNotes && extra.breakNotes.length){
+        extra.breakNotes.forEach(function(bn){ h += '<div class="break-note">休憩あり：' + esc(bn) + '</div>'; });
+      }
+      if(!m.aId || !m.bId){
+        h += '<div class="tbd-banner">対戦チーム未定（前の試合の結果待ち）</div>';
+      }
       function teamRow(id, label){
         if(id) return '<div class="tname">' + teamLabel(id) + (winnerId === id ? '<span class="winmark">○ 勝</span>' : '') + '</div>';
         return '<div class="tname tbd">' + esc(label || '未定') + '</div>';
@@ -877,12 +900,79 @@
       if(!validSetScore(s[0], s[1])) return '要確認';
       return '';
     }
+    /* そのコートの試合列（時刻順）。buildMatches は時刻→コート順なので、コートで抜き出せば時刻順になる */
+    function courtQueue(matches, court){
+      return matches.filter(function(m){ return m.court === court; });
+    }
+    /* 現在の試合の前後に30分を超える間隔（休憩枠）があるかを小さな注記にする */
+    function breakNotesFor(queue, idx){
+      var notes = [];
+      var cur = queue[idx];
+      if(!cur) return notes;
+      if(idx > 0){
+        var prev = queue[idx - 1];
+        if(timeMin(cur.time) - timeMin(prev.time) > 30) notes.push('前の試合（' + prev.time + '）との間に休憩をはさんでいます');
+      }
+      if(idx < queue.length - 1){
+        var next = queue[idx + 1];
+        if(timeMin(next.time) - timeMin(cur.time) > 30) notes.push('この試合の後、次の試合（' + next.time + '）まで休憩をはさみます');
+      }
+      return notes;
+    }
+    /* コート別表示：各コートの「現在の試合」（未確定の最も早い試合）を1枚ずつ */
+    function renderCourtGrid(matches){
+      var h = '<div class="court-grid">';
+      for(var court = 1; court <= 6; court++){
+        var queue = courtQueue(matches, court);
+        var total = queue.length;
+        var doneCnt = queue.filter(function(m){ return !!matchWinner(getResult(m.key)); }).length;
+        var curIdx = -1;
+        for(var i = 0; i < queue.length; i++){ if(!matchWinner(getResult(queue[i].key))){ curIdx = i; break; } }
+        if(total === 0){
+          h += '<div class="card"><div class="chead"><span class="court">' + COURT_MARK[court] + '</span>' +
+            '<span class="stchip">試合なし</span></div>' +
+            '<p class="note" style="margin:4px 0 0">このコートの試合はまだありません。グループ編成の確定やステージ2の生成で入ります。</p></div>';
+          continue;
+        }
+        if(curIdx === -1){
+          h += '<div class="card done"><div class="chead"><span class="court">' + COURT_MARK[court] + '</span>' +
+            '<span class="stchip done">入力済</span></div>' +
+            '<div class="courtprog"><span>第' + total + '試合 / 全' + total + '試合 ・ 残り0試合</span></div>' +
+            '<div class="court-done-msg">このコートの試合はすべて終了しました</div>' +
+            '<p class="note" style="margin:0">結果の修正は「一覧」表示から行えます。</p></div>';
+          continue;
+        }
+        var m = queue[curIdx];
+        var remain = total - doneCnt;
+        var progress = '第' + (curIdx + 1) + '試合 / 全' + total + '試合 ・ 残り' + remain + '試合';
+        h += cardHTML(m, { progress: progress, breakNotes: breakNotesFor(queue, curIdx) });
+      }
+      h += '</div>';
+      return h;
+    }
     function renderMatches(){
       var matches = buildMatches();
+      var isCourt = matchViewMode === 'court';
       var h = '<h2 class="sec">対戦カード</h2>' +
-        '<p class="note">カードの上でセット得点を入力して「保存」を押すと、星取表に自動で反映されます。第3セットは1対1になったときだけ開きます。得点は15点先取・2点差・上限17点です。</p>';
+        '<p class="note">' + (isCourt
+          ? 'コートごとに独立して進みます。各コートの現在の試合だけを表示し、保存するとそのコートだけ次の試合に切り替わります（他のコートは変わりません）。入力済みの試合を直すときは「一覧」に切り替えてください。第3セットは1対1になったときだけ開きます。得点は15点先取・2点差・上限17点です。'
+          : '時間枠順の一覧です。入力済みの試合もここから修正できます（修正は星取表・順位に反映されます）。第3セットは1対1になったときだけ開きます。得点は15点先取・2点差・上限17点です。') + '</p>';
       if(overallStale()){
         h += '<div class="banner warn"><b>予選の結果または組分けが変更されています。</b>確定済みの総合順位・ステージ2と食い違う可能性があります。「総合順位・ステージ2」の画面で再確定してください。</div>';
+      }
+      h += '<div class="viewtoggle-row"><span class="vt-label">表示</span><span class="seg" role="group">' +
+        '<button data-act="match-view" data-m="court"' + (isCourt ? ' class="on"' : '') + '>コート別</button>' +
+        '<button data-act="match-view" data-m="list"' + (!isCourt ? ' class="on"' : '') + '>一覧</button></span>' +
+        (isCourt ? '<span class="note" style="margin:0">パソコンでは6コート分が横3列×縦2段で1画面に入ります。</span>' : '') + '</div>';
+      if(isCourt){
+        if(!state.groupsConfirmed){
+          h += '<p class="note">A・B合同の予選はグループ編成を確定すると④〜⑥コートにも入ります。</p>';
+        }
+        if(!state.overall){
+          h += '<p class="note">ステージ2の試合は、予選の総合順位を確定すると各コートの試合列に組み上がります。</p>';
+        }
+        h += renderCourtGrid(matches);
+        return h;
       }
       h += '<div class="chips">' +
         [['all','すべて'],['S','Sクラス'],['P','A・B予選'],['T','ステージ2']].map(function(f){
@@ -1084,7 +1174,7 @@
           '<div class="aline"><span class="lab">優勝</span><span>' + (first ? esc(teamName(first)) : '― 未定 ―') + '</span></div>' +
           '<div class="aline"><span class="lab">準優勝</span><span>' + (second ? esc(teamName(second)) : '― 未定 ―') + '</span></div></div>';
       });
-      h += '</div><p class="note">ステージ2の対戦カードは「対戦カード」画面で入力します（時刻順に並んでいます）。</p>';
+      h += '</div><p class="note">ステージ2の対戦カードは「対戦カード」画面で入力します（コート別表示では各コートの現在の試合として、時刻順の一覧でも入力できます）。</p>';
       return h;
     }
 
@@ -1279,6 +1369,7 @@
     function onAction(act, el){
       var matches;
       if(act === 'filter'){ matchFilter = el.getAttribute('data-f'); render(); return; }
+      if(act === 'match-view'){ matchViewMode = el.getAttribute('data-m'); render(); return; }
       if(act === 'save-card' || act === 'clear-card'){
         var card = el.closest('[data-card]');
         var key = card.getAttribute('data-key');
