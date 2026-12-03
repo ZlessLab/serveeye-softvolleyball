@@ -460,14 +460,22 @@
       .pdoc .slip{ border:1.6px solid #55701f; border-radius:2mm; padding:2.4mm 2.8mm; height:89mm;
         display:flex; flex-direction:column; break-inside:avoid; page-break-inside:avoid;
         -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-      .pdoc .slip .shead{ display:flex; justify-content:space-between; align-items:baseline; font-size:9.5px; color:#222; }
-      .pdoc .slip .shead .stitle{ font-weight:800; font-size:10.5px; }
-      .pdoc .slip .smeta{ display:flex; justify-content:space-between; align-items:center; gap:4px; margin:1mm 0 1.6mm;
+      /* 記入票の見出し2行（shead／smeta）は行の高さを明示し、flex の圧縮で
+         行が潰れて文字が重ならないよう、縮まない固定行として組む。
+         baseline 揃えは html2canvas の描画で文字位置がずれることがあるため使わない */
+      .pdoc .slip .shead{ display:flex; justify-content:space-between; align-items:flex-start; gap:4px; flex:none;
+        font-size:9.5px; line-height:1.5; min-height:5mm; color:#222; }
+      .pdoc .slip .shead > span{ display:block; line-height:1.5; white-space:nowrap; }
+      .pdoc .slip .shead .stitle{ font-weight:800; font-size:10.5px; line-height:1.5; }
+      .pdoc .slip .smeta{ display:flex; justify-content:space-between; align-items:center; gap:4px; flex:none;
+        line-height:1.5; min-height:6.2mm; margin:1mm 0 1.6mm;
         border-bottom:2.2px solid #a8dc1e; padding-bottom:1mm; }
       .pdoc .slip .smeta.cat-m{ border-bottom-color:#ffab4a; }
       .pdoc .slip .smeta.cat-l{ border-bottom-color:#14b8a6; }
-      .pdoc .slip .scls{ font-weight:800; font-size:11.5px; }
-      .pdoc .slip .sno{ font-weight:800; font-size:11.5px; white-space:nowrap; }
+      .pdoc .slip .scls{ font-weight:800; font-size:11.5px; line-height:1.5; }
+      .pdoc .slip .sno{ font-weight:800; font-size:11.5px; line-height:1.5; white-space:nowrap; }
+      .pdoc .slip .sref{ flex:none; }
+      .pdoc .slip table.ssign{ flex:none; }
       .pdoc .slip table{ margin:0; }
       .pdoc .slip table.stable{ flex:1 1 auto; }
       .pdoc .slip th, .pdoc .slip td{ border:1px solid #555; padding:1px 3px; }
@@ -617,6 +625,14 @@
       /* 星取表のセット点数（縦積み）も --fit に連動させる。固定のままだと
          行の高さが fit に反応せず、自動調整が収束しない */
       .pdoc .sheet .mx .sc{ font-size:calc(9.5px * var(--fit, 1)); }
+      /* 星取表マトリクスのセル自体（文字・余白）も --fit に連動させる。
+         セルが固定寸法のままだと、行の高さが下限で止まって --fit を下げても
+         表が縮まず、9チーム分の行がシート下端からはみ出して切れる */
+      .pdoc .sheet table.mx th, .pdoc .sheet table.mx td{ font-size:calc(13px * var(--fit, 1)); padding:calc(4px * var(--fit, 1)) calc(3px * var(--fit, 1)); }
+      .pdoc .sheet table.mx th{ font-size:calc(12.5px * var(--fit, 1)); }
+      /* トーナメント表は山ごとに別シートに分ける。各シートではカードが
+         列の高さいっぱいに広がり、用紙いっぱいに表示される形にする */
+      .pdoc .sheet .pbrcol > .pbm{ flex:1 1 auto; }
       /* ステージング（PDF画像化用）：画面外に置くが描画はされる状態にする */
       #printArea{ position:absolute; left:-9999px; top:0; }
       /* ===== 印刷専用表示 ===== */
@@ -2534,16 +2550,18 @@
         ids.forEach(function(id){ h += printBracketMatchHTML(s2MatchById(list, id)); });
         return h + '</div>';
       }
-      var h = '<p class="pnote">太い実線＝勝者の進出先／点線＝敗者の進出先。シード表記の枠は未定枠で、下の線に手書きでチーム名を入れられます。色分け：黄緑＝上位、オレンジ＝中位、青緑＝下位。</p>';
+      /* 上位・中位・下位は別シート（1シート＝1ページ）に分ける。
+         .brsec がシートの区切りで、collectSheets が区切りごとにシート化する */
+      var h = '<div class="brsec"><p class="pnote">太い実線＝勝者の進出先／点線＝敗者の進出先。シード表記の枠は未定枠で、下の線に手書きでチーム名を入れられます。色分け：黄緑＝上位、オレンジ＝中位、青緑＝下位。</p>';
       h += '<h2>上位トーナメント（総合1〜8位）</h2><div class="pbr">' +
         col('準々決勝', ['QF1','QF2','QF3','QF4']) +
         col('準決勝・敗者準決勝', ['SF1','SF2','LS1','LS2']) +
-        col('決勝・順位決定戦', ['UF','U3','P5','P7']) + '</div>';
-      h += '<h2>中位トーナメント（総合9〜12位）</h2><div class="pbr mid">' +
-        col('準決勝', ['MS1','MS2']) + col('決勝・3位決定戦', ['MF','M3']) + '</div>';
-      h += '<h2>下位リーグ（総合13〜15位・総当たり）</h2><div class="pbr mid">' +
+        col('決勝・順位決定戦', ['UF','U3','P5','P7']) + '</div></div>';
+      h += '<div class="brsec"><h2>中位トーナメント（総合9〜12位）</h2><div class="pbr mid">' +
+        col('準決勝', ['MS1','MS2']) + col('決勝・3位決定戦', ['MF','M3']) + '</div></div>';
+      h += '<div class="brsec"><h2>下位リーグ（総合13〜15位・総当たり）</h2><div class="pbr mid">' +
         col('リーグ戦', ['LL1','LL2','LL3']) +
-        '<div class="pbrcol"><div class="pbrt">決め方</div><div class="pbm cat-l"><div style="font-size:9.5px">3チーム総当たりで13〜15位を決めます。同率の場合はジャンケン結果で決まります。</div></div></div></div>';
+        '<div class="pbrcol"><div class="pbrt">決め方</div><div class="pbm cat-l"><div style="font-size:9.5px">3チーム総当たりで13〜15位を決めます。同率の場合はジャンケン結果で決まります。</div></div></div></div></div>';
       return h;
     }
     /* 印刷：午後の部 時間×コート一覧 */
@@ -2835,12 +2853,12 @@
         h += printBracketHTML(matches);
         if(state.overall){
           var fin2 = finalStandings(matches);
-          h += '<h2>最終順位</h2><table><thead><tr><th class="ct">順位</th><th class="tm">チーム</th><th class="ct">クラス</th></tr></thead><tbody>';
+          h += '<div class="brsec"><h2>最終順位</h2><table><thead><tr><th class="ct">順位</th><th class="tm">チーム</th><th class="ct">クラス</th></tr></thead><tbody>';
           for(var r2 = 1; r2 <= 15; r2++){
             var id2 = fin2.rank[r2];
             h += '<tr><td class="ct">' + r2 + '</td><td class="tm">' + (id2 ? esc(teamName(id2)) : '―') + '</td><td class="ct">' + (id2 ? teamClass(id2) : '') + '</td></tr>';
           }
-          h += '</tbody></table>';
+          h += '</tbody></table></div>';
         }
       } else if(kind === 's2grid'){
         area.className = 'pdoc fitmode fillpage';
@@ -2921,7 +2939,10 @@
        プレビューは、その独立文書を iframe（srcdoc）に入れて表示し、画面幅に
        合わせて縮小する。表示時に「読みやすい大きさで1枚に収まるか」を実測し、
        収まらないシートは文字サイズ（--fit）を自動で縮小して収め、それでも
-       収まらない場合はその旨を表示する。
+       収まらない場合はその旨を表示する。実測は撮影先の iframe の中でも、
+       フォント読み込み完了後と PDF生成直前に行い直す（シートを自然な高さに
+       戻して実寸を測り、シート高さの99%以内に収める）。撮影の間は
+       プレビューの縮小表示（transform）を外し、自然な大きさで撮影する。
        iPhone/iPad では iframe の印刷を使わない。プレビューを開いた時点で
        PDFを先に生成しておき、「紙に印刷」ボタンでそのPDFを共有画面
        （Web Share API）に出し、利用者は共有画面で「プリント」を選ぶ。
@@ -2978,6 +2999,28 @@
         }
         if(grid && grid.parentNode) grid.parentNode.removeChild(grid);
         if(!slips.length) notes.forEach(function(n){ if(n.parentNode !== area) area.appendChild(n); });
+      } else if(kind === 'bracket'){
+        /* トーナメント表は山ごと（上位・中位・下位／最終順位）に別シートにする。
+           .brsec が区切り。共通見出し（大会名・日付）は最初のシートに一緒に入る */
+        var bcur = null;
+        Array.prototype.slice.call(area.children).forEach(function(ch){
+          if(ch.classList && ch.classList.contains('brsec')){
+            if(!bcur || bcur.querySelector('.pbr, table')){
+              bcur = mkSheet();
+              area.appendChild(bcur);
+              sheets.push(bcur);
+            }
+            Array.prototype.slice.call(ch.children).forEach(function(gc){ bcur.appendChild(gc); });
+            if(ch.parentNode) ch.parentNode.removeChild(ch);
+          } else {
+            if(!bcur){
+              bcur = mkSheet();
+              area.appendChild(bcur);
+              sheets.push(bcur);
+            }
+            bcur.appendChild(ch);
+          }
+        });
       } else if(area.querySelector('.psheet')){
         Array.prototype.forEach.call(area.querySelectorAll('.psheet'), function(ps){
           ps.classList.add('gtsheet');
@@ -3023,6 +3066,46 @@
       });
       return { adjusted:adjusted, overflow:overflow };
     }
+    /* 撮影先の文書（プレビュー用 iframe）の中での実測・収まり調整。
+       ステージング側の測定（fitAllSheets）だけでは、フォントの読み込み具合や
+       iOS での行高の違いで、実際に撮影する文書の中では下端がはみ出すことがある。
+       そのため、フォント読み込み完了後にシートの実寸を測り直し、はみ出す
+       シートは --fit（文字サイズ倍率）を段階的に下げて、シート高さの99%以内に
+       収まるまで調整する。プレビュー表示時と、PDF生成の直前の両方で行う。
+       実寸は .measuring でシートを自然な高さに戻して測る（固定高さのままの
+       scrollHeight は、表が flex でシートいっぱいに広がるため常時シート高さと
+       同じ値になり、はみ出しを検出できない） */
+    function fitSheetsInDoc(kind, sheets){
+      if(kind === 'plates' || kind === 'slips') return { adjusted:false, overflow:false };
+      var adjusted = false, overflow = false;
+      sheets.forEach(function(sh){
+        var target = sh.clientHeight;
+        if(!target) return;
+        var limit = target * 0.99;
+        var fit = parseFloat(sh.style.getPropertyValue('--fit')) || 1;
+        sh.classList.add('measuring');
+        var guard = 0;
+        while(guard++ < 60){
+          var nat = sh.offsetHeight;
+          if(nat <= limit + 1) break;
+          var next = fit * limit / Math.max(nat, 1);
+          if(next >= fit - 0.002) next = fit - 0.01;
+          fit = Math.max(0.5, Math.round(next * 1000) / 1000);
+          sh.style.setProperty('--fit', String(fit));
+          void sh.offsetHeight;
+          if(fit <= 0.5) break;
+        }
+        var natEnd = sh.offsetHeight;
+        sh.classList.remove('measuring');
+        if(fit < 0.999) adjusted = true;
+        if(natEnd > target + 4) overflow = true;
+      });
+      return { adjusted:adjusted, overflow:overflow };
+    }
+    function docFontsReady(doc){
+      try { if(doc && doc.fonts && doc.fonts.ready) return doc.fonts.ready; } catch(e){ /* 読めない環境では即時続行 */ }
+      return Promise.resolve();
+    }
     function printCssText(){
       var st = document.getElementById('printCss');
       return st ? st.textContent : '';
@@ -3045,6 +3128,20 @@
         '<style>' + printCssText() + '\n' + pageCss + '</style></head>' +
         '<body class="pdoc">' + sheetsHTML + '</body></html>';
     }
+    function measureFrame(){
+      var frame = document.getElementById('pvFrame');
+      if(!frame) return;
+      var doc = null;
+      try { doc = frame.contentDocument; } catch(e){ doc = null; }
+      if(!doc || !doc.body) return;
+      var w = Math.max(doc.body.scrollWidth, doc.documentElement.scrollWidth);
+      var h = Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight);
+      frame.style.width = w + 'px';
+      frame.style.height = h + 'px';
+      frame.setAttribute('data-w', w);
+      frame.setAttribute('data-h', h);
+      fitPrintView();
+    }
     function setPreview(kind){
       var frame = document.getElementById('pvFrame');
       if(!frame) return;
@@ -3052,13 +3149,23 @@
         try {
           var doc = frame.contentDocument;
           if(!doc || !doc.body) return;
-          var w = Math.max(doc.body.scrollWidth, doc.documentElement.scrollWidth);
-          var h = Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight);
-          frame.style.width = w + 'px';
-          frame.style.height = h + 'px';
-          frame.setAttribute('data-w', w);
-          frame.setAttribute('data-h', h);
-          fitPrintView();
+          measureFrame();
+          /* フォント読み込み完了後に、撮影先の文書の中で実測し直して収める。
+             読み込み直後は代替フォントの行高で測ってしまい、実際の撮影で
+             下端が切れることがあるため、ここで合わせ直す */
+          docFontsReady(doc).then(function(){
+            if(currentPrintKind !== kind) return;
+            var list = doc.querySelectorAll('.sheet, .gtsheet, .plate');
+            var res = fitSheetsInDoc(kind, Array.prototype.slice.call(list));
+            measureFrame();
+            if(kind !== 'plates' && kind !== 'slips'){
+              pvSetStatus('pvFitStatus', res.overflow
+                ? '一部のシートが、用紙1枚に収まりきっていません。文字サイズは最小まで自動調整済みです。'
+                : res.adjusted
+                  ? '文字サイズを自動調整して、全シートを用紙1枚に収めました。'
+                  : '全シートが、読みやすい大きさのまま用紙1枚に収まっています。');
+            }
+          });
         } catch(e){ /* srcdoc の読み込み直後は測れないことがある。その場合は次回のリサイズで合わせる */ }
       };
       frame.srcdoc = buildPrintDocument(kind);
@@ -3176,30 +3283,48 @@
       var pw = portrait ? 595.276 : 841.89;
       var ph = portrait ? 841.89 : 595.276;
       return captureTargets().then(function(targets){
-        var pages = [];
-        var chain = Promise.resolve();
-        targets.forEach(function(sh, idx){
-          chain = chain.then(function(){
-            var shot = window.html2canvas(sh, { scale:2, backgroundColor: plates ? '#000000' : '#ffffff', logging:false });
-            if(!plates && currentSheets[idx] && currentSheets[idx] !== sh){
-              /* iframe 側の撮影に失敗したシートだけ、ステージング側で撮り直す */
-              shot = shot.then(function(cv){
-                if(cv && cv.width > 10 && cv.height > 10) return cv;
-                return window.html2canvas(currentSheets[idx], { scale:2, backgroundColor:'#ffffff', logging:false });
-              }, function(){
-                return window.html2canvas(currentSheets[idx], { scale:2, backgroundColor:'#ffffff', logging:false });
-              });
-            }
-            return shot.then(function(cv){
-              return canvasJpegBytes(cv).then(function(data){
-                pages.push({ data:data, w:cv.width, h:cv.height, pw:pw, ph:ph, x:0, y:0, cw:pw, ch:ph });
+        var doc = targets.length ? targets[0].ownerDocument : null;
+        /* フォント読み込み完了を待ってから、撮影先の文書の中でもう一度
+           実測・収まり調整を行う（プレビュー表示時だけでなく生成直前にも） */
+        return docFontsReady(doc).then(function(){
+          fitSheetsInDoc(kind, targets);
+          /* 撮影の間はプレビューの縮小表示（transform）を外し、自然な大きさで
+             撮影してから戻す。縮小表示のまま撮影すると、iOS では描画位置が
+             ずれて端が切れたり、文字が重なったりする */
+          var wrap = document.getElementById('pvScaleWrap');
+          var prevTransform = wrap ? wrap.style.transform : '';
+          if(wrap) wrap.style.transform = 'none';
+          function restoreTransform(){
+            if(wrap){ wrap.style.transform = prevTransform; fitPrintView(); }
+          }
+          return new Promise(function(res){ setTimeout(res, 60); }).then(function(){
+            var pages = [];
+            var chain = Promise.resolve();
+            targets.forEach(function(sh, idx){
+              chain = chain.then(function(){
+                var shot = window.html2canvas(sh, { scale:2, backgroundColor:'#ffffff', logging:false });
+                if(!plates && currentSheets[idx] && currentSheets[idx] !== sh){
+                  /* iframe 側の撮影に失敗したシートだけ、ステージング側で撮り直す */
+                  shot = shot.then(function(cv){
+                    if(cv && cv.width > 10 && cv.height > 10) return cv;
+                    return window.html2canvas(currentSheets[idx], { scale:2, backgroundColor:'#ffffff', logging:false });
+                  }, function(){
+                    return window.html2canvas(currentSheets[idx], { scale:2, backgroundColor:'#ffffff', logging:false });
+                  });
+                }
+                return shot.then(function(cv){
+                  return canvasJpegBytes(cv).then(function(data){
+                    pages.push({ data:data, w:cv.width, h:cv.height, pw:pw, ph:ph, x:0, y:0, cw:pw, ch:ph });
+                  });
+                });
               });
             });
+            return chain.then(function(){
+              restoreTransform();
+              if(!pages.length) throw new Error('empty');
+              return assemblePdf(pages);
+            }, function(err){ restoreTransform(); throw err; });
           });
-        });
-        return chain.then(function(){
-          if(!pages.length) throw new Error('empty');
-          return assemblePdf(pages);
         });
       });
     }
