@@ -381,6 +381,9 @@
       /* 記入票：チーム名の文字自体をクラス色／カテゴリー色にする（印刷でも色が出るよう濃いめの色） */
       #printArea .slip .pname.pc-s{ color:#b45309; } #printArea .slip .pname.pc-a{ color:#1d4ed8; } #printArea .slip .pname.pc-b{ color:#be185d; }
       #printArea .slip .pname.cat-u{ color:#3f6212; } #printArea .slip .pname.cat-m{ color:#9a3412; } #printArea .slip .pname.cat-l{ color:#0f766e; }
+      /* 記入票：第2ステージの未定枠（シード表記）にもカテゴリー色を付ける */
+      #printArea .slip .pname.seed{ font-weight:800; }
+      #printArea .slip .pname.seed.cat-u{ color:#3f6212; } #printArea .slip .pname.seed.cat-m{ color:#9a3412; } #printArea .slip .pname.seed.cat-l{ color:#0f766e; }
       #printArea .slip .pcls{ display:inline-block; font-size:8.5px; font-weight:800; border:1px solid #888; border-radius:2px; padding:0 3px; margin-left:4px; vertical-align:1px; }
       #printArea .slip .pcls.pc-s{ color:#92600a; border-color:#92600a; }
       #printArea .slip .pcls.pc-a{ color:#1d4ed8; border-color:#1d4ed8; }
@@ -430,6 +433,18 @@
       #printOverlay #printArea{ display:block; color:#000; font-size:12px; max-width:1100px; margin:0 auto; }
       /* 記入票プレビューは用紙（A4横）の実寸幅で見せる。狭い画面ではプレビュー内だけ横スクロールする */
       #printOverlay #printArea.slipsmode{ max-width:none; width:277mm; }
+      /* チームプレート（A4横1チーム1枚・黒背景・余白最小限） */
+      #printOverlay #printArea.platesmode{ max-width:none; width:297mm; }
+      #printArea .plate{ width:297mm; height:210mm; background:#000; color:#fff; display:flex; flex-direction:column;
+        align-items:center; justify-content:center; text-align:center; padding:12mm 14mm; overflow:hidden;
+        page-break-after:always; break-after:page; page-break-inside:avoid; break-inside:avoid;
+        -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+      #printArea .plate:last-child{ page-break-after:auto; break-after:auto; }
+      #printArea .plate-name{ font-weight:800; line-height:1.15; white-space:nowrap; word-break:keep-all; letter-spacing:.01em; }
+      #printArea .plate.cls-s .plate-name, #printArea .plate.cls-s .plate-pref{ color:#fbbf24; }
+      #printArea .plate.cls-a .plate-name, #printArea .plate.cls-a .plate-pref{ color:#5ea8ff; }
+      #printArea .plate.cls-b .plate-name, #printArea .plate.cls-b .plate-pref{ color:#ff7eb0; }
+      #printArea .plate-pref{ font-weight:700; line-height:1.25; white-space:nowrap; word-break:keep-all; margin-top:9mm; }
       .printbar{ max-width:1100px; margin:0 auto 12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
       .printbar .note{ margin:0; }
       @media print{
@@ -438,10 +453,13 @@
         #printOverlay{ position:static; overflow:visible; padding:0; }
         #printArea{ display:block; color:#000; font-size:12px; }
         #printArea.slipsmode{ width:auto; }
+        #printArea.platesmode{ width:auto; }
       }
       @page{ size:A4 landscape; margin:10mm; }
       @page portrait{ size:A4 portrait; margin:12mm; }
+      @page plates{ size:A4 landscape; margin:0; }
       #printArea.portrait{ page:portrait; }
+      #printArea.platesmode{ page:plates; }
     </style>
   </head>
   <body>
@@ -2046,8 +2064,10 @@
         '<button class="btn navy" data-act="print" data-p="stage2">総合順位・ステージ2進行表を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="bracket">トーナメント表（山）を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="s2grid">時間×コート一覧を印刷</button>' +
-        '<button class="btn navy" data-act="print" data-p="results">全試合の結果一覧を印刷</button></div>' +
-        '<p class="note">印刷物はすべてこの画面から出せます。ボタンを押すと印刷用レイアウトのプレビューが開くので、そのままブラウザの印刷機能から印刷してください。PDFで保存したいときは、印刷画面で送信先を「PDFとして保存」に変えてください。星取表・対戦表・記入票・進行表・トーナメント表・時間×コート一覧はA4横、結果一覧はA4縦です。</p>' +
+        '<button class="btn navy" data-act="print" data-p="results">全試合の結果一覧を印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="plates">チームプレートを印刷</button></div>' +
+        '<p class="note">印刷物はすべてこの画面から出せます。ボタンを押すと印刷用レイアウトのプレビューが開くので、そのままブラウザの印刷機能から印刷してください。PDFで保存したいときは、印刷画面で送信先を「PDFとして保存」に変えてください。星取表・対戦表・記入票・進行表・トーナメント表・時間×コート一覧・チームプレートはA4横、結果一覧はA4縦です。</p>' +
+        '<p class="note">チームプレートは全24チーム分を、1チームにつきA4横1枚いっぱいで出します。背景は黒、チーム名と県名は参加クラス色（S＝金、A＝青、B＝ピンク）です。チーム名に「（香川）」のような県名の括弧書きが入っている場合は、括弧の前をチーム名の行、括弧部分を下の県名の行に分けて表示します（team Links(S) のような半角のクラス表記は名前の一部としてそのまま1行に出ます）。黒い背景をそのまま印刷・PDF化するには、印刷画面で「背景グラフィック」をオンにしてください。</p>' +
         '<p class="note">トーナメント表（山）は、総合順位を確定するとチーム名が入り、結果が入るたびに得点と勝者・敗者の進出先（太い実線＝勝者、点線＝敗者）が更新されます。まだ決まっていない枠は「総合1位」「準々決勝① 勝者」のようなシード表記＋手書き用の線で出るので、印刷して手書きで進めることもできます。全試合終了後に印刷すると、得点つきの完成版になります。時間×コート一覧は14:30以降の全コートの予定を1枚で見渡せる表です（Sクラスの試合も含みます）。</p>' +
         '<p class="note">得点記入票はA4横に6試合分（3列×2段）で、対戦カードと同じデータから作ります。組分けを確定すると予選30試合の記入票にそのチーム名が印字され、ステージ2は対戦チームが決まっている試合は実名、まだ決まっていない試合は「総合1位」などのシード表記＋手書き用の線で出ます。組分けを変えたら、印刷し直せば新しい内容になります。</p>' +
         '<h3 class="sub">バックアップ</h3><div class="toolrow">' +
@@ -2167,7 +2187,8 @@
           (c ? '<span class="pcls pc-' + c.toLowerCase() + '">' + c + 'クラス</span>' : '');
       }
       var seedCls = catCls ? 'cat-' + catCls : '';
-      return '<span class="pname' + (seedCls ? ' ' + seedCls : '') + '">' + esc(label || '未定') + '</span><span class="wline"></span>';
+      var seedColor = catCls === 'u' ? '#3f6212' : catCls === 'm' ? '#9a3412' : catCls === 'l' ? '#0f766e' : '';
+      return '<span class="pname seed' + (seedCls ? ' ' + seedCls : '') + '"' + (seedColor ? ' style="color:' + seedColor + '"' : '') + '>' + esc(label || '未定') + '</span><span class="wline"></span>';
     }
     function slipHTML(m, num){
       var ck = m.kind === 'T' ? catKey(m.cat) : '';
@@ -2272,11 +2293,57 @@
       h += '</tbody></table>';
       return h;
     }
+    /* チームプレート：名前の中の県名の括弧書き（漢字・かなを含む括弧）を下段に分ける。
+       team Links(S)・ing(A) のような半角英字だけの括弧はクラス表記＝名前の一部なので分けない */
+    function splitPlateName(raw){
+      var s = String(raw || '').trim();
+      for(var i = 0; i < s.length; i++){
+        var ch = s.charAt(i);
+        if(ch === '（' || ch === '('){
+          var close = s.indexOf(ch === '（' ? '）' : ')', i + 1);
+          if(close < 0) continue;
+          var inner = s.slice(i + 1, close);
+          if(!/[぀-ヿ㐀-鿿]/.test(inner)) continue;
+          var main = s.slice(0, i).trim();
+          var sub = s.slice(i, close + 1).trim();
+          if(main && sub) return { main:main, sub:sub };
+        }
+      }
+      return { main:s, sub:'' };
+    }
+    /* プレートの文字幅の目安（全角=1、英大文字=0.74、その他半角=0.56、空白=0.35） */
+    function plateTextUnits(s){
+      var u = 0;
+      for(var i = 0; i < s.length; i++){
+        var ch = s.charAt(i), code = s.charCodeAt(i);
+        if(code === 0x20) u += 0.35;
+        else if(code < 128) u += (ch >= 'A' && ch <= 'Z') ? 0.74 : 0.56;
+        else u += 1.0;
+      }
+      return Math.max(u, 1);
+    }
+    /* 名前が絶対に1行に収まる文字サイズ（mm）。プレート内幅≒269mmに対して余裕を持たせる */
+    function plateFontSize(s, cap){
+      var f = Math.floor(256 / plateTextUnits(s));
+      return Math.max(13, Math.min(cap, f));
+    }
+    function plateHTML(id){
+      var c = classKey(id);
+      var parts = splitPlateName(teamName(id));
+      var mainSize = plateFontSize(parts.main, 48);
+      var h = '<div class="plate cls-' + (c ? c.toLowerCase() : 's') + '">' +
+        '<div class="plate-name" style="font-size:' + mainSize + 'mm">' + esc(parts.main) + '</div>';
+      if(parts.sub){
+        var subSize = Math.min(mainSize * 0.45, plateFontSize(parts.sub, 48));
+        h += '<div class="plate-pref" style="font-size:' + (Math.round(subSize * 10) / 10) + 'mm">' + esc(parts.sub) + '</div>';
+      }
+      return h + '</div>';
+    }
     function buildPrint(kind){
       var matches = buildMatches();
       var area = document.getElementById('printArea');
-      /* 記入票は1枚に6試合を収めるため、共通見出しは付けない（各票に大会名が入っている） */
-      var h = kind === 'slips' ? '' : printHead();
+      /* 記入票・プレートは1枚ごとに完結するため、共通見出しは付けない */
+      var h = (kind === 'slips' || kind === 'plates') ? '' : printHead();
       if(kind === 'standings'){
         area.className = '';
         var ss = sStandings(matches);
@@ -2365,6 +2432,10 @@
           h += slipHTML(m, counters[m.court]);
         });
         h += '</div>';
+      } else if(kind === 'plates'){
+        area.className = 'platesmode';
+        S_TEAMS.forEach(function(_, i){ h += plateHTML(sId(i)); });
+        AB_TEAMS.forEach(function(_, i){ h += plateHTML(abId(i)); });
       } else {
         area.className = 'portrait';
         h += '<h2>全試合 結果一覧</h2><table class="presults"><thead><tr><th class="ct">時刻</th><th class="ct">コート</th><th class="tm">区分</th><th class="tm">対戦</th><th class="tm">結果</th><th class="tm">審判</th></tr></thead><tbody>';
