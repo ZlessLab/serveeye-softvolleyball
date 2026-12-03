@@ -644,7 +644,9 @@
     }
     /* ===== 試合単位の入力中ロック（別行 links-cup-18th-locks に保存し、本体データと競合させない） ===== */
     var LOCKS_ID = 'links-cup-18th-locks';
-    var LOCK_TTL_MS = 90000;
+    var LOCK_TTL_MS = 60000;      /* ロックの有効期限：更新が止まれば60秒で失効する */
+    var LOCK_IDLE_MS = 45000;     /* 最後の入力・操作から45秒たったら自動で手放す（開きっぱなし対策） */
+    var myLockActivity = {};      /* 自分が握っているロックごとの最終操作時刻 */
     var clientId = '';
     try { clientId = localStorage.getItem('links-cup-client-id') || ''; if(!clientId){ clientId = 'c' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('links-cup-client-id', clientId); } } catch(e){ clientId = 'c' + Math.random().toString(36).slice(2); }
     var remoteLocks = {}; var locksRev = 0; var myLockKeys = {};
@@ -688,28 +690,50 @@
         if(cur && cur.clientId !== clientId && !force) return false;
         if(cur && cur.clientId !== clientId && force && !isHQ()) return false;
         remoteLocks[key] = { clientId: clientId, role: auth.role, court: auth.court, at: Date.now() };
-        myLockKeys[key] = true;
+        myLockKeys[key] = true; myLockActivity[key] = Date.now();
         return pushLocks().then(function(){ return true; }).catch(function(){
           return fetchLocks().then(function(){
             var c2 = activeLockFor(key);
             if(c2 && c2.clientId !== clientId && !force) return false;
             remoteLocks[key] = { clientId: clientId, role: auth.role, court: auth.court, at: Date.now() };
-            myLockKeys[key] = true;
+            myLockKeys[key] = true; myLockActivity[key] = Date.now();
             return pushLocks().then(function(){ return true; }).catch(function(){ return true; });
           });
         });
-      }).catch(function(){ /* オフライン時はローカルで入力を許可（保存時に試合単位チェックで守る） */ myLockKeys[key] = true; remoteLocks[key] = { clientId: clientId, role: auth.role, court: auth.court, at: Date.now() }; return true; });
+      }).catch(function(){ /* オフライン時はローカルで入力を許可（保存時に試合単位チェックで守る） */ myLockKeys[key] = true; myLockActivity[key] = Date.now(); remoteLocks[key] = { clientId: clientId, role: auth.role, court: auth.court, at: Date.now() }; return true; });
     }
     function releaseLock(key){
       delete myLockKeys[key];
+      delete myLockActivity[key];
       var cur = remoteLocks[key];
       if(cur && cur.clientId === clientId){ delete remoteLocks[key]; pushLocks().catch(function(){}); }
     }
+    /* 自分が握っているロックをすべて手放す（画面を閉じる・裏に回すとき） */
+    function releaseAllMyLocks(){
+      Object.keys(myLockKeys).forEach(function(k){ releaseLock(k); });
+    }
     function heartbeatLocks(){
+      /* 更新するのは「最近実際に入力・操作した」ロックだけ。
+         開きっぱなしで放置されたロックは更新せず、自動で手放す */
       var keys = Object.keys(myLockKeys);
       if(!keys.length) return;
-      keys.forEach(function(k){ if(remoteLocks[k] && remoteLocks[k].clientId === clientId) remoteLocks[k].at = Date.now(); });
-      pushLocks().catch(function(){ fetchLocks().catch(function(){}); });
+      var now = Date.now();
+      var released = false;
+      keys.forEach(function(k){
+        if(now - (myLockActivity[k] || 0) > LOCK_IDLE_MS){ releaseLock(k); released = true; }
+        else if(remoteLocks[k] && remoteLocks[k].clientId === clientId) remoteLocks[k].at = now;
+      });
+      if(released){ if(!editing) render(); return; }
+      if(Object.keys(myLockKeys).length) pushLocks().catch(function(){ fetchLocks().catch(function(){}); });
+    }
+    /* カードの入力欄の内容が、保存済みの内容と違うか（未保存の入力があるか） */
+    function cardHasUnsaved(card){
+      if(!card) return false;
+      var key = card.getAttribute('data-key');
+      var sets = readCardSets(card);
+      var cur = sets.length ? JSON.stringify(sets) : '';
+      var saved = (key in baseResults) ? baseResults[key] : (getResult(key) ? JSON.stringify(getResult(key)) : '');
+      return cur !== saved;
     }
     function pollLocks(){
       if(viewerMode || document.hidden) return;
@@ -1454,10 +1478,10 @@
         h += '<div class="borrowed-note">借用枠の試合です：本部が入力担当です。<span class="sub">コート②③の担当はこの試合を入力しません（担当の画面では入力が止まっています）。紙の記入票を見て本部で入力してください。</span></div>';
       }
       if(lockedByOther){
-        h += '<div class="locking-banner">入力中（' + esc(lockHolderLabel(lockInfo)) + 'が入力しています）<br><span style="font-weight:600;font-size:13px">同時入力を防ぐため、このカードは今は入力できません。相手の保存が終わるか、しばらくすると自動で解除されます。</span>' +
+        h += '<div class="locking-banner">入力中（' + esc(lockHolderLabel(lockInfo)) + 'が入力しています）<br><span style="font-weight:600;font-size:13px">同時入力を防ぐため、このカードは今は入力できません。相手の保存が終わるか、入力が止まって45秒たつと自動で解除されます。</span>' +
           (isHQ() ? '<div style="margin-top:7px"><button class="btn navy" data-act="takeover" data-key="' + esc(m.key) + '">本部が引き継いで入力する</button></div>' : '') + '</div>';
       } else if(lockedByMe){
-        h += '<div class="locking-banner mine">あなたが入力中です（他の端末では入力できません）</div>';
+        h += '<div class="locking-banner mine">あなたが入力中です（他の端末では入力できません）<br><span style="font-weight:600;font-size:13px">入力欄から離れるか、入力が止まって45秒たつと自動で解除されます。画面を開いているだけでは「入力中」にはなりません。</span></div>';
       }
       if(extra.progress){
         h += '<div class="courtprog"><span class="ptime">' + esc(m.time) + '</span><span>' + esc(extra.progress) + '</span></div>';
@@ -1587,7 +1611,7 @@
       var isCourtView = matchViewMode === 'court';
       var h = '<h2 class="sec">対戦カード</h2>' +
         '<p class="note">' + (isCourtView
-          ? 'コートごとに独立して進みます。各コートの現在の試合だけを表示し、保存するとそのコートだけ次の試合に切り替わります（他のコートは変わりません）。コートPINで入力できるのは担当コートの現在の試合だけで、入力済みの試合の修正・訂正は本部PINで行います。借用枠（②③コートの予選試合）は本部が入力担当で、コート担当の画面では注意書きが出て入力が止まります。誰かが入力中のカードは他の端末では「入力中」と表示され入力できません。第3セットは1対1になったときだけ開きます。得点は15点先取・2点差・上限17点です。'
+          ? 'コートごとに独立して進みます。各コートの現在の試合だけを表示し、保存するとそのコートだけ次の試合に切り替わります（他のコートは変わりません）。コートPINで入力できるのは担当コートの現在の試合だけで、入力済みの試合の修正・訂正は本部PINで行います。借用枠（②③コートの予選試合）は本部が入力担当で、コート担当の画面では注意書きが出て入力が止まります。誰かが入力中のカードは他の端末では「入力中」と表示され入力できませんが、画面を開いているだけ・見ているだけでは「入力中」にはなりません。入力中も、操作が止まって45秒たつと自動で解除されるので、本部が画面を開きっぱなしにしていても他の端末は締め出されません。第3セットは1対1になったときだけ開きます。得点は15点先取・2点差・上限17点です。'
           : '時間枠順の一覧です。入力済みの試合をここから修正できるのは本部PINだけです（コートPINは担当コートの現在の試合のみ）。借用枠（②③コートの予選試合）は本部のみ入力できます。誰かが入力中のカードは他の端末では入力できません。修正は星取表・順位に反映されます。第3セットは1対1になったときだけ開きます。得点は15点先取・2点差・上限17点です。') + '</p>' +
         lockBannerHTML() + legendHTML(true);
       if(overallStale()){
@@ -1930,7 +1954,7 @@
         '<label class="btn sub" style="display:inline-flex;align-items:center' + (isHQ() ? '' : ';opacity:.45') + '">JSONを読み込む<input type="file" id="importFile" accept=".json,application/json" class="hidden"' + (isHQ() ? '' : ' disabled') + '></label></div>' +
         '<p class="note">大会データ全体をJSONファイルとして保存・復元できます。同期の保険として、節目ごとに書き出しておくと安心です。</p>' +
         '<h3 class="sub">同時・重複入力の防止（当日事故防止）</h3>' +
-        '<p class="note">・借用枠：コート②③の予選試合は「借用枠・本部入力」と表示され、コート担当の画面では注意書きが出て入力が止まります（本部PINだけ入力できます）。<br>・入力中ロック：誰かがカードの入力を始めると、他の端末の同じカードに「入力中（本部／コート○が入力しています）」と出て入力できません。入力中は90秒で自動解除され、本部は「引き継いで入力する」で上書きして引き継げます。<br>・古い画面の上書き防止：カードを開いた後に他端末でその試合が保存されていた場合、保存しても「この試合は既に入力済みです」と出て上書きしません。<br>・二重保存防止：同じ内容の再保存は何もしません。<br>・入力の記録：各試合に「誰が（本部／コート○）・いつ保存したか」が残り、カードと閲覧ページの結果一覧に小さく表示されます。紙の記入票との照合に使ってください。<br>・本部の代行：本部PINは全試合をいつでも入力・編集できます。担当が戻ったときは、共有により担当の画面は自動で次の試合になっています。</p>' +
+        '<p class="note">・借用枠：コート②③の予選試合は「借用枠・本部入力」と表示され、コート担当の画面では注意書きが出て入力が止まります（本部PINだけ入力できます）。<br>・入力中ロック：誰かがカードの入力を始めると、他の端末の同じカードに「入力中（本部／コート○が入力しています）」と出て入力できません。ただし画面を開いているだけ・見ているだけでは入力中にはならず、入力欄から離れたときや、入力が止まって45秒たったときに自動で解除されます（本部が入力画面を開きっぱなしにしていても、他の端末が締め出されることはありません）。画面を閉じる・裏に回したときもその端末の入力中は解除されます。本部は「引き継いで入力する」で上書きして引き継げます。<br>・古い画面の上書き防止：カードを開いた後に他端末でその試合が保存されていた場合、保存しても「この試合は既に入力済みです」と出て上書きしません。<br>・二重保存防止：同じ内容の再保存は何もしません。<br>・入力の記録：各試合に「誰が（本部／コート○）・いつ保存したか」が残り、カードと閲覧ページの結果一覧に小さく表示されます。紙の記入票との照合に使ってください。<br>・本部の代行：本部PINは全試合をいつでも入力・編集できます。担当が戻ったときは、共有により担当の画面は自動で次の試合になっています。</p>' +
         '<h3 class="sub">同期</h3><div class="toolrow">' +
         '<button class="btn sub" data-act="sync-now">今すぐ同期を確認</button></div>' +
         '<p class="note">データは自動で保存・共有されます（画面表示中は約20秒ごとに最新を確認）。現在のデータ版数：' + rev + '</p>' +
@@ -2738,21 +2762,45 @@
           var card = e.target.closest('[data-card]');
           if(card && card.getAttribute('data-editable') === '1'){
             var k = card.getAttribute('data-key');
-            if(k && !myLockKeys[k]){
-              acquireLock(k, false).then(function(ok){
-                if(!ok){ showDialog('この試合は入力中です（他の端末で入力されています）。同時入力を防ぐため、このカードは入力できません。', [{ label:'閉じる', value:true, cls:'' }]); render(); }
-              });
+            if(k){
+              if(myLockKeys[k]){ myLockActivity[k] = Date.now(); }
+              else {
+                acquireLock(k, false).then(function(ok){
+                  if(!ok){ showDialog('この試合は入力中です（他の端末で入力されています）。同時入力を防ぐため、このカードは入力できません。', [{ label:'閉じる', value:true, cls:'' }]); render(); }
+                });
+              }
             }
           }
         }
       });
       viewEl.addEventListener('focusout', function(e){
-        if(e.target.matches('[data-score],[data-tname-input]')) editing = false;
+        if(!e.target.matches('[data-score],[data-tname-input]')) return;
+        editing = false;
+        var card = e.target.closest('[data-card]');
+        if(!card) return;
+        /* フォーカスが同じカードの中に移るだけなら何もしない */
+        if(e.relatedTarget && card.contains(e.relatedTarget)) return;
+        var k = card.getAttribute('data-key');
+        if(!k || !myLockKeys[k]) return;
+        /* 未保存の入力がなければ、その場で入力中を解除する（開きっぱなしで他の端末を止めない）。
+           未保存の入力がある場合は保持し、45秒操作がなければ heartbeat 側で自動解除する */
+        /* ここで再描画すると、次にタップした入力欄が作り直されてフォーカスが外れるため描画はしない。
+           自分の画面の「入力中」表示は、次のロック確認（約8秒ごと）で消える */
+        if(!cardHasUnsaved(card)) releaseLock(k);
+        else myLockActivity[k] = Date.now();
       });
       viewEl.addEventListener('input', function(e){
         if(e.target.matches('[data-score]')){
+          editing = true;
           var card = e.target.closest('[data-card]');
-          if(card){ refreshSet3(card); refreshCardConfirm(card); }
+          if(card){
+            var k2 = card.getAttribute('data-key');
+            if(k2){
+              if(myLockKeys[k2]) myLockActivity[k2] = Date.now();
+              else if(card.getAttribute('data-editable') === '1') acquireLock(k2, false).catch(function(){});
+            }
+            refreshSet3(card); refreshCardConfirm(card);
+          }
         }
       });
       viewEl.addEventListener('change', function(e){
@@ -2810,7 +2858,12 @@
         saveCache(); renderSync(); pushNow();
       });
       window.addEventListener('online', function(){ pollRemote(); if(dirty) pushNow(); });
-      document.addEventListener('visibilitychange', function(){ if(!document.hidden) pollRemote(); });
+      document.addEventListener('visibilitychange', function(){
+        if(document.hidden){ /* 画面を裏に回したら入力中を手放す（開きっぱなし・放置で他の端末を止めない） */
+          if(!viewerMode) releaseAllMyLocks();
+        } else pollRemote();
+      });
+      window.addEventListener('pagehide', function(){ if(!viewerMode) releaseAllMyLocks(); });
     }
 
     /* ================= 起動 ================= */
@@ -2843,7 +2896,7 @@
     if(!viewerMode){
       fetchLocks().then(function(){ if(!editing) render(); }).catch(function(){});
       setInterval(pollLocks, 8000);
-      setInterval(heartbeatLocks, 20000);
+      setInterval(heartbeatLocks, 15000);
     }
     </script>
   </body>
