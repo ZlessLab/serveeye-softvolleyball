@@ -80,8 +80,10 @@
         .tname{ font-size:14.5px; line-height:1.4; }
         .tname.tbd{ font-size:13.5px; }
         .sets{ margin-top:6px; padding-top:6px; gap:4px; }
+        .sethead, .setrow{ grid-template-columns:52px minmax(0,1fr) 14px minmax(0,1fr) 30px; column-gap:4px; }
+        .sethead{ padding-bottom:4px; }
         .setrow input{ padding:3px 2px; min-height:1.85rem; }
-        .setrow .sl{ width:60px; font-size:11.5px; }
+        .setrow .sl{ font-size:11.5px; }
         .card .actions{ margin-top:7px; }
         .card .actions .btn{ padding:4px 14px; min-height:2rem; }
       }
@@ -135,22 +137,19 @@
       .tname .cls{ font-size:11px; font-weight:700; color:var(--ink2); border:1px solid var(--line); border-radius:4px; padding:0 4px; margin-left:5px; vertical-align:2px; }
       .tname.tbd{ color:var(--ink2); font-weight:600; font-size:14px; }
       .winmark{ color:var(--accent); font-weight:800; margin-left:6px; }
-      .sets{ margin-top:8px; border-top:1px dashed var(--line); padding-top:8px; display:grid; gap:9px; }
-      /* 入力エリア先頭の補足：どちらの欄にどちらの点数を入れるかを1行で示す */
-      .setguide{ font-size:12.5px; font-weight:700; line-height:1.5; background:var(--surface2);
-        border:1px solid var(--line); border-radius:8px; padding:6px 9px; }
-      .setguide .scteam{ white-space:nowrap; word-break:keep-all; }
-      /* セット入力：チーム名（クラス色）を入力欄の真上に付け、名前と欄が対になるようにする */
-      .setrow{ display:block; }
-      .setrow .sl{ display:block; font-size:12px; color:var(--ink2); width:auto; font-weight:700; white-space:nowrap; margin-bottom:2px; }
-      .setpair{ display:flex; align-items:flex-end; gap:6px; }
-      .scorelab{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; gap:2px; }
-      .scteam{ font-size:12.5px; font-weight:800; line-height:1.3; word-break:keep-all; overflow-wrap:anywhere; }
-      .scorelab .scteam{ text-align:center; }
+      .sets{ margin-top:8px; border-top:1px dashed var(--line); padding-top:8px; display:grid; gap:6px; }
+      /* セット入力は表形式にする：見出し行にチーム名を1回だけ出し、その下にセット行を並べる。
+         見出し行と各セット行で列幅をそろえ、入力欄がチーム名の真下に来るようにする */
+      .sethead, .setrow{ display:grid; grid-template-columns:58px minmax(0,1fr) 16px minmax(0,1fr) 34px; column-gap:5px; align-items:center; }
+      .sethead{ padding-bottom:5px; border-bottom:1px solid var(--line); }
+      .sethead .sh-team{ min-width:0; text-align:center; overflow:hidden; }
+      .scteam{ font-size:12.5px; font-weight:800; line-height:1.3; }
+      .sethead .scteam{ display:block; white-space:nowrap; word-break:keep-all; overflow-wrap:normal; overflow:hidden; text-overflow:ellipsis; }
       .scteam.tbdname{ color:var(--gold); }
-      .scorelab input{ width:100%; max-width:96px; }
-      .setpair .dash{ color:var(--ink2); flex:none; padding-bottom:9px; }
-      .setpair .swin{ font-size:12px; font-weight:700; color:var(--ink2); flex:none; padding-bottom:9px; }
+      .setrow .sl{ font-size:12px; color:var(--ink2); font-weight:700; white-space:nowrap; word-break:keep-all; }
+      .setrow input{ width:100%; max-width:96px; justify-self:center; }
+      .setrow .dash{ color:var(--ink2); text-align:center; }
+      .setrow .swin{ font-size:11.5px; font-weight:700; color:var(--ink2); white-space:nowrap; }
       .statusrow .event .nb{ white-space:nowrap; }
       .setrow input{ text-align:center; font-variant-numeric:tabular-nums; border:1px solid var(--line); border-radius:7px; background:var(--surface2); padding:5px 2px; }
       .card .actions{ display:flex; gap:8px; margin-top:10px; align-items:center; flex-wrap:wrap; }
@@ -1687,27 +1686,31 @@
       h += '<div style="text-align:center;color:var(--ink2);font-size:12px">― 対 ―</div>';
       h += teamRow(m.bId, m.bLabel);
       var disabled = (!m.aId || !m.bId || !canEdit) ? ' disabled' : '';
-      /* 入力欄の真上に付けるチーム名（クラス色）。名前と欄が対になっていることを一目で分かるようにする */
+      /* 入力エリアの見出し行に出すチーム名（クラス色）。チーム名はここに1回だけ出し、
+         各セット行では繰り返さない。表の形そのもので、どちらの欄がどちらの点数か分かるようにする */
       function scoreNameHTML(id, label){
         if(id){ var c = classKey(id); return '<span class="scteam' + (c ? ' tc-' + c.toLowerCase() : '') + '">' + esc(teamName(id)) + '</span>'; }
         return '<span class="scteam tbdname">' + esc(label || '未定') + '</span>';
       }
       var aScoreName = scoreNameHTML(m.aId, m.aLabel);
       var bScoreName = scoreNameHTML(m.bId, m.bLabel);
+      var aPlain = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
+      var bPlain = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
       h += '<div class="sets">' +
-        '<div class="setguide">点数は、チーム名のついた欄に入れてください（左の欄＝' + aScoreName + '／右の欄＝' + bScoreName + '）</div>';
+        '<div class="sethead"><span class="sh-corner" aria-hidden="true"></span>' +
+        '<span class="sh-team">' + aScoreName + '</span>' +
+        '<span class="sh-dash" aria-hidden="true"></span>' +
+        '<span class="sh-team">' + bScoreName + '</span>' +
+        '<span class="sh-win" aria-hidden="true"></span></div>';
       for(var i = 0; i < 3; i++){
         var sv = sets[i] || [null, null];
         var show3 = i < 2 || sets.length > 2 || isSplit(sets[0], sets[1]);
         h += '<div class="setrow" data-setrow="' + i + '"' + (i === 2 && !show3 ? ' style="display:none"' : '') + '>' +
           '<span class="sl">第' + (i + 1) + 'セット</span>' +
-          '<div class="setpair">' +
-          '<label class="scorelab">' + aScoreName +
-          '<input type="number" inputmode="numeric" min="0" max="17" data-score="a' + i + '" value="' + (sv[0] == null ? '' : sv[0]) + '"' + disabled + '></label>' +
+          '<input type="number" inputmode="numeric" min="0" max="17" data-score="a' + i + '" aria-label="' + esc(aPlain) + ' 第' + (i + 1) + 'セット" value="' + (sv[0] == null ? '' : sv[0]) + '"' + disabled + '>' +
           '<span class="dash">―</span>' +
-          '<label class="scorelab">' + bScoreName +
-          '<input type="number" inputmode="numeric" min="0" max="17" data-score="b' + i + '" value="' + (sv[1] == null ? '' : sv[1]) + '"' + disabled + '></label>' +
-          '<span class="swin" data-setwin="' + i + '">' + setWinText(sets[i]) + '</span></div></div>';
+          '<input type="number" inputmode="numeric" min="0" max="17" data-score="b' + i + '" aria-label="' + esc(bPlain) + ' 第' + (i + 1) + 'セット" value="' + (sv[1] == null ? '' : sv[1]) + '"' + disabled + '>' +
+          '<span class="swin" data-setwin="' + i + '">' + setWinText(sets[i]) + '</span></div>';
       }
       h += '</div>' +
         '<div class="winconfirm hidden" data-winconfirm></div>' +
