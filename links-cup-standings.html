@@ -356,12 +356,12 @@
       /* print */
       #printArea{ display:none; }
       #printArea table{ width:100%; border-collapse:collapse; margin-bottom:10px; }
-      #printArea th, #printArea td{ border:1px solid #666; padding:3px 5px; text-align:right; font-variant-numeric:tabular-nums; }
-      #printArea th{ background:#eee; font-size:11px; }
+      #printArea th, #printArea td{ border:1px solid #666; padding:5px 7px; text-align:right; font-variant-numeric:tabular-nums; }
+      #printArea th{ background:#eee; font-size:12.5px; }
       #printArea td.tm, #printArea th.tm{ text-align:left; }
       #printArea td.ct, #printArea th.ct{ text-align:center; }
-      #printArea .mx td{ font-size:10.5px; padding:2px 3px; }
-      #printArea .mx .sc{ display:block; font-size:8.5px; color:#333; }
+      #printArea .mx td{ font-size:13px; padding:5px 5px; }
+      #printArea .mx .sc{ display:block; font-size:11px; color:#333; }
       #printArea .diag{ background:#ddd; }
       /* 印刷表の折り返し対策：見出し・時刻・コート・区分・結果など短い項目は割らず、
          チーム名・審判名は語の途中で割れないよう keep-all にし、列幅で受ける */
@@ -383,6 +383,30 @@
       #printOverlay #printArea table.presults{ min-width:640px; }
       #printOverlay #printArea table.psched, #printOverlay #printArea table.pprogress{ min-width:760px; }
       #printOverlay #printArea table.ttprint{ min-width:900px; }
+      /* 表形式の印刷物（星取表・進行表・結果一覧・時間×コート・トーナメント表）は
+         A4横のページいっぱいに広げる。掲示用も兼ねるので文字は大きめにする */
+      #printArea.fitmode table{ font-size:13.5px; }
+      #printOverlay #printArea.fitmode{ max-width:none; width:277mm; }
+      /* 1ページに収まる印刷物は、表を縦方向にも伸ばしてページ全体にバランスよく広げる */
+      #printOverlay #printArea.fillpage{ display:flex; flex-direction:column; min-height:190mm; }
+      #printOverlay #printArea.fillpage > table, #printOverlay #printArea.fillpage > .pbr{ flex:1 1 auto; }
+      /* 対戦表（コート別予定表）はA4縦・コートごとに1ページ。各ページの中で
+         表がページいっぱいに広がるよう、シート単位で高さを確保して表を伸ばす */
+      #printOverlay #printArea.schedmode{ max-width:none; width:194mm; }
+      /* 対戦表はA4縦の可印幅（194mm）に収めるため、横向き前提の最小幅指定を解除する */
+      #printOverlay #printArea.schedmode table.psched{ min-width:0; width:100%; }
+      #printArea .psheet{ display:flex; flex-direction:column; }
+      #printOverlay #printArea .psheet{ min-height:278mm; margin:0 auto 12mm; }
+      #printOverlay #printArea .psheet:last-child{ margin-bottom:0; }
+      #printArea .psheet table{ flex:1 1 auto; margin-bottom:0; }
+      #printArea .psheet table th, #printArea .psheet table td{ padding:4px 6px; }
+      /* 結果一覧シート（コート別・5列：コート列はシート見出しで示すため落とす） */
+      #printArea table.presheet{ table-layout:fixed; }
+      #printArea table.presheet th:nth-child(1){ width:10%; } #printArea table.presheet th:nth-child(2){ width:19%; }
+      #printArea table.presheet th:nth-child(3){ width:36%; } #printArea table.presheet th:nth-child(4){ width:14%; }
+      #printArea table.presheet th:nth-child(5){ width:21%; }
+      #printArea .psheet-head{ font-size:11.5px; color:#333; margin-bottom:2mm; }
+      #printArea .psheet-title{ font-size:19px; margin:0 0 4mm; }
       /* 得点記入票（A4横・3列×2段＝6試合/枚、切り離して使う） */
       #printArea .slipgrid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:4mm; }
       #printArea .slip{ border:1.6px solid #55701f; border-radius:2mm; padding:2.4mm 2.8mm; height:89mm;
@@ -424,15 +448,15 @@
       #printArea .slip .ssign{ table-layout:fixed; }
       #printArea .slip .ssign td{ height:12mm; font-size:8px; color:#333; text-align:left; vertical-align:top; white-space:nowrap; }
       /* 印刷：時間×コート一覧 */
-      #printArea table.ttprint{ table-layout:fixed; font-size:10px; }
+      #printArea table.ttprint{ table-layout:fixed; font-size:12.5px; }
       #printArea table.ttprint th, #printArea table.ttprint td{ text-align:left; vertical-align:top; }
       #printArea table.ttprint th.ct2{ text-align:center; background:#eee; white-space:nowrap; word-break:keep-all; }
       #printArea table.ttprint td.ct2{ white-space:nowrap; word-break:keep-all; }
-      #printArea .ttplab{ font-weight:800; font-size:10px; white-space:nowrap; word-break:keep-all; }
+      #printArea .ttplab{ font-weight:800; font-size:12.5px; white-space:nowrap; word-break:keep-all; }
       #printArea .ttplab.cat-u{ color:#3f6212; } #printArea .ttplab.cat-m{ color:#9a3412; } #printArea .ttplab.cat-l{ color:#0f766e; } #printArea .ttplab.cat-s{ color:#92600a; }
-      #printArea .ttpteams{ font-weight:700; font-size:9.5px; line-height:1.35; word-break:keep-all; overflow-wrap:normal; }
-      #printArea .ttpscore{ font-weight:800; font-size:9.5px; white-space:nowrap; }
-      #printArea .ttpref{ font-size:8.5px; color:#444; word-break:keep-all; overflow-wrap:normal; }
+      #printArea .ttpteams{ font-weight:700; font-size:12px; line-height:1.4; word-break:keep-all; overflow-wrap:normal; }
+      #printArea .ttpscore{ font-weight:800; font-size:12px; white-space:nowrap; }
+      #printArea .ttpref{ font-size:10.5px; color:#444; word-break:keep-all; overflow-wrap:normal; }
       /* 印刷でも対戦は3段表示（チーム名A／vs／チーム名B）にし、チーム名は途中で割らない */
       #printArea .vs-stack{ display:flex; flex-direction:column; align-items:flex-start; gap:0; line-height:1.3; }
       #printArea .vs-stack .vs-team{ display:block; white-space:nowrap; word-break:keep-all; overflow-wrap:normal; }
@@ -441,26 +465,26 @@
       #printArea .pbr{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:4mm; margin-bottom:5mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
       #printArea .pbr.mid{ grid-template-columns:1fr 1fr; }
       #printArea .pbrcol{ display:flex; flex-direction:column; gap:3mm; }
-      #printArea .pbrcol .pbrt{ font-weight:800; font-size:10.5px; text-align:center; background:#eee; border:1px solid #666; padding:2px; }
+      #printArea .pbrcol .pbrt{ font-weight:800; font-size:12.5px; text-align:center; background:#eee; border:1px solid #666; padding:2px; }
       #printArea .pbm{ border:1.4px solid #444; border-radius:2mm; padding:2mm 2.4mm; break-inside:avoid; }
       #printArea .pbm.cat-u{ border-color:#55701f; } #printArea .pbm.cat-m{ border-color:#b45309; } #printArea .pbm.cat-l{ border-color:#0f766e; }
-      #printArea .pbm .pbh{ font-size:9px; color:#333; display:flex; justify-content:space-between; gap:4px; }
-      #printArea .pbm .pbh .pbn{ font-weight:800; font-size:10.5px; color:#000; }
+      #printArea .pbm .pbh{ font-size:10.5px; color:#333; display:flex; justify-content:space-between; gap:4px; }
+      #printArea .pbm .pbh .pbn{ font-weight:800; font-size:12.5px; color:#000; }
       #printArea .pbteam{ display:flex; gap:4px; align-items:baseline; padding:1.2mm 1.5mm; margin-top:1mm; border-left:4px solid transparent; }
       #printArea .pbteam.is-win{ background:#eef7d6; border-left:5px solid #55701f; font-weight:800; }
       #printArea .pbteam.is-lose{ color:#555; }
-      #printArea .pbteam .pbtn2{ flex:1 1 auto; font-size:10px; font-weight:700; overflow-wrap:anywhere; }
+      #printArea .pbteam .pbtn2{ flex:1 1 auto; font-size:12px; font-weight:700; overflow-wrap:anywhere; }
       #printArea .pbteam .pbtn2.tbd{ font-weight:800; }
-      #printArea .pbteam .pbts{ font-size:9.5px; font-weight:800; white-space:nowrap; }
+      #printArea .pbteam .pbts{ font-size:11.5px; font-weight:800; white-space:nowrap; }
       #printArea .pbteam .wline{ display:block; border-bottom:1px solid #777; height:4mm; margin-top:0.6mm; }
-      #printArea .pbpath{ font-size:8.5px; margin-top:1.6mm; padding-top:1.2mm; }
+      #printArea .pbpath{ font-size:10.5px; margin-top:1.6mm; padding-top:1.2mm; }
       #printArea .pbpath.winpath{ border-top:3px solid #222; }
       #printArea .pbpath.losepath{ border-top:2px dashed #666; }
       #printArea .pbpath .plab{ font-weight:800; }
-      #printArea .pnote{ font-size:10.5px; color:#333; margin:0 0 6px; }
-      #printArea h1{ font-size:17px; margin:0 0 2px; }
-      #printArea h2{ font-size:14px; margin:14px 0 6px; }
-      #printArea .pmeta{ font-size:11px; color:#333; margin-bottom:8px; }
+      #printArea .pnote{ font-size:12px; color:#333; margin:0 0 6px; }
+      #printArea h1{ font-size:21px; margin:0 0 2px; }
+      #printArea h2{ font-size:17px; margin:14px 0 6px; }
+      #printArea .pmeta{ font-size:12.5px; color:#333; margin-bottom:8px; }
       #printOverlay{ position:fixed; inset:0; z-index:90; background:#fff; overflow:auto; padding:14px 12px 40px; }
       #printOverlay #printArea{ display:block; color:#000; font-size:12px; max-width:1100px; margin:0 auto; }
       /* 記入票プレビューは用紙（A4横）の実寸幅で見せる。狭い画面ではプレビュー内だけ横スクロールする */
@@ -472,11 +496,11 @@
         page-break-after:always; break-after:page; page-break-inside:avoid; break-inside:avoid;
         -webkit-print-color-adjust:exact; print-color-adjust:exact; }
       #printArea .plate:last-child{ page-break-after:auto; break-after:auto; }
-      #printArea .plate-name{ font-weight:800; line-height:1.15; white-space:nowrap; word-break:keep-all; letter-spacing:.01em; }
+      #printArea .plate-name{ width:100%; text-align:center; font-weight:800; line-height:1.15; white-space:nowrap; word-break:keep-all; letter-spacing:.01em; }
       #printArea .plate.cls-s .plate-name, #printArea .plate.cls-s .plate-pref{ color:#fbbf24; }
       #printArea .plate.cls-a .plate-name, #printArea .plate.cls-a .plate-pref{ color:#5ea8ff; }
       #printArea .plate.cls-b .plate-name, #printArea .plate.cls-b .plate-pref{ color:#ff7eb0; }
-      #printArea .plate-pref{ font-weight:700; line-height:1.25; white-space:nowrap; word-break:keep-all; margin-top:9mm; }
+      #printArea .plate-pref{ width:100%; text-align:center; font-weight:700; line-height:1.25; white-space:nowrap; word-break:keep-all; margin-top:9mm; }
       .printbar{ max-width:1100px; margin:0 auto 12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
       .printbar .note{ margin:0; }
       @media print{
@@ -484,13 +508,27 @@
         .wrap, .dlgback, .printbar{ display:none !important; }
         #printOverlay{ position:static; overflow:visible; padding:0; }
         #printArea{ display:block; color:#000; font-size:12px; }
+        #printArea.fitmode{ width:auto; }
+        #printArea.fillpage{ display:flex; flex-direction:column; min-height:188mm; }
+        #printArea.fillpage > table, #printArea.fillpage > .pbr{ flex:1 1 auto; }
+        /* 対戦表：コートごとにA4縦1ページ。シートの高さをページに合わせ、
+           中の表がページいっぱいに広がるようにする */
+        #printArea.schedmode{ width:auto; }
+        #printArea .psheet{ min-height:276mm; page-break-after:always; break-after:page; }
+        #printArea .psheet:last-child{ page-break-after:auto; break-after:auto; }
         #printArea.slipsmode{ width:auto; }
         #printArea.platesmode{ width:auto; }
       }
-      @page{ size:A4 landscape; margin:10mm; }
-      @page portrait{ size:A4 portrait; margin:12mm; }
+      @page{ size:A4 landscape; margin:8mm; }
+      /* 印刷の種類ごとに名前付きページを割り当て、向き（横／縦）が種類の間で混ざらないようにする。
+         land＝表形式と得点記入票（A4横）、port＝対戦表（A4縦）、plates＝チームプレート（A4横・余白なし） */
+      @page land{ size:A4 landscape; margin:8mm; }
+      @page port{ size:A4 portrait; margin:8mm; }
       @page plates{ size:A4 landscape; margin:0; }
-      #printArea.portrait{ page:portrait; }
+      #printArea.fitmode{ page:land; }
+      #printArea.slipsmode{ page:land; }
+      #printArea.portrait{ page:port; }
+      #printArea.schedmode{ page:port; }
       #printArea.platesmode{ page:plates; }
     </style>
   </head>
@@ -2422,7 +2460,7 @@
     }
     /* 名前が絶対に1行に収まる文字サイズ（mm）。プレート内幅≒269mmに対して余裕を持たせる */
     function plateFontSize(s, cap){
-      var f = Math.floor(256 / plateTextUnits(s));
+      var f = Math.floor(248 / plateTextUnits(s));
       return Math.max(13, Math.min(cap, f));
     }
     function plateHTML(id){
@@ -2443,7 +2481,7 @@
       /* 記入票・プレートは1枚ごとに完結するため、共通見出しは付けない */
       var h = (kind === 'slips' || kind === 'plates') ? '' : printHead();
       if(kind === 'standings'){
-        area.className = '';
+        area.className = 'fitmode fillpage';
         var ss = sStandings(matches);
         h += matrixHTML('Sクラス 星取表（総当たり）', ss.ids, matches, 'S:', ss.groups);
         if(state.groupsConfirmed){
@@ -2453,7 +2491,7 @@
           });
         }
       } else if(kind === 'stage2'){
-        area.className = '';
+        area.className = 'fitmode fillpage';
         if(state.overall){
           var pre = allPrelimMatches(matches);
           var stats = computeStats(pre.ids, pre.vm);
@@ -2467,10 +2505,27 @@
           var low = lowerStandings(matches);
           if(low) h += printLowerHTML(low, matches);
         } else {
-          h += '<p>総合順位はまだ確定していません。</p>';
+          /* 未確定でも白紙にしない：今のデータで出せる暫定の総合順位（15チーム）を出す */
+          h += '<h2>総合順位（暫定）</h2>' +
+            '<p class="pnote">総合順位はまだ確定していません。以下は現在の予選結果による暫定順位で、結果が入るたびに変わります。</p>';
+          if(state.groupsConfirmed){
+            var preP = allPrelimMatches(matches);
+            var statsP = computeStats(preP.ids, preP.vm);
+            var provFlat = flattenGroups(rankTeams(preP.ids, preP.vm));
+            h += '<table><thead><tr><th class="ct">暫定順位</th><th class="tm">チーム</th><th class="ct">クラス</th><th class="ct">組</th><th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th></tr></thead><tbody>';
+            provFlat.forEach(function(f){
+              var sp = statsP[f.id];
+              h += '<tr><td class="ct">' + f.rank + (f.tied ? '（同率）' : '') + '</td><td class="tm keep">' + esc(teamName(f.id)) + '</td><td class="ct">' + teamClass(f.id) + '</td><td class="ct">' + (groupOf(f.id) || '―') + '</td><td>' +
+                sp.wins + '</td><td>' + sp.losses + '</td><td>' + fmtRatio(sp) + '</td><td>' + (sp.pf - sp.pa > 0 ? '+' : '') + (sp.pf - sp.pa) + '</td></tr>';
+            });
+            h += '</tbody></table>' +
+              '<p class="pnote">予選 ' + preP.vm.length + ' / 30試合 入力済み時点の暫定順位です。</p>';
+          } else {
+            h += '<p>グループ編成がまだ確定していないため、暫定の総合順位もまだ出せません。グループ編成を確定すると、予選の結果に応じた暫定順位がここに表示されます。</p>';
+          }
         }
         h += '<h2>ステージ2 進行表</h2><table class="pprogress"><thead><tr><th class="ct">時刻</th><th class="ct">コート</th><th class="tm">試合</th><th class="tm">対戦</th><th class="tm">結果</th><th class="tm">審判</th></tr></thead><tbody>';
-        matches.filter(function(m){ return m.kind === 'T'; }).forEach(function(m){
+        s2Matches(matches).slice().sort(function(x, y){ var dt = timeMin(x.time) - timeMin(y.time); return dt !== 0 ? dt : x.court - y.court; }).forEach(function(m){
           var sets = getResult(m.key);
           var res = sets && matchWinner(sets) ? sets.map(function(x){ return x[0] + '-' + x[1]; }).join(' ') : '―';
           var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
@@ -2480,19 +2535,28 @@
         });
         h += '</tbody></table>';
         var fin = finalStandings(matches);
-        h += '<h2>最終順位</h2><table><thead><tr><th class="ct">順位</th><th class="tm">チーム</th><th class="ct">クラス</th></tr></thead><tbody>';
-        for(var r = 1; r <= 15; r++){
-          var id = fin.rank[r];
-          h += '<tr><td class="ct">' + r + '</td><td class="tm">' + (id ? esc(teamName(id)) : '―') + '</td><td class="ct">' + (id ? teamClass(id) : '') + '</td></tr>';
+        h += '<h2>最終順位</h2>';
+        if(fin && Object.keys(fin.rank).length){
+          h += '<table><thead><tr><th class="ct">順位</th><th class="tm">チーム</th><th class="ct">クラス</th></tr></thead><tbody>';
+          for(var r = 1; r <= 15; r++){
+            var id = fin.rank[r];
+            h += '<tr><td class="ct">' + r + '</td><td class="tm">' + (id ? esc(teamName(id)) : '―') + '</td><td class="ct">' + (id ? teamClass(id) : '') + '</td></tr>';
+          }
+          h += '</tbody></table>';
+        } else {
+          h += '<p>最終順位はまだ決まっていません。ステージ2の結果が入ると、決まった順位からここに表示されます。</p>';
         }
-        h += '</tbody></table>';
       } else if(kind === 'schedule'){
-        area.className = '';
-        h += '<p class="pnote">対戦表（コート別予定表）です。組分け・チーム名はアプリの現在の内容で印字されます。</p>';
+        /* 対戦表はA4縦・コートごとに1ページ（1コートの表が途中で割れない形）。
+           共通見出しは付けず、各シートに見出しを持たせてシート単位でページに収める */
+        area.className = 'portrait fitmode schedmode';
+        h = '';
         for(var c = 1; c <= 6; c++){
           var cm = matches.filter(function(m){ return m.court === c; });
-          h += '<h2>' + COURT_MARK[c] + 'コート</h2>';
-          if(!cm.length){ h += '<p>このコートの試合はまだありません。</p>'; continue; }
+          h += '<div class="psheet"><div class="psheet-head">第18回Links cup　2026年12月6日（日）｜香我美トレーニングセンター</div>' +
+            '<h2 class="psheet-title">' + COURT_MARK[c] + 'コート 対戦表</h2>';
+          if(c === 1) h += '<p class="pnote">組分け・チーム名はアプリの現在の内容で印字されます。</p>';
+          if(!cm.length){ h += '<p>このコートの試合はまだありません。</p></div>'; continue; }
           h += '<table class="psched"><thead><tr><th class="ct">時刻</th><th class="tm">区分</th><th class="tm">対戦</th><th class="tm">審判</th></tr></thead><tbody>';
           cm.forEach(function(m){
             var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
@@ -2500,10 +2564,10 @@
             h += '<tr><td class="ct">' + m.time + '</td><td class="tm nw">' + esc(m.label) + '</td><td class="tm keep">' +
               vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
           });
-          h += '</tbody></table>';
+          h += '</tbody></table></div>';
         }
       } else if(kind === 'bracket'){
-        area.className = '';
+        area.className = 'fitmode fillpage';
         h += printBracketHTML(matches);
         if(state.overall){
           var fin2 = finalStandings(matches);
@@ -2515,7 +2579,7 @@
           h += '</tbody></table>';
         }
       } else if(kind === 's2grid'){
-        area.className = '';
+        area.className = 'fitmode fillpage';
         h += '<h2>午後の部 時間×コート一覧（14:30以降）</h2>' + printTTGridHTML(matches);
       } else if(kind === 'slips'){
         area.className = 'slipsmode';
@@ -2535,25 +2599,52 @@
         S_TEAMS.forEach(function(_, i){ h += plateHTML(sId(i)); });
         AB_TEAMS.forEach(function(_, i){ h += plateHTML(abId(i)); });
       } else {
-        area.className = 'portrait';
-        h += '<h2>全試合 結果一覧</h2><table class="presults"><thead><tr><th class="ct">時刻</th><th class="ct">コート</th><th class="tm">区分</th><th class="tm">対戦</th><th class="tm">結果</th><th class="tm">審判</th></tr></thead><tbody>';
-        matches.forEach(function(m){
-          var sets = getResult(m.key);
-          var res = sets && matchWinner(sets) ? sets.map(function(x){ return x[0] + '-' + x[1]; }).join(' ') : '―';
-          var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
-          var bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
-          h += '<tr><td class="ct">' + m.time + '</td><td class="ct">' + COURT_MARK[m.court] + '</td><td class="tm nw">' + esc(m.label) + '</td><td class="tm keep">' +
-            vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
-        });
-        h += '</tbody></table>';
+        /* 結果一覧も対戦表と同じくA4縦・コートごとに1ページ（コート列は見出しで示すため落とす） */
+        area.className = 'portrait fitmode schedmode';
+        h = '';
+        for(var rc = 1; rc <= 6; rc++){
+          var rm = matches.filter(function(m){ return m.court === rc; }).slice()
+            .sort(function(x, y){ return timeMin(x.time) - timeMin(y.time); });
+          h += '<div class="psheet"><div class="psheet-head">第18回Links cup　2026年12月6日（日）｜香我美トレーニングセンター</div>' +
+            '<h2 class="psheet-title">' + COURT_MARK[rc] + 'コート 結果一覧</h2>';
+          if(rc === 1) h += '<p class="pnote">全試合の結果一覧です。コートごとに分かれています。結果はアプリの現在の内容で印字されます。</p>';
+          if(!rm.length){ h += '<p>このコートの試合はまだありません。</p></div>'; continue; }
+          h += '<table class="presheet"><thead><tr><th class="ct">時刻</th><th class="tm">区分</th><th class="tm">対戦</th><th class="tm">結果</th><th class="tm">審判</th></tr></thead><tbody>';
+          rm.forEach(function(m){
+            var sets = getResult(m.key);
+            var res = sets && matchWinner(sets) ? sets.map(function(x){ return x[0] + '-' + x[1]; }).join(' ') : '―';
+            var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
+            var bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
+            h += '<tr><td class="ct">' + m.time + '</td><td class="tm nw">' + esc(m.label) + '</td><td class="tm keep">' +
+              vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
+          });
+          h += '</tbody></table></div>';
+        }
       }
       area.innerHTML = h;
+    }
+    /* プレートの名前が黒い範囲からはみ出さないよう、実寸で測って自動で縮小する。
+       推定計算（plateFontSize）で一次サイズを決め、ここで実測に合わせて確実に収める */
+    function fitPlateNames(){
+      var area = document.getElementById('printArea');
+      if(!area.classList.contains('platesmode')) return;
+      area.querySelectorAll('.plate-name, .plate-pref').forEach(function(el){
+        var size = parseFloat(el.style.fontSize);
+        if(!size) return;
+        var guard = 0;
+        while(el.scrollWidth > el.clientWidth + 1 && size > 9 && guard < 80){
+          size = Math.round(size * 0.94 * 10) / 10;
+          el.style.fontSize = size + 'mm';
+          guard++;
+        }
+      });
     }
     function doPrint(kind){
       buildPrint(kind);
       document.getElementById('printOverlay').classList.remove('hidden');
       window.scrollTo(0, 0);
       document.getElementById('printOverlay').scrollTop = 0;
+      fitPlateNames();
     }
     function closePrint(){
       document.getElementById('printOverlay').classList.add('hidden');
