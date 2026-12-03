@@ -126,6 +126,11 @@
       .legend .dot.d-u{ background:var(--cat-u); } .legend .dot.d-m{ background:var(--cat-m); } .legend .dot.d-l{ background:var(--cat-l); }
       .legend .dot.d-ref{ background:var(--ref-bg); border:1px solid var(--ref-line); }
       .vs{ display:grid; grid-template-columns:1fr auto; gap:2px 10px; align-items:center; }
+      /* 対戦の3段表示：1行目チーム名A／2行目vs（小さめ・字下げ）／3行目チーム名B。
+         チーム名は1行ごとに絶対に途中で割らない（nowrap／keep-all） */
+      .vs-stack{ display:flex; flex-direction:column; align-items:flex-start; gap:0; line-height:1.35; }
+      .vs-stack .vs-team{ display:block; white-space:nowrap; word-break:keep-all; overflow-wrap:normal; }
+      .vs-stack .vs-sep{ display:block; font-size:.78em; font-weight:600; color:var(--ink2); line-height:1.25; padding-left:1.4em; white-space:nowrap; }
       .tname{ font-weight:700; font-size:15.5px; overflow-wrap:anywhere; }
       .tname .cls{ font-size:11px; font-weight:700; color:var(--ink2); border:1px solid var(--line); border-radius:4px; padding:0 4px; margin-left:5px; vertical-align:2px; }
       .tname.tbd{ color:var(--ink2); font-weight:600; font-size:14px; }
@@ -157,7 +162,6 @@
       .pinrow{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0; }
       .pinrow input{ border:1px solid var(--line); border-radius:8px; background:var(--surface2); padding:6px 10px; width:200px; max-width:100%; }
       .dlg input.pinfield{ width:100%; border:1px solid var(--line); border-radius:8px; background:var(--surface2); padding:8px 10px; margin:0 0 6px; font-size:17px; }
-      .dlg select.courtfield{ width:100%; border:1px solid var(--line); border-radius:8px; background:var(--surface2); padding:8px 10px; margin:0 0 6px; font-size:16px; }
       .pinrow select{ border:1px solid var(--line); border-radius:8px; background:var(--surface2); padding:6px 10px; }
       a.viewerlink{ text-decoration:none; color:var(--ink2); }
       /* 閲覧用ページ（view=viewer）：操作要素を一切出さない見せるだけの表示 */
@@ -212,6 +216,11 @@
       table.st td.rk, table.st th.rk{ text-align:center; width:44px; font-weight:800; white-space:nowrap; }
       table.st tr:last-child td{ border-bottom:none; }
       table.st tr.champ td{ background:var(--gold-soft); }
+      /* 閲覧ページ「コートの試合」の試合結果リスト：区分ラベルとチーム名を途中で割らず、
+         対戦は3段表示にする。狭い画面では列を潰さず、表全体を横スクロールで見せる */
+      table.st.matchlist{ min-width:720px; }
+      table.st.matchlist td.match-label{ white-space:nowrap; word-break:keep-all; overflow-wrap:normal; }
+      table.st.matchlist td.match-time, table.st.matchlist td.match-court{ white-space:nowrap; word-break:keep-all; }
       .tie-badge{ font-size:11px; font-weight:700; color:var(--gold); background:var(--gold-soft); border-radius:4px; padding:0 5px; margin-left:5px; white-space:nowrap; }
       .prov{ font-size:11.5px; color:var(--gold); font-weight:700; }
 
@@ -282,10 +291,10 @@
       .ttcell.c-s{ border-left-color:var(--cls-s); } .ttcell.c-u{ border-left-color:var(--cat-u); }
       .ttcell.c-m{ border-left-color:var(--cat-m); } .ttcell.c-l{ border-left-color:var(--cat-l); }
       .ttcell .ttlab{ font-weight:800; font-size:12px; line-height:1.35; white-space:nowrap; word-break:keep-all; }
-      .ttcell .ttteams{ font-weight:700; font-size:11.5px; line-height:1.4; margin-top:2px; word-break:keep-all; overflow-wrap:break-word; }
+      .ttcell .ttteams{ font-weight:700; font-size:11.5px; line-height:1.4; margin-top:2px; word-break:keep-all; overflow-wrap:normal; }
       .ttcell .ttteams .tbd{ color:var(--gold); }
       .ttcell .ttscore{ font-size:11px; font-weight:800; color:var(--accent); margin-top:2px; font-variant-numeric:tabular-nums; white-space:nowrap; }
-      .ttcell .ttref{ font-size:10.5px; color:var(--ink2); margin-top:2px; word-break:keep-all; overflow-wrap:break-word; }
+      .ttcell .ttref{ font-size:10.5px; color:var(--ink2); margin-top:2px; word-break:keep-all; overflow-wrap:normal; }
       /* ステージ2：トーナメント山 */
       .bracket{ display:grid; grid-template-columns:1fr; gap:10px; }
       @media (min-width:900px){ .bracket{ grid-template-columns:1fr 1fr 1fr; } .bracket.mid{ grid-template-columns:1fr 1fr; max-width:820px; } }
@@ -405,9 +414,13 @@
       #printArea table.ttprint td.ct2{ white-space:nowrap; word-break:keep-all; }
       #printArea .ttplab{ font-weight:800; font-size:10px; white-space:nowrap; word-break:keep-all; }
       #printArea .ttplab.cat-u{ color:#3f6212; } #printArea .ttplab.cat-m{ color:#9a3412; } #printArea .ttplab.cat-l{ color:#0f766e; } #printArea .ttplab.cat-s{ color:#92600a; }
-      #printArea .ttpteams{ font-weight:700; font-size:9.5px; line-height:1.35; word-break:keep-all; overflow-wrap:break-word; }
+      #printArea .ttpteams{ font-weight:700; font-size:9.5px; line-height:1.35; word-break:keep-all; overflow-wrap:normal; }
       #printArea .ttpscore{ font-weight:800; font-size:9.5px; white-space:nowrap; }
-      #printArea .ttpref{ font-size:8.5px; color:#444; word-break:keep-all; overflow-wrap:break-word; }
+      #printArea .ttpref{ font-size:8.5px; color:#444; word-break:keep-all; overflow-wrap:normal; }
+      /* 印刷でも対戦は3段表示（チーム名A／vs／チーム名B）にし、チーム名は途中で割らない */
+      #printArea .vs-stack{ display:flex; flex-direction:column; align-items:flex-start; gap:0; line-height:1.3; }
+      #printArea .vs-stack .vs-team{ display:block; white-space:nowrap; word-break:keep-all; overflow-wrap:normal; }
+      #printArea .vs-stack .vs-sep{ display:block; font-size:.8em; font-weight:600; color:#555; line-height:1.2; padding-left:1.4em; white-space:nowrap; }
       /* 印刷：トーナメント山 */
       #printArea .pbr{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:4mm; margin-bottom:5mm; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
       #printArea .pbr.mid{ grid-template-columns:1fr 1fr; }
@@ -591,15 +604,17 @@
 
     /* ================= 状態 ================= */
     var DEFAULT_PIN = '1206';
-    var DEFAULT_COURT_PIN = '2468';
+    /* コートPINはコートごとに個別（初期値は大会の回数18＋コート番号2桁：①1801〜⑥1806）。旧・全コート共通PIN（2468）は廃止 */
+    var DEFAULT_COURT_PINS = { 1:'1801', 2:'1802', 3:'1803', 4:'1804', 5:'1805', 6:'1806' };
     var UNLOCK_KEY = 'links-cup-18th-unlocked-v1';
-    var AUTH_KEY = 'links-cup-18th-auth-v1';
+    var AUTH_KEY_OLD = 'links-cup-18th-auth-v1';
+    var AUTH_KEY = 'links-cup-18th-auth-v2';
     /* 閲覧専用モード：URLの末尾に ?view=viewer を付けたときに切り替わる。編集要素は一切出さない */
     var viewerMode = false;
     try { viewerMode = new URLSearchParams(window.location.search).get('view') === 'viewer'; } catch(e){}
     function initialState(){
       return { version:1, groups:{A:[],B:[],C:[]}, groupsConfirmed:false,
-        overallMode:'B', methodBDecided:true, overall:null, overallHash:null, results:{}, resultMeta:{}, ties:{}, pin: DEFAULT_PIN, courtPin: DEFAULT_COURT_PIN, teamNames:{} };
+        overallMode:'B', methodBDecided:true, overall:null, overallHash:null, results:{}, resultMeta:{}, ties:{}, pin: DEFAULT_PIN, courtPins: { 1:'1801', 2:'1802', 3:'1803', 4:'1804', 5:'1805', 6:'1806' }, teamNames:{} };
     }
     /* 当日方式はBに決定（2026-12-03）。旧既定（方式A）で保存済みの共有データも、
        総合順位が未確定のうちは一度だけ方式Bへ寄せる。以後の手動切替は妨げない。 */
@@ -609,19 +624,31 @@
       if(!state.overall && state.overallMode !== 'B'){ state.overallMode = 'B'; return true; }
       return false;
     }
-    /* PINは2種類。どちらも共有データ（state.pin / state.courtPin）に持ち、変更は全端末へ同期される。
+    /* PINは本部用1つ＋コート別6つ。どちらも共有データ（state.pin / state.courtPins）に持ち、変更は全端末へ同期される。
        ・本部PIN（state.pin）：全機能を操作できる。
-       ・コートPIN（state.courtPin）：解除時に選んだ担当コートの「現在の試合」の得点入力・保存・クリアだけ。
+       ・コートPIN（state.courtPins[コート番号]）：コートごとに個別。入力したPINのコートがそのまま担当コートになり、
+         そのコートの「現在の試合」の得点入力・保存・クリアだけができる（コートを選ぶ操作は不要）。
          過去の試合の修正・訂正、組分け、チーム名編集、ジャンケン、総合順位の確定、リセット、PIN変更は本部PINのみ。
-       解除状態（役割と担当コート）は端末側（localStorage）にだけ保持し、一度解除した端末では再入力を求めない。 */
+       解除状態（役割と担当コート）は端末側（localStorage）にだけ保持し、一度解除した端末では再入力を求めない。
+       旧・共通コートPINで解除済みの端末（auth-v1のコート解除）は無効として扱い、新しいコート別PINの入力を求める。
+       本部PINは変わらないため、auth-v1の本部解除だけは引き継ぐ。 */
     var auth = { role:null, court:null };
     try {
       var rawAuth = localStorage.getItem(AUTH_KEY);
       if(rawAuth){
         var pa = JSON.parse(rawAuth);
         if(pa && (pa.role === 'hq' || pa.role === 'court')) auth = { role:pa.role, court: pa.court || null };
-      } else if(localStorage.getItem(UNLOCK_KEY) === '1'){
-        auth = { role:'hq', court:null };
+      } else {
+        var rawOld = localStorage.getItem(AUTH_KEY_OLD);
+        if(rawOld){
+          var po = JSON.parse(rawOld);
+          if(po && po.role === 'hq') auth = { role:'hq', court:null };
+          /* 旧コート解除は引き継がない（無効）。旧キーは掃除する */
+          localStorage.removeItem(AUTH_KEY_OLD);
+        }
+        if(!auth.role && localStorage.getItem(UNLOCK_KEY) === '1'){
+          auth = { role:'hq', court:null };
+        }
       }
     } catch(e){}
     function isUnlocked(){ return !!auth.role; }
@@ -632,14 +659,35 @@
       auth = { role: role || null, court: court || null };
       try {
         if(auth.role) localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); else localStorage.removeItem(AUTH_KEY);
+        localStorage.removeItem(AUTH_KEY_OLD);
         if(auth.role === 'hq') localStorage.setItem(UNLOCK_KEY, '1'); else localStorage.removeItem(UNLOCK_KEY);
       } catch(e){}
       renderLockChip();
     }
     function setUnlocked(v){ if(v) setAuth('hq', null); else setAuth(null, null); }
     function currentPin(){ return (state.pin && /^\d+$/.test(String(state.pin))) ? String(state.pin) : DEFAULT_PIN; }
-    function currentCourtPin(){ return (state.courtPin && /^\d+$/.test(String(state.courtPin))) ? String(state.courtPin) : DEFAULT_COURT_PIN; }
-    function normalizePin(){ state.pin = currentPin(); state.courtPin = currentCourtPin(); if(!state.teamNames || typeof state.teamNames !== 'object') state.teamNames = {}; if(!state.resultMeta || typeof state.resultMeta !== 'object') state.resultMeta = {}; }
+    /* コート別PIN（1〜6）。共有データに無い・不正なコートは初期値（1801〜1806）で補う。
+       旧形式の state.courtPin（共通PIN）は廃止されているので読み込まず、normalizePinで取り除く。
+       また、旧初期値（2461〜2466）のまま保存されているコートは「まだ変更されていない初期値」とみなして
+       新初期値（1801〜1806）へ寄せる（本部が別の番号へ変更済みのコートはそのまま残る） */
+    function currentCourtPins(){
+      var out = {};
+      for(var c = 1; c <= 6; c++){
+        var v = state.courtPins && state.courtPins[c];
+        var s = (v && /^\d+$/.test(String(v))) ? String(v) : '';
+        if(s === '246' + c) s = '';
+        out[c] = s || DEFAULT_COURT_PINS[c];
+      }
+      return out;
+    }
+    function currentCourtPin(court){ return currentCourtPins()[court]; }
+    /* 入力されたPINがどのコートのものかを返す（どのコートでもなければ0） */
+    function courtForPin(v){
+      var pins = currentCourtPins();
+      for(var c = 1; c <= 6; c++){ if(v === pins[c]) return c; }
+      return 0;
+    }
+    function normalizePin(){ state.pin = currentPin(); state.courtPins = currentCourtPins(); if('courtPin' in state) delete state.courtPin; if(!state.teamNames || typeof state.teamNames !== 'object') state.teamNames = {}; if(!state.resultMeta || typeof state.resultMeta !== 'object') state.resultMeta = {}; }
     function renderLockChip(){
       var chip = document.getElementById('lockChip');
       if(!chip) return;
@@ -648,34 +696,27 @@
         : '編集：ロック中（PIN）';
       chip.title = isUnlocked() ? '印刷・データ画面でロックし直せます' : 'タップでPINを入力して解除';
     }
-    /* PIN入力ダイアログ（自前）。本部PINなら全機能、コートPINなら担当コートを選んで得点入力のみ解除する */
+    /* PIN入力ダイアログ（自前）。本部PINなら全機能、コートPINなら入力したPINのコートが自動で担当コートになり、得点入力のみ解除する */
     function showPinUnlock(){
       return new Promise(function(resolve){
         if(isHQ()){ resolve(true); return; }
         var root = document.getElementById('dlgRoot');
         var back = document.createElement('div');
         back.className = 'dlgback';
-        back.innerHTML = '<div class="dlg"><div class="dm">PINを入力してください。\n本部PIN＝全機能、コートPIN＝担当コートの現在の試合の得点入力だけができます。\n閲覧と印刷はPINなしでそのままできます。</div>' +
+        back.innerHTML = '<div class="dlg"><div class="dm">PINを入力してください。\n本部PIN＝全機能、コートPIN＝コートごとに個別で、入力したPINのコートが担当コートになります（そのコートの現在の試合の得点入力だけができます）。\n閲覧と印刷はPINなしでそのままできます。</div>' +
           '<input class="pinfield" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN">' +
-          '<select class="courtfield" aria-label="担当コート（コートPINの方）"><option value="">担当コートを選ぶ（コートPINの方のみ）</option>' +
-          '<option value="1">①コート担当</option><option value="2">②コート担当</option><option value="3">③コート担当</option>' +
-          '<option value="4">④コート担当</option><option value="5">⑤コート担当</option><option value="6">⑥コート担当</option></select>' +
           '<div class="perr"></div>' +
           '<div class="da"><button class="btn sub" data-r="cancel">キャンセル</button><button class="btn" data-r="ok">解除する</button></div></div>';
         root.appendChild(back);
         var input = back.querySelector('.pinfield');
-        var sel = back.querySelector('.courtfield');
         var err = back.querySelector('.perr');
         function close(val){ if(back.parentNode) root.removeChild(back); resolve(val); }
         back.querySelector('[data-r="cancel"]').addEventListener('click', function(){ close(false); });
         back.querySelector('[data-r="ok"]').addEventListener('click', function(){
           var v = input.value;
           if(v === currentPin()){ setAuth('hq', null); close(true); return; }
-          if(v === currentCourtPin()){
-            var c = sel.value ? +sel.value : 0;
-            if(!c){ err.textContent = 'コートPINの方は、担当コートを選んでください。'; return; }
-            setAuth('court', c); close(true); return;
-          }
+          var c = courtForPin(v);
+          if(c){ setAuth('court', c); close(true); return; }
           err.textContent = 'PINが違います。もう一度入力してください。'; input.value = ''; input.focus();
         });
         input.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); back.querySelector('[data-r="ok"]').click(); } });
@@ -688,7 +729,7 @@
         return '<div class="banner info"><b>コート責任者モード（' + (COURT_MARK[auth.court] || '') + 'コート担当）です。</b>表示と入力は担当コートの現在の試合だけです。借用枠（②③コートの予選試合）は本部が入力担当で、この画面では入力できません。過去の試合の修正や訂正は本部で行います（紙の記入票で本部に連絡してください）。' +
           '<div class="acts"><button class="btn sub" data-act="unlock">本部PINで解除し直す</button></div></div>';
       }
-      return '<div class="banner info"><b>閲覧モード（編集ロック中）です。</b>得点の入力にはPINの解除が必要です（本部PIN＝全機能／コートPIN＝担当コートの得点のみ）。閲覧と印刷はこのままできます。' +
+      return '<div class="banner info"><b>閲覧モード（編集ロック中）です。</b>得点の入力にはPINの解除が必要です（本部PIN＝全機能／コートPIN＝コートごとに個別で、入力したPINのコートの得点のみ）。閲覧と印刷はこのままできます。' +
         '<div class="acts"><button class="btn" data-act="unlock">PINを入力して解除する</button></div></div>';
     }
     var state = initialState();
@@ -1241,6 +1282,11 @@
         '</div><div class="bcol"><div class="bcol-title">決め方</div><div class="bmatch cat-l"><p class="note" style="margin:0">3チーム総当たりで13〜15位を決めます。順位表は下の「下位リーグ」に自動で集計されます（同率はジャンケンで解消）。</p></div></div></div>';
       return h;
     }
+    /* 対戦の3段表示（チーム名A／vs／チーム名B）。aHTML・bHTMLはエスケープ済みのHTMLを受け取る。
+       チーム名が途中で改行しないよう、CSS側で各行をnowrapにしている */
+    function vsStackHTML(aHTML, bHTML){
+      return '<span class="vs-stack"><span class="vs-team">' + aHTML + '</span><span class="vs-sep">vs</span><span class="vs-team">' + bHTML + '</span></span>';
+    }
     /* 午後の部（14:30以降）の時間×コート一覧。Sクラスの試合も同じ表に入れて全体が見渡せるようにする */
     function timetableHTML(matches){
       var all = matches.slice();
@@ -1266,7 +1312,7 @@
           var bn = m.bId ? esc(teamName(m.bId)) : '<span class="tbd">' + esc(m.kind === 'T' ? seedLabelFor(m, 'b') : (m.bLabel || '未定')) + '</span>';
           var sc = setsText(m);
           h += '<td><div class="ttcell c-' + ck + '"><div class="ttlab">' + esc(m.label) + '</div>' +
-            '<div class="ttteams">' + an + ' vs ' + bn + '</div>' +
+            '<div class="ttteams">' + vsStackHTML(an, bn) + '</div>' +
             (sc ? '<div class="ttscore">' + esc(sc) + '</div>' : '') +
             '<div class="ttref">審判：' + esc(m.refText || '―') + '</div></div></td>';
         }
@@ -2032,15 +2078,12 @@
     /* ================= 印刷・データ画面 ================= */
     function renderTools(){
       var h = '<h2 class="sec">印刷・データ</h2>' +
-        '<h3 class="sub">PIN（本部用／コート責任者用）</h3>';
+        '<h3 class="sub">PIN（本部用／コート別）</h3>';
       if(!isHQ()){
         h += '<p class="note">' + (isCourt()
           ? 'この端末はコート責任者モード（' + (COURT_MARK[auth.court] || '') + 'コート担当）で解除中です。入力できるのは担当コートの現在の試合の得点だけです。全機能を使うには本部PINで解除し直してください。'
-          : 'この端末はロック中です。閲覧と印刷は誰でもできます。PINは2種類あります。本部PIN＝全機能、コートPIN＝解除時に選んだ担当コートの現在の試合の得点入力だけ（過去の試合の修正・訂正は本部のみ）。') + '</p>' +
+          : 'この端末はロック中です。閲覧と印刷は誰でもできます。本部PIN＝全機能、コートPIN＝コートごとに個別で、入力したPINのコートが担当コートになり、そのコートの現在の試合の得点入力だけができます（過去の試合の修正・訂正は本部のみ）。コートを選ぶ操作は不要です。') + '</p>' +
           '<div class="pinrow"><input type="password" id="pinInput" inputmode="numeric" autocomplete="off" placeholder="PINを入力">' +
-          '<select id="pinCourt" aria-label="担当コート（コートPINの方）"><option value="">担当コート（コートPINの方のみ）</option>' +
-          '<option value="1">①コート</option><option value="2">②コート</option><option value="3">③コート</option>' +
-          '<option value="4">④コート</option><option value="5">⑤コート</option><option value="6">⑥コート</option></select>' +
           '<button class="btn" data-act="unlock-tools">解除する</button>' +
           '<span class="cmsg err" id="pinMsg"></span></div>' +
           (isCourt() ? '<div class="toolrow"><button class="btn sub" data-act="lock">ロックし直す（この端末）</button></div>' : '');
@@ -2049,11 +2092,14 @@
           '<div class="toolrow"><button class="btn sub" data-act="lock">ロックし直す（この端末）</button></div>' +
           '<div class="pinrow"><input type="password" id="newPin" inputmode="numeric" autocomplete="off" placeholder="新しい本部PIN（4〜8桁の数字）">' +
           '<button class="btn sub" data-act="pin-change">本部PINを変更する</button>' +
-          '<span class="cmsg err" id="pinChangeMsg"></span></div>' +
-          '<div class="pinrow"><input type="password" id="newCourtPin" inputmode="numeric" autocomplete="off" placeholder="新しいコートPIN（4〜8桁の数字）">' +
-          '<button class="btn sub" data-act="courtpin-change">コートPINを変更する</button>' +
-          '<span class="cmsg err" id="courtPinChangeMsg"></span></div>' +
-          '<p class="note">コートPINは、各コートの責任者にだけ伝えてください。解除した端末では、担当コートの現在の試合の得点入力・保存・クリアだけができます。変更したPINは共有データに反映され、他の端末の解除にも必要になります。全データをリセットすると、どちらのPINも初期値に戻ります。</p>';
+          '<span class="cmsg err" id="pinChangeMsg"></span></div>';
+        for(var cp = 1; cp <= 6; cp++){
+          h += '<div class="pinrow"><span style="flex:none;font-weight:800">' + COURT_MARK[cp] + 'コート</span>' +
+            '<input type="password" id="newCourtPin' + cp + '" inputmode="numeric" autocomplete="off" placeholder="新しい' + COURT_MARK[cp] + 'コートPIN（4〜8桁の数字）">' +
+            '<button class="btn sub" data-act="courtpin-change" data-court="' + cp + '">' + COURT_MARK[cp] + 'コートPINを変更する</button>' +
+            '<span class="cmsg err" id="courtPinChangeMsg' + cp + '"></span></div>';
+        }
+        h += '<p class="note">コートPINはコートごとに個別です（初期値：①1801／②1802／③1803／④1804／⑤1805／⑥1806）。各コートのPINは、そのコートの責任者にだけ伝えてください。コートPINを入力すると、そのPINのコートが自動で担当コートになり、担当コートの現在の試合の得点入力・保存・クリアだけができます。本部PINと、他のコートのPINと同じ番号にはできません。変更したPINは共有データに反映され、他の端末の解除にも必要になります。全データをリセットすると、本部PIN・各コートPINとも初期値に戻ります。</p>';
       }
       h += '<h3 class="sub">閲覧用ページ（参加者向け）</h3>' +
         '<p class="note">参加者に見せるだけのページです。編集ボタン・入力欄・PIN入力は一切なく、「星取表（S／A・B合同の切替つき）」「順位」「コートの試合」「第2ステージ」のタブでタップして切り替える表示です。総合順位が確定するまでは順位タブに「暫定」と大きく表示され、確定後は「確定済み」と表示されます。現場で操作している画面をそのまま見せる必要はありません。</p>' +
@@ -2084,7 +2130,7 @@
         '<p class="note">データは自動で保存・共有されます（画面表示中は約10秒ごとに最新を確認）。現在のデータ版数：' + rev + '</p>' +
         '<h3 class="sub">リセット</h3><div class="toolrow">' +
         '<button class="btn sub" data-act="reset" style="color:var(--warn);border-color:var(--warn)"' + (isHQ() ? '' : ' disabled') + '>全データを初期状態に戻す</button></div>' +
-        '<p class="note">組分け・得点・順位などすべて消えます。共有している全端末にも反映されます。本部PIN・コートPINも初期値に戻ります。</p>';
+        '<p class="note">組分け・得点・順位などすべて消えます。共有している全端末にも反映されます。本部PIN・各コートPINも初期値に戻ります。</p>';
       return h;
     }
 
@@ -2297,7 +2343,7 @@
           var bn = m.bId ? esc(teamName(m.bId)) : esc(m.kind === 'T' ? seedLabelFor(m, 'b') : (m.bLabel || '未定'));
           var sc = setsText(m);
           h += '<td><div class="ttplab cat-' + ck + '">' + esc(m.label) + '</div>' +
-            '<div class="ttpteams">' + an + ' vs ' + bn + '</div>' +
+            '<div class="ttpteams">' + vsStackHTML(an, bn) + '</div>' +
             (sc ? '<div class="ttpscore">' + esc(sc) + '</div>' : '') +
             '<div class="ttpref">審判：' + esc(m.refText || '―') + '</div></td>';
         }
@@ -2391,7 +2437,7 @@
           var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
           var bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
           h += '<tr><td class="ct">' + m.time + '</td><td class="ct">' + COURT_MARK[m.court] + '</td><td class="tm nw">' + esc(m.label) + '</td><td class="tm keep">' +
-            esc(an) + ' vs ' + esc(bn) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
+            vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
         });
         h += '</tbody></table>';
         var fin = finalStandings(matches);
@@ -2413,7 +2459,7 @@
             var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
             var bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
             h += '<tr><td class="ct">' + m.time + '</td><td class="tm nw">' + esc(m.label) + '</td><td class="tm keep">' +
-              esc(an) + ' vs ' + esc(bn) + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
+              vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
           });
           h += '</tbody></table>';
         }
@@ -2458,7 +2504,7 @@
           var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
           var bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
           h += '<tr><td class="ct">' + m.time + '</td><td class="ct">' + COURT_MARK[m.court] + '</td><td class="tm nw">' + esc(m.label) + '</td><td class="tm keep">' +
-            esc(an) + ' vs ' + esc(bn) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
+            vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
         });
         h += '</tbody></table>';
       }
@@ -2534,13 +2580,13 @@
       }
       if(viewerTab === 'courts'){
         h += '<h2 class="sec">各コートの現在の試合</h2>' + viewerCourtHTML(matches);
-        h += '<h2 class="sec">試合結果</h2><div class="tblwrap"><table class="st"><thead><tr><th style="text-align:left">時刻</th><th style="text-align:left">コート</th><th class="tm">試合</th><th class="tm">対戦</th><th style="text-align:left">結果</th><th style="text-align:left">入力</th></tr></thead><tbody>';
+        h += '<h2 class="sec">試合結果</h2><div class="tblwrap"><table class="st matchlist"><thead><tr><th style="text-align:left">時刻</th><th style="text-align:left">コート</th><th class="tm">試合</th><th class="tm">対戦</th><th style="text-align:left">結果</th><th style="text-align:left">入力</th></tr></thead><tbody>';
         matches.forEach(function(m){
           var sc = setsText(m);
           var an = m.aId ? esc(teamName(m.aId)) : esc(m.kind === 'T' ? seedLabelFor(m, 'a') : (m.aLabel || '未定'));
           var bn = m.bId ? esc(teamName(m.bId)) : esc(m.kind === 'T' ? seedLabelFor(m, 'b') : (m.bLabel || '未定'));
           var mt = resultMetaText(m.key);
-          h += '<tr><td style="text-align:left;font-variant-numeric:tabular-nums">' + esc(m.time) + '</td><td style="text-align:left">' + COURT_MARK[m.court] + '</td><td class="tm">' + esc(m.label) + (isBorrowedMatch(m) ? '（借用枠・本部入力）' : '') + '</td><td class="tm">' + an + ' vs ' + bn + '</td><td style="text-align:left;font-weight:700">' + (sc ? esc(sc) : '<span style="color:var(--ink2)">―</span>') + '</td><td style="text-align:left;font-size:12px;color:var(--ink2)">' + esc(mt || '') + '</td></tr>';
+          h += '<tr><td class="match-time" style="text-align:left;font-variant-numeric:tabular-nums">' + esc(m.time) + '</td><td class="match-court" style="text-align:left">' + COURT_MARK[m.court] + '</td><td class="tm match-label">' + esc(m.label) + (isBorrowedMatch(m) ? '（借用枠・本部入力）' : '') + '</td><td class="tm">' + vsStackHTML(an, bn) + '</td><td style="text-align:left;font-weight:700;white-space:nowrap">' + (sc ? esc(sc) : '<span style="color:var(--ink2)">―</span>') + '</td><td style="text-align:left;font-size:12px;color:var(--ink2)">' + esc(mt || '') + '</td></tr>';
         });
         h += '</tbody></table></div>';
         return h;
@@ -2635,14 +2681,10 @@
       if(act === 'unlock-tools'){
         var pinIn = document.getElementById('pinInput');
         var pinMsg = document.getElementById('pinMsg');
-        var pinCourtSel = document.getElementById('pinCourt');
         var pv = pinIn ? pinIn.value : '';
         if(pv === currentPin()){ setAuth('hq', null); render(); return; }
-        if(pv === currentCourtPin()){
-          var pc = pinCourtSel && pinCourtSel.value ? +pinCourtSel.value : 0;
-          if(!pc){ if(pinMsg) pinMsg.textContent = 'コートPINの方は担当コートを選んでください。'; return; }
-          setAuth('court', pc); render(); return;
-        }
+        var pc = courtForPin(pv);
+        if(pc){ setAuth('court', pc); render(); return; }
         if(pinMsg){ pinMsg.textContent = 'PINが違います。'; if(pinIn){ pinIn.value = ''; pinIn.focus(); } }
         return;
       }
@@ -2653,7 +2695,7 @@
         var pcMsg = document.getElementById('pinChangeMsg');
         var nv = newPinIn ? newPinIn.value.trim() : '';
         if(!/^\d{4,8}$/.test(nv)){ if(pcMsg) pcMsg.textContent = '新しい本部PINは4〜8桁の数字で入力してください。'; return; }
-        if(nv === currentCourtPin()){ if(pcMsg) pcMsg.textContent = 'コートPINと同じ番号は使えません。別の番号にしてください。'; return; }
+        if(courtForPin(nv)){ if(pcMsg) pcMsg.textContent = COURT_MARK[courtForPin(nv)] + 'コートPINと同じ番号は使えません。別の番号にしてください。'; return; }
         state.pin = nv;
         mutate();
         showDialog('本部PINを変更しました。この端末は解除中のままです。', [{ label:'閉じる', value:true, cls:'' }]);
@@ -2661,14 +2703,19 @@
       }
       if(act === 'courtpin-change'){
         if(!isHQ()) return;
-        var newCourtPinIn = document.getElementById('newCourtPin');
-        var ccMsg = document.getElementById('courtPinChangeMsg');
+        var ccourt = el && el.getAttribute('data-court') ? +el.getAttribute('data-court') : 0;
+        if(!(ccourt >= 1 && ccourt <= 6)) return;
+        var newCourtPinIn = document.getElementById('newCourtPin' + ccourt);
+        var ccMsg = document.getElementById('courtPinChangeMsg' + ccourt);
         var cv = newCourtPinIn ? newCourtPinIn.value.trim() : '';
-        if(!/^\d{4,8}$/.test(cv)){ if(ccMsg) ccMsg.textContent = '新しいコートPINは4〜8桁の数字で入力してください。'; return; }
+        if(!/^\d{4,8}$/.test(cv)){ if(ccMsg) ccMsg.textContent = '新しい' + COURT_MARK[ccourt] + 'コートPINは4〜8桁の数字で入力してください。'; return; }
         if(cv === currentPin()){ if(ccMsg) ccMsg.textContent = '本部PINと同じ番号は使えません。別の番号にしてください。'; return; }
-        state.courtPin = cv;
+        var dupCourt = courtForPin(cv);
+        if(dupCourt && dupCourt !== ccourt){ if(ccMsg) ccMsg.textContent = COURT_MARK[dupCourt] + 'コートPINと同じ番号は使えません。別の番号にしてください。'; return; }
+        if(!state.courtPins || typeof state.courtPins !== 'object') state.courtPins = currentCourtPins();
+        state.courtPins[ccourt] = cv;
         mutate();
-        showDialog('コートPINを変更しました。各コートの責任者に新しいPINを伝えてください（すでにコートPINで解除済みの端末は、そのまま使えます）。', [{ label:'閉じる', value:true, cls:'' }]);
+        showDialog(COURT_MARK[ccourt] + 'コートPINを変更しました。そのコートの責任者にだけ新しいPINを伝えてください（すでにそのコートのPINで解除済みの端末は、そのまま使えます）。', [{ label:'閉じる', value:true, cls:'' }]);
         return;
       }
       if(act === 'takeover'){
