@@ -551,6 +551,14 @@
       #pvScale.land{ width:297mm; }
       #pvScale.port{ width:210mm; }
       #pvScale.nopad{ padding:0; }
+      /* PDF作成中の進捗・完了表示（印刷専用表示の中に重ねる。#dlgRootは
+         printmode で隠れるため、PDFまわりの案内はこの専用オーバーレイで出す） */
+      #pdfProg{ position:fixed; inset:0; z-index:200; background:rgba(8,12,6,.62);
+        display:flex; align-items:center; justify-content:center; padding:16px; }
+      .pdfprog-box{ background:var(--surface); color:var(--ink); border:1px solid var(--line);
+        border-radius:12px; padding:18px; max-width:440px; width:100%; box-shadow:0 8px 30px rgba(0,0,0,.5); font-size:15px; }
+      #pdfProgActs{ display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; align-items:center; }
+      #pdfProgActs a.btn{ text-decoration:none; display:inline-flex; align-items:center; }
       #printView #printArea{ display:block; color:#000; font-size:12px; margin:0 auto; }
       /* 記入票プレビューは用紙（A4横）の実寸幅で見せる。狭い画面ではプレビュー内だけ横スクロールする */
       #printView #printArea.slipsmode{ max-width:none; width:277mm; }
@@ -572,7 +580,7 @@
            通常画面の要素が印刷に混ざって同じ表が2重に出ないよう、
            レイアウト除去（display:none）と描画除去（visibility）の両方で締める。
            画面表示用の拡大縮小・シートの余白・影も印刷ではすべて外す */
-        .wrap, #dlgRoot, .dlgback, .pvbar{ display:none !important; }
+        .wrap, #dlgRoot, .dlgback, .pvbar, #pdfProg{ display:none !important; }
         body *{ visibility:hidden; }
         #printArea, #printArea *{ visibility:visible; }
         #printView{ background:#fff; min-height:0; padding:0; }
@@ -612,7 +620,9 @@
           <button data-view="groups">グループ編成</button>
           <button data-view="standings">星取表</button>
           <button data-view="stage2">総合順位・ステージ2</button>
-          <button data-view="tools">印刷・データ</button>
+          <button data-view="print">印刷</button>
+          <button data-view="data">データ</button>
+          <button data-view="settings">設定</button>
         </nav>
       </div>
 
@@ -629,14 +639,28 @@
 
     <div id="printView" class="hidden">
       <div class="pvbar">
-        <button class="btn" id="btnDoPrint">印刷する</button>
+        <button class="btn" id="btnPdf">PDFで開く</button>
+        <button class="btn sub" id="btnDoPrint">印刷する</button>
         <button class="btn sub" id="btnClosePrint">戻る</button>
-        <span class="note">印刷専用表示です。下のシート（用紙の形）だけが印刷されます。「印刷する」が反応しないときは、ブラウザの共有ボタンやメニューから「印刷」を選んでください。PDFで保存したいときは、印刷画面で送信先を「PDFとして保存」に変えてください。</span>
+        <span class="note">印刷専用表示です。「PDFで開く」を押すと、このシートのPDFが開きます。PDFは用紙の向き（横／縦）がファイル自体に記録されているので、iPhoneからでもそのままの向きで印刷できます。開いたPDFは共有ボタンから印刷・保存してください。「印刷する」はパソコン用に残してあります（iPhoneのブラウザ印刷では向きが縦に変わってしまうことがあります）。</span>
       </div>
       <div id="pvStage"><div id="pvScale"><div id="printArea"></div></div></div>
+      <div id="pdfProg" class="hidden">
+        <div class="pdfprog-box">
+          <div id="pdfProgMsg">PDFを作成しています…</div>
+          <div id="pdfProgActs" class="hidden">
+            <a class="btn" id="pdfOpenLink" href="#" target="_blank" rel="noopener">PDFを開く</a>
+            <button class="btn sub" id="pdfProgClose" type="button">閉じる</button>
+          </div>
+        </div>
+      </div>
     </div>
     <div id="dlgRoot"></div>
 
+    <!-- PDF生成用ライブラリ（印刷専用表示のシートを画像化してPDFに組み立てる）。
+         読み込めない環境では「PDFで開く」だけが使えなくなり、他の機能には影響しない -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script>
     'use strict';
     /* ================= 基本データ ================= */
@@ -815,7 +839,7 @@
       chip.textContent = isHQ() ? '本部：解除中（全機能）'
         : isCourt() ? 'コート' + (COURT_MARK[auth.court] || '') + '：得点入力のみ'
         : '編集：ロック中（PIN）';
-      chip.title = isUnlocked() ? '印刷・データ画面でロックし直せます' : 'タップでPINを入力して解除';
+      chip.title = isUnlocked() ? '設定画面でロックし直せます' : 'タップでPINを入力して解除';
     }
     /* PIN入力ダイアログ（自前）。本部PINなら全機能、コートPINなら入力したPINのコートが自動で担当コートになり、得点入力のみ解除する */
     function showPinUnlock(){
@@ -2219,9 +2243,21 @@
       return h;
     }
 
-    /* ================= 印刷・データ画面 ================= */
-    function renderTools(){
-      var h = '<h2 class="sec">印刷・データ</h2>' +
+    /* ================= データ画面（バックアップ） =================
+       大会データの書き出し・読み込みだけを置く。PIN変更やリセットなどの
+       管理操作は「設定」タブに分離し、誤操作を防ぐ */
+    function renderData(){
+      var h = '<h2 class="sec">データ</h2>';
+      h += '<h3 class="sub">バックアップ</h3><div class="toolrow">' +
+        '<button class="btn sub" data-act="export">JSONを書き出す</button>' +
+        '<label class="btn sub" style="display:inline-flex;align-items:center' + (isHQ() ? '' : ';opacity:.45') + '">JSONを読み込む<input type="file" id="importFile" accept=".json,application/json" class="hidden"' + (isHQ() ? '' : ' disabled') + '></label></div>' +
+        '<p class="note">大会データ全体をJSONファイルとして保存・復元できます。同期の保険として、節目ごとに書き出しておくと安心です。</p>'
+      return h;
+    }
+
+    /* ================= 設定画面（PIN・リセット） ================= */
+    function renderSettings(){
+      var h = '<h2 class="sec">設定</h2>' +
         '<h3 class="sub">PIN（本部用／コート別）</h3>';
       if(!isHQ()){
         h += '<p class="note">' + (isCourt()
@@ -2249,7 +2285,22 @@
         '<p class="note">参加者に見せるだけのページです。編集ボタン・入力欄・PIN入力は一切なく、「星取表（S／A・B合同の切替つき）」「順位」「コートの試合」「第2ステージ」のタブでタップして切り替える表示です。総合順位が確定するまでは順位タブに「暫定」と大きく表示され、確定後は「確定済み」と表示されます。現場で操作している画面をそのまま見せる必要はありません。</p>' +
         '<div class="toolrow"><a class="btn navy" href="?view=viewer" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">閲覧用ページを開く</a></div>' +
         '<p class="note">閲覧用ページのURLは、このページのURLの末尾に <b>?view=viewer</b> を付けたものです（例：このページのアドレス ＋ ?view=viewer）。QRコードや案内にはそのURLを使ってください。</p>';
-      h +=
+      h += '<h3 class="sub">同時・重複入力の防止（当日事故防止）</h3>' +
+        '<p class="note">・借用枠：コート②③の予選試合は「借用枠・本部入力」と表示され、コート担当の画面では注意書きが出て入力が止まります（本部PINだけ入力できます）。<br>・入力中ロック：誰かがカードの入力を始めると、他の端末の同じカードに「入力中（本部／コート○が入力しています）」と出て入力できません。ただし画面を開いているだけ・見ているだけでは入力中にはならず、入力欄から離れたときや、入力が止まって20秒たったときに自動で解除されます（本部が入力画面を開きっぱなしにしていても、他の端末が締め出されることはありません）。画面を閉じる・裏に回したときもその端末の入力中は解除されます。本部は「引き継いで入力する」で上書きして引き継げます。<br>・古い画面の上書き防止：カードを開いた後に他端末でその試合が保存されていた場合、保存しても「この試合は既に入力済みです」と出て上書きしません。<br>・二重保存防止：同じ内容の再保存は何もしません。<br>・入力の記録：各試合に「誰が（本部／コート○）・いつ保存したか」が残り、カードと閲覧ページの結果一覧に小さく表示されます。紙の記入票との照合に使ってください。<br>・本部の代行：本部PINは全試合をいつでも入力・編集できます。担当が戻ったときは、共有により担当の画面は自動で次の試合になっています。</p>'
+      h += '<h3 class="sub">同期</h3><div class="toolrow">' +
+        '<button class="btn sub" data-act="sync-now">今すぐ同期を確認</button></div>' +
+        '<p class="note">データは自動で保存・共有されます（画面表示中は約10秒ごとに最新を確認）。現在のデータ版数：' + rev + '</p>'
+      h += '<h3 class="sub" style="margin-top:42px;border-top:1px solid var(--line);padding-top:16px">リセット</h3><div class="toolrow">' +
+        '<button class="btn sub" data-act="reset" style="color:var(--warn);border-color:var(--warn)"' + (isHQ() ? '' : ' disabled') + '>全データを初期状態に戻す</button></div>' +
+        '<p class="note">組分け・得点・順位などすべて消えます。共有している全端末にも反映されます。本部PIN・各コートPINも初期値に戻ります。</p>';
+      return h;
+    }
+
+    /* ================= 印刷画面 =================
+       印刷物の選択ボタンだけを置く。当日に何度も使うので、開いてすぐ
+       ボタン一覧が見える配置にする（管理系は「データ」タブに分離） */
+    function renderPrint(){
+      var h = '<h2 class="sec">印刷</h2>' +
         '<h3 class="sub">A4印刷</h3><div class="toolrow">' +
         '<button class="btn navy" data-act="print" data-p="standings">星取表を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="schedule">対戦表（コート別予定表）を印刷</button>' +
@@ -2259,27 +2310,15 @@
         '<button class="btn navy" data-act="print" data-p="s2grid">時間×コート一覧を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="results">全試合の結果一覧を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="plates">チームプレートを印刷</button></div>' +
-        '<p class="note">印刷物はすべてこの画面から出せます。ボタンを押すと、その印刷物だけが用紙の形のシートで表示される「印刷専用表示」に切り替わります（通常画面は消え、印刷されるのはシートだけです）。あとは「印刷する」ボタンから印刷してください。PDFで保存したいときは、印刷画面で送信先を「PDFとして保存」に変えてください。用紙の向きは種類ごとに自動で切り替わります：対戦表・結果一覧・読み上げ用順位表はA4縦、それ以外（星取表・記入票・進行表・トーナメント表・時間×コート一覧・チームプレート）はA4横です。</p>' +
-        '<p class="note">チームプレートは全24チーム分を、1チームにつきA4横1枚いっぱいで出します。背景は黒、チーム名と県名は参加クラス色（S＝金、A＝青、B＝ピンク）です。チーム名に「（香川）」のような県名の括弧書きが入っている場合は、括弧の前をチーム名の行、括弧部分を下の県名の行に分けて表示します（team Links(S) のような半角のクラス表記は名前の一部としてそのまま1行に出ます）。黒い背景をそのまま印刷・PDF化するには、印刷画面で「背景グラフィック」をオンにしてください。</p>' +
+        '<p class="note">印刷物はすべてこの画面から出せます。ボタンを押すと、その印刷物だけが用紙の形のシートで表示される「印刷専用表示」に切り替わります（通常画面は消え、印刷されるのはシートだけです）。印刷専用表示の「PDFで開く」を押すと、その印刷物のPDFが開きます。用紙の向き（横／縦）はPDFファイル自体に記録されるので、iPhoneからでもそのままの向きで印刷できます（ブラウザの「印刷する」では、iPhoneだと向きが縦に変わってしまうことがあります）。「印刷する」ボタンもパソコン用に残してあります。用紙の向きは種類ごとに自動で切り替わります：対戦表・結果一覧・読み上げ用順位表はA4縦、それ以外（星取表・記入票・進行表・トーナメント表・時間×コート一覧・チームプレート）はA4横です。</p>' +
+        '<p class="note">チームプレートは全24チーム分を、1チームにつきA4横1枚いっぱいで出します。背景は黒、チーム名と県名は参加クラス色（S＝金、A＝青、B＝ピンク）です。チーム名に「（香川）」のような県名の括弧書きが入っている場合は、括弧の前をチーム名の行、括弧部分を下の県名の行に分けて表示します（team Links(S) のような半角のクラス表記は名前の一部としてそのまま1行に出ます）。「PDFで開く」で作るPDFには黒い背景もそのまま入ります（「印刷する」から直接印刷するときは、印刷画面で「背景グラフィック」をオンにしてください）。</p>' +
         '<p class="note">トーナメント表（山）は、総合順位を確定するとチーム名が入り、結果が入るたびに得点と勝者・敗者の進出先（太い実線＝勝者、点線＝敗者）が更新されます。まだ決まっていない枠は「総合1位」「準々決勝① 勝者」のようなシード表記＋手書き用の線で出るので、印刷して手書きで進めることもできます。全試合終了後に印刷すると、得点つきの完成版になります。時間×コート一覧は14:30以降の全コートの予定を1枚で見渡せる表です（Sクラスの試合も含みます）。</p>' +
         '<p class="note">得点記入票はA4横に6試合分（3列×2段）で、対戦カードと同じデータから作ります。組分けを確定すると予選30試合の記入票にそのチーム名が印字され、ステージ2は対戦チームが決まっている試合は実名、まだ決まっていない試合は「総合1位」などのシード表記＋手書き用の線で出ます。組分けを変えたら、印刷し直せば新しい内容になります。</p>' +
         '<h3 class="sub">表彰・発表用（読み上げ用順位表）</h3><div class="toolrow">' +
         '<button class="btn navy" data-act="print" data-p="awardS">Sクラス順位表（読み上げ用）を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="awardOverall">総合順位（読み上げ用）を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="awardFinal">最終順位（読み上げ用）を印刷</button></div>' +
-        '<p class="note">表彰・結果発表の読み上げ専用の印刷物です。いずれもA4縦1枚に、順位の大きい数字・チーム名（クラス色）・成績を上から順に並べ、行の高さと文字をページいっぱいに自動調整します。そのまま上から読み上げれば発表できます。PDFで保存したいときは、他の印刷物と同じく印刷画面で送信先を「PDFとして保存」に変えてください。<br>・Sクラス順位表：最終順位1〜9位（成績は勝敗・取得セット−失セット・得失点差）。1位に「優勝」、2位に「準優勝」が付きます。全36試合が終わるまでは「暫定」と出ます。<br>・総合順位：A・B合同の総合順位1〜15位（成績は勝敗・セット率・得失点差）と、第2ステージの進出先（上位／中位／下位）を付けます。予選の途中や総合順位の未確定の間は「暫定」と出ます。予選終了後の進出先の発表に使ってください。<br>・最終順位：第2ステージの結果まで含めた最終順位1〜15位に、Aクラス／Bクラスそれぞれの優勝・準優勝マークを付けます。閉会式の結果発表用です。まだ決まっていない順位は無理に出さず「未定」と表示し、決まった分だけが入ります。</p>' +
-        '<h3 class="sub">バックアップ</h3><div class="toolrow">' +
-        '<button class="btn sub" data-act="export">JSONを書き出す</button>' +
-        '<label class="btn sub" style="display:inline-flex;align-items:center' + (isHQ() ? '' : ';opacity:.45') + '">JSONを読み込む<input type="file" id="importFile" accept=".json,application/json" class="hidden"' + (isHQ() ? '' : ' disabled') + '></label></div>' +
-        '<p class="note">大会データ全体をJSONファイルとして保存・復元できます。同期の保険として、節目ごとに書き出しておくと安心です。</p>' +
-        '<h3 class="sub">同時・重複入力の防止（当日事故防止）</h3>' +
-        '<p class="note">・借用枠：コート②③の予選試合は「借用枠・本部入力」と表示され、コート担当の画面では注意書きが出て入力が止まります（本部PINだけ入力できます）。<br>・入力中ロック：誰かがカードの入力を始めると、他の端末の同じカードに「入力中（本部／コート○が入力しています）」と出て入力できません。ただし画面を開いているだけ・見ているだけでは入力中にはならず、入力欄から離れたときや、入力が止まって20秒たったときに自動で解除されます（本部が入力画面を開きっぱなしにしていても、他の端末が締め出されることはありません）。画面を閉じる・裏に回したときもその端末の入力中は解除されます。本部は「引き継いで入力する」で上書きして引き継げます。<br>・古い画面の上書き防止：カードを開いた後に他端末でその試合が保存されていた場合、保存しても「この試合は既に入力済みです」と出て上書きしません。<br>・二重保存防止：同じ内容の再保存は何もしません。<br>・入力の記録：各試合に「誰が（本部／コート○）・いつ保存したか」が残り、カードと閲覧ページの結果一覧に小さく表示されます。紙の記入票との照合に使ってください。<br>・本部の代行：本部PINは全試合をいつでも入力・編集できます。担当が戻ったときは、共有により担当の画面は自動で次の試合になっています。</p>' +
-        '<h3 class="sub">同期</h3><div class="toolrow">' +
-        '<button class="btn sub" data-act="sync-now">今すぐ同期を確認</button></div>' +
-        '<p class="note">データは自動で保存・共有されます（画面表示中は約10秒ごとに最新を確認）。現在のデータ版数：' + rev + '</p>' +
-        '<h3 class="sub">リセット</h3><div class="toolrow">' +
-        '<button class="btn sub" data-act="reset" style="color:var(--warn);border-color:var(--warn)"' + (isHQ() ? '' : ' disabled') + '>全データを初期状態に戻す</button></div>' +
-        '<p class="note">組分け・得点・順位などすべて消えます。共有している全端末にも反映されます。本部PIN・各コートPINも初期値に戻ります。</p>';
+        '<p class="note">表彰・結果発表の読み上げ専用の印刷物です。いずれもA4縦1枚に、順位の大きい数字・チーム名（クラス色）・成績を上から順に並べ、行の高さと文字をページいっぱいに自動調整します。そのまま上から読み上げれば発表できます。PDFは、他の印刷物と同じく印刷専用表示の「PDFで開く」から作れます。<br>・Sクラス順位表：最終順位1〜9位（成績は勝敗・取得セット−失セット・得失点差）。1位に「優勝」、2位に「準優勝」が付きます。全36試合が終わるまでは「暫定」と出ます。<br>・総合順位：A・B合同の総合順位1〜15位（成績は勝敗・セット率・得失点差）と、第2ステージの進出先（上位／中位／下位）を付けます。予選の途中や総合順位の未確定の間は「暫定」と出ます。予選終了後の進出先の発表に使ってください。<br>・最終順位：第2ステージの結果まで含めた最終順位1〜15位に、Aクラス／Bクラスそれぞれの優勝・準優勝マークを付けます。閉会式の結果発表用です。まだ決まっていない順位は無理に出さず「未定」と表示し、決まった分だけが入ります。</p>';
       return h;
     }
 
@@ -2850,6 +2889,7 @@
           : '@page{ size:A4 landscape; margin:8mm; }';
     }
     function doPrint(kind){
+      currentPrintKind = kind;
       buildPrint(kind);
       var scale = document.getElementById('pvScale');
       scale.className = PV_PORTRAIT[kind] ? 'port' : 'land';
@@ -2862,8 +2902,11 @@
       fitPrintView();
     }
     function closePrint(){
+      currentPrintKind = null;
       document.getElementById('printView').classList.add('hidden');
       document.body.classList.remove('printmode');
+      var prog = document.getElementById('pdfProg');
+      if(prog) prog.classList.add('hidden');
       var pr = document.getElementById('pageRule');
       if(pr) pr.textContent = '';
     }
@@ -2881,6 +2924,251 @@
       stage.style.height = Math.ceil(scaleEl.offsetHeight * s) + 'px';
     }
     window.addEventListener('resize', fitPrintView);
+
+    /* ================= PDFで開く =================
+       iPhoneのSafariは、ブラウザ印刷のときにページ側の向き指定（@page）を
+       反映せず、横向きのシートも縦の用紙に置き直してしまう（実機で確認済み）。
+       PDFは用紙のサイズと向きをファイル自体が持つため、iPhoneからでも
+       正しい向きで印刷できる。そこで印刷専用表示のシートを高解像度（3倍）で
+       画像化し、種類ごとの向きのA4ページを持つPDFに組み立てて開く方式にする。
+       画像化は要素単位で行う（シート全体を1枚のcanvasにすると、プレート24枚や
+       記入票のように縦に長い印刷物でモバイルのcanvas上限を超えるため）。
+       改ページは表の行・子要素の境界に合わせ、行の途中で切らない */
+    var currentPrintKind = null;
+    var pdfBusy = false;
+    var lastPdfUrl = null;
+    var PDF_SCALE = 3;
+    var PDF_KIND_NAMES = { standings:'星取表', stage2:'総合順位・ステージ2進行表', schedule:'対戦表（コート別）', bracket:'トーナメント表', s2grid:'時間×コート一覧', slips:'得点記入票', plates:'チームプレート', results:'結果一覧（コート別）', awardS:'Sクラス順位表（読み上げ用）', awardOverall:'総合順位（読み上げ用）', awardFinal:'最終順位（読み上げ用）' };
+    function pdfFileName(kind){ return '第18回Links cup ' + (PDF_KIND_NAMES[kind] || '印刷物') + '.pdf'; }
+    function pdfWaitFrame(){ return new Promise(function(res){ requestAnimationFrame(function(){ requestAnimationFrame(res); }); }); }
+    function pdfCapture(el, bg){
+      return window.html2canvas(el, { scale: PDF_SCALE, backgroundColor: bg, logging: false });
+    }
+    function pdfSlice(src, top, height){
+      var c = document.createElement('canvas');
+      c.width = src.width;
+      c.height = Math.max(1, Math.round(height));
+      c.getContext('2d').drawImage(src, 0, Math.round(top), src.width, c.height, 0, 0, src.width, c.height);
+      return c;
+    }
+    /* 要素の中での改ページ候補（行の下端と子要素の下端）を、要素の上端からの
+       相対位置（canvasピクセル）で返す。ページ境界はこの候補に合わせる */
+    function pdfBreaksIn(el, ratio){
+      var r = el.getBoundingClientRect();
+      var set = {};
+      el.querySelectorAll('tr').forEach(function(tr){
+        var b = (tr.getBoundingClientRect().bottom - r.top) * ratio;
+        if(b > 2) set[Math.round(b)] = 1;
+      });
+      Array.prototype.forEach.call(el.children, function(ch){
+        var b = (ch.getBoundingClientRect().bottom - r.top) * ratio;
+        if(b > 2) set[Math.round(b)] = 1;
+      });
+      return Object.keys(set).map(Number).sort(function(a, b){ return a - b; });
+    }
+    /* PDFのページ組み立て器。A4ページ（種類ごとの向き）のキャンバスに、
+       画像化した要素を上から積んでいく。1ページに入らない要素は候補位置で割り、
+       割り切れない場合はページ境界でそのまま切る */
+    function PdfDoc(portrait, isPlates, scaleEl){
+      this.pageW = portrait ? 210 : 297;
+      this.pageH = portrait ? 297 : 210;
+      this.margin = isPlates ? 0 : 8;
+      this.pxmm = PDF_SCALE * scaleEl.offsetWidth / this.pageW;
+      this.pageCanvasW = Math.round(this.pageW * this.pxmm);
+      this.pageCanvasH = Math.round(this.pageH * this.pxmm);
+      this.capacity = (this.pageH - 2 * this.margin) * this.pxmm;
+      this.bg = isPlates ? '#000000' : '#ffffff';
+      this.images = [];
+      this.cur = null;
+      this.curY = 0;
+    }
+    PdfDoc.prototype.newPage = function(){
+      var c = document.createElement('canvas');
+      c.width = this.pageCanvasW;
+      c.height = this.pageCanvasH;
+      var ctx = c.getContext('2d');
+      ctx.fillStyle = this.bg;
+      ctx.fillRect(0, 0, c.width, c.height);
+      this.cur = c;
+      this.curY = this.margin * this.pxmm;
+    };
+    PdfDoc.prototype.flush = function(){
+      if(this.cur){ this.images.push(this.cur.toDataURL('image/jpeg', 0.92)); this.cur = null; }
+    };
+    PdfDoc.prototype.pageBreak = function(){
+      if(this.cur && this.curY > this.margin * this.pxmm + 2) this.flush();
+    };
+    PdfDoc.prototype.addItem = function(cv, breaks){
+      var rest = cv, offset = 0, guard = 0;
+      while(rest && guard++ < 80){
+        if(!this.cur) this.newPage();
+        var used = this.curY - this.margin * this.pxmm;
+        var avail = this.capacity - used;
+        if(rest.height <= avail + 1){
+          var dx = Math.round((this.pageCanvasW - rest.width) / 2);
+          this.cur.getContext('2d').drawImage(rest, dx, Math.round(this.curY));
+          this.curY += rest.height;
+          rest = null;
+        } else if(used > 2){
+          this.flush();
+        } else {
+          var cut = avail, best = 0;
+          if(breaks){
+            for(var i = 0; i < breaks.length; i++){
+              var b = breaks[i] - offset;
+              if(b > 0 && b <= avail && b > best) best = b;
+            }
+            if(best > avail * 0.4) cut = best;
+          }
+          var piece = pdfSlice(rest, 0, cut);
+          var dx2 = Math.round((this.pageCanvasW - piece.width) / 2);
+          this.cur.getContext('2d').drawImage(piece, dx2, Math.round(this.curY));
+          this.curY += piece.height;
+          rest = pdfSlice(rest, cut, rest.height - cut);
+          offset += cut;
+          this.flush();
+        }
+      }
+    };
+    /* 種類ごとに、印刷シートの要素を順に画像化して doc に積む */
+    function pdfCollect(doc, kind, area){
+      var chain = Promise.resolve();
+      function addEl(el, bg, forceBreak){
+        chain = chain.then(function(){
+          return pdfCapture(el, bg).then(function(cv){
+            doc.addItem(cv, pdfBreaksIn(el, cv.width / el.offsetWidth));
+            if(forceBreak) doc.pageBreak();
+          });
+        });
+      }
+      if(kind === 'plates'){
+        /* プレートは2枚ずつ一時的な帯にまとめて画像化し、1枚ごとの境界で割る */
+        var plates = Array.prototype.slice.call(area.querySelectorAll('.plate'));
+        for(var bi = 0; bi < plates.length; bi += 2){
+          (function(idx){
+            chain = chain.then(function(){
+              var band = document.createElement('div');
+              area.insertBefore(band, plates[idx]);
+              band.appendChild(plates[idx]);
+              if(plates[idx + 1]) band.appendChild(plates[idx + 1]);
+              return pdfCapture(band, '#000000').then(function(cv){
+                doc.addItem(cv, pdfBreaksIn(band, cv.width / band.offsetWidth));
+                while(band.firstChild) area.insertBefore(band.firstChild, band);
+                area.removeChild(band);
+              });
+            });
+          })(bi);
+        }
+      } else if(kind === 'slips'){
+        /* 記入票は6枚（A4横1ページ分）ずつ帯にまとめて画像化する。
+           帯を作るために票を一時的に移し、終わったら元の並びに戻す */
+        var grid = area.querySelector('.slipgrid');
+        Array.prototype.forEach.call(area.children, function(ch){ if(ch !== grid) addEl(ch, '#ffffff', false); });
+        if(grid){
+          var slips = Array.prototype.slice.call(grid.querySelectorAll('.slip'));
+          var bands = [];
+          for(var si = 0; si < slips.length; si += 6){
+            var w = document.createElement('div');
+            w.className = 'slipgrid';
+            area.appendChild(w);
+            for(var sj = si; sj < Math.min(si + 6, slips.length); sj++) w.appendChild(slips[sj]);
+            bands.push(w);
+          }
+          bands.forEach(function(w2){
+            chain = chain.then(function(){
+              return pdfCapture(w2, '#ffffff').then(function(cv){ doc.addItem(cv, null); });
+            });
+          });
+          chain = chain.then(function(){
+            slips.forEach(function(s){ grid.appendChild(s); });
+            bands.forEach(function(w3){ if(w3.parentNode) w3.parentNode.removeChild(w3); });
+          });
+        }
+      } else if(kind === 'schedule' || kind === 'results' || kind === 'awardS' || kind === 'awardOverall' || kind === 'awardFinal'){
+        /* シート（.psheet）ごとに1ページ */
+        Array.prototype.forEach.call(area.querySelectorAll('.psheet'), function(sh){ addEl(sh, '#ffffff', true); });
+      } else {
+        /* 流し込み型（星取表・進行表・トーナメント表・時間×コート一覧）は
+           子要素単位に画像化し、ページに収まるよう積んでいく */
+        Array.prototype.forEach.call(area.children, function(ch){ addEl(ch, '#ffffff', false); });
+      }
+      return chain;
+    }
+    function buildPdf(kind){
+      var portrait = !!PV_PORTRAIT[kind];
+      var scaleEl = document.getElementById('pvScale');
+      var stage = document.getElementById('pvStage');
+      var area = document.getElementById('printArea');
+      var savedTransform = scaleEl.style.transform;
+      var savedStageH = stage.style.height;
+      /* 画像化の間だけ、画面表示用の縮小を外して実寸レイアウトにする */
+      scaleEl.style.transform = 'none';
+      stage.style.height = 'auto';
+      function restore(){
+        scaleEl.style.transform = savedTransform;
+        stage.style.height = savedStageH;
+        fitPrintView();
+      }
+      return pdfWaitFrame().then(function(){ return pdfWaitFrame(); }).then(function(){
+        var doc = new PdfDoc(portrait, kind === 'plates', scaleEl);
+        return pdfCollect(doc, kind, area).then(function(){
+          doc.flush();
+          if(!doc.images.length) throw new Error('empty');
+          var JsPDF = window.jspdf.jsPDF;
+          var pdf = new JsPDF({ orientation: portrait ? 'portrait' : 'landscape', unit: 'mm', format: 'a4', compress: true });
+          doc.images.forEach(function(img, i){
+            if(i > 0) pdf.addPage('a4', portrait ? 'portrait' : 'landscape');
+            pdf.addImage(img, 'JPEG', 0, 0, doc.pageW, doc.pageH);
+          });
+          return URL.createObjectURL(pdf.output('blob'));
+        });
+      }).then(function(url){ restore(); return url; }, function(err){ restore(); throw err; });
+    }
+    function openPdf(){
+      var kind = currentPrintKind;
+      if(!kind || pdfBusy) return;
+      var prog = document.getElementById('pdfProg');
+      var msg = document.getElementById('pdfProgMsg');
+      var acts = document.getElementById('pdfProgActs');
+      var link = document.getElementById('pdfOpenLink');
+      prog.classList.remove('hidden');
+      acts.classList.add('hidden');
+      if(!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF){
+        msg.textContent = 'PDFを作るための部品（ライブラリ）を読み込めませんでした。通信状態を確認し、ページを開き直してからもう一度お試しください。「印刷する」ボタンからの印刷は今までどおり使えます。';
+        link.classList.add('hidden');
+        acts.classList.remove('hidden');
+        return;
+      }
+      pdfBusy = true;
+      var btn = document.getElementById('btnPdf');
+      btn.disabled = true;
+      msg.textContent = 'PDFを作成しています…（枚数の多い印刷物は少し時間がかかります。そのままお待ちください）';
+      /* 完成後に開くための窓は、タップの流れの中で先に開いておく
+         （生成が終わってから開こうとすると、ブラウザに止められるため） */
+      var win = null;
+      try { win = window.open('', '_blank'); } catch(e){ win = null; }
+      buildPdf(kind).then(function(url){
+        if(lastPdfUrl) URL.revokeObjectURL(lastPdfUrl);
+        lastPdfUrl = url;
+        var delivered = false;
+        if(win){ try { win.location.href = url; delivered = true; } catch(e){ delivered = false; } }
+        msg.textContent = delivered
+          ? 'PDFができました。別の画面で開いています。開いていないときは「PDFを開く」を押してください。開いたPDFは、共有ボタンから印刷・保存できます。'
+          : 'PDFができました。「PDFを開く」を押してください。開いたPDFは、共有ボタンから印刷・保存できます。';
+        link.href = url;
+        link.setAttribute('download', pdfFileName(kind));
+        link.classList.remove('hidden');
+        acts.classList.remove('hidden');
+      }).catch(function(){
+        if(win){ try { win.close(); } catch(e){} }
+        msg.textContent = 'PDFの作成に失敗しました。ページを開き直して、もう一度お試しください。「印刷する」ボタンからの印刷は今までどおり使えます。';
+        link.classList.add('hidden');
+        acts.classList.remove('hidden');
+      }).then(function(){
+        pdfBusy = false;
+        btn.disabled = false;
+      });
+    }
 
     /* ================= 閲覧用ページ（view=viewer） =================
        参加者向けの見せるだけの表示。編集ボタン・入力欄・PIN入力は一切出さない。
@@ -3021,7 +3309,9 @@
       else if(currentView === 'groups') h = renderGroups();
       else if(currentView === 'standings') h = renderStandings();
       else if(currentView === 'stage2') h = renderStage2();
-      else if(currentView === 'tools') h = renderTools();
+      else if(currentView === 'print') h = renderPrint();
+      else if(currentView === 'data') h = renderData();
+      else if(currentView === 'settings') h = renderSettings();
       viewEl.innerHTML = h;
       renderLockChip();
       viewEl.querySelectorAll('[data-card]').forEach(function(c){ refreshCardConfirm(c); });
@@ -3409,7 +3699,7 @@
           if(!file) return;
           if(!isHQ()){
             e.target.value = '';
-            showDialog('バックアップの読み込みには本部PINの解除が必要です。先に「印刷・データ」画面で本部PINで解除してください。', [{ label:'閉じる', value:true, cls:'' }]);
+            showDialog('バックアップの読み込みには本部PINの解除が必要です。先に「設定」画面で本部PINで解除してください。', [{ label:'閉じる', value:true, cls:'' }]);
             return;
           }
           var reader = new FileReader();
@@ -3435,7 +3725,7 @@
       document.getElementById('lockChip').addEventListener('click', function(){
         if(!isUnlocked()){ showPinUnlock().then(function(ok){ if(ok) render(); }); }
         else if(isCourt()){ showDialog('コート責任者モードです。表示は担当コートの現在の試合だけです。ロックは現在の試合カードの下の「ロックする」から行えます。', [{ label:'閉じる', value:true, cls:'' }]); }
-        else { currentView = 'tools'; render(); window.scrollTo(0, 0); }
+        else { currentView = 'settings'; render(); window.scrollTo(0, 0); }
       });
       document.getElementById('btnUseRemote').addEventListener('click', function(){
         if(!pendingRemote) return;
@@ -3447,6 +3737,8 @@
       });
       document.getElementById('btnClosePrint').addEventListener('click', closePrint);
       document.getElementById('btnDoPrint').addEventListener('click', function(){ window.print(); });
+      document.getElementById('btnPdf').addEventListener('click', openPdf);
+      document.getElementById('pdfProgClose').addEventListener('click', function(){ document.getElementById('pdfProg').classList.add('hidden'); });
       document.getElementById('btnOverwrite').addEventListener('click', function(){
         if(!pendingRemote) return;
         if(!isHQ()){
