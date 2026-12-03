@@ -326,10 +326,11 @@
       #printArea .slip .scls{ font-weight:800; font-size:11.5px; }
       #printArea .slip .sno{ font-weight:800; font-size:11.5px; white-space:nowrap; }
       #printArea .slip table{ margin:0; }
+      #printArea .slip table.stable{ flex:1 1 auto; }
       #printArea .slip th, #printArea .slip td{ border:1px solid #555; padding:1px 3px; }
       #printArea .slip th{ font-size:9px; background:#f0f0f0; text-align:center; }
-      #printArea .slip td.setc{ width:15mm; height:11.5mm; }
-      #printArea .slip td.tmcell{ text-align:left; height:11.5mm; vertical-align:middle; }
+      #printArea .slip td.setc{ width:15mm; height:19mm; }
+      #printArea .slip td.tmcell{ text-align:left; height:19mm; vertical-align:middle; }
       #printArea .slip .pname{ font-weight:800; font-size:11px; line-height:1.3; overflow-wrap:anywhere; }
       #printArea .slip .pcls{ display:inline-block; font-size:8.5px; font-weight:800; border:1px solid #888; border-radius:2px; padding:0 3px; margin-left:4px; vertical-align:1px; }
       #printArea .slip .pcls.pc-s{ color:#92600a; border-color:#92600a; }
@@ -338,10 +339,10 @@
       #printArea .slip .pbar{ display:inline-block; width:3mm; height:3mm; border-radius:1px; margin-right:3px; vertical-align:-0.5mm; }
       #printArea .slip .pbar.pb-s{ background:#d97706; } #printArea .slip .pbar.pb-a{ background:#3b82f6; } #printArea .slip .pbar.pb-b{ background:#ec4899; }
       #printArea .slip .wline{ display:block; border-bottom:1px solid #777; height:4.5mm; margin-top:1mm; }
-      #printArea .slip .sref{ font-size:10px; font-weight:700; margin:1.6mm 0; }
+      #printArea .slip .sref{ font-size:10px; font-weight:700; margin:2.6mm 0; }
       #printArea .slip .sref .wline{ display:inline-block; width:34mm; height:auto; vertical-align:baseline; margin-left:2mm; }
-      #printArea .slip .ssign{ margin-top:auto; }
-      #printArea .slip .ssign td{ height:10mm; font-size:8.5px; color:#333; text-align:left; vertical-align:top; }
+      #printArea .slip .ssign{ table-layout:fixed; }
+      #printArea .slip .ssign td{ height:12mm; font-size:8px; color:#333; text-align:left; vertical-align:top; white-space:nowrap; }
       /* 印刷：時間×コート一覧 */
       #printArea table.ttprint{ table-layout:fixed; font-size:10px; }
       #printArea table.ttprint th, #printArea table.ttprint td{ text-align:left; vertical-align:top; overflow-wrap:anywhere; }
@@ -2075,13 +2076,13 @@
         '<div class="shead"><span>2026-12-06　第18回 Links cup</span><span class="stitle">得点記入票</span></div>' +
         '<div class="smeta' + (ck ? ' cat-' + ck : '') + '"><span class="scls">' + esc(head) + '</span>' +
         '<span class="sno">第' + num + '試合　' + esc(m.time) + '</span></div>' +
-        '<table><thead><tr><th style="text-align:left">チーム名</th><th>第1セット</th><th>第2セット</th><th>第3セット</th></tr></thead><tbody>' +
+        '<table class="stable"><thead><tr><th style="text-align:left">チーム名</th><th>第1セット</th><th>第2セット</th><th>第3セット</th></tr></thead><tbody>' +
         '<tr><td class="tmcell">' + slipTeamCell(m.aId, m.aLabel) + '</td><td class="setc"></td><td class="setc"></td><td class="setc"></td></tr>' +
         '<tr><td class="tmcell">' + slipTeamCell(m.bId, m.bLabel) + '</td><td class="setc"></td><td class="setc"></td><td class="setc"></td></tr>' +
         '</tbody></table>' +
         '<div class="sref">審判：' + esc(m.refText || '―') + (refNeedsLine ? '<span class="wline"></span>' : '') + '</div>' +
         '<table class="ssign"><tbody><tr>' +
-        '<td style="width:30%">記録者氏名</td><td style="width:35%">上段チーム主将　確認サイン</td><td style="width:35%">下段チーム主将　確認サイン</td>' +
+        '<td style="width:26%">記録者氏名</td><td style="width:37%">上段チーム主将　確認サイン</td><td style="width:37%">下段チーム主将　確認サイン</td>' +
         '</tr></tbody></table></div>';
     }
     /* 印刷：トーナメント山の1試合。未定枠はシード表記＋手書き線、終了試合は勝者を太字・帯で示す */
