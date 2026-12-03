@@ -351,7 +351,15 @@
     var UNLOCK_KEY = 'links-cup-18th-unlocked-v1';
     function initialState(){
       return { version:1, groups:{A:[],B:[],C:[]}, groupsConfirmed:false,
-        overallMode:'A', overall:null, overallHash:null, results:{}, ties:{}, pin: DEFAULT_PIN };
+        overallMode:'B', methodBDecided:true, overall:null, overallHash:null, results:{}, ties:{}, pin: DEFAULT_PIN };
+    }
+    /* 当日方式はBに決定（2026-12-03）。旧既定（方式A）で保存済みの共有データも、
+       総合順位が未確定のうちは一度だけ方式Bへ寄せる。以後の手動切替は妨げない。 */
+    function migrateToMethodB(){
+      if(!state || state.methodBDecided) return false;
+      state.methodBDecided = true;
+      if(!state.overall && state.overallMode !== 'B'){ state.overallMode = 'B'; return true; }
+      return false;
     }
     /* 編集用PIN：PINそのものは共有データ（state.pin）に持ち、変更は全端末へ同期される。
        解除状態は端末側（localStorage）にだけ保持し、一度解除した端末では再入力を求めない。 */
@@ -735,7 +743,7 @@
         var raw = localStorage.getItem(CACHE_KEY);
         if(!raw) return false;
         var c = JSON.parse(raw);
-        if(c && c.data && c.data.version === 1){ state = c.data; normalizePin(); rev = c.revision || 0; dirty = !!c.dirty; return true; }
+        if(c && c.data && c.data.version === 1){ state = c.data; normalizePin(); if(migrateToMethodB()) dirty = true; else dirty = !!c.dirty; rev = c.revision || 0; return true; }
       } catch(e){}
       return false;
     }
@@ -792,9 +800,11 @@
     function adoptRemote(remote){
       state = remote.data;
       normalizePin();
+      var migrated = migrateToMethodB();
       rev = remote.revision;
       dirty = false; conflict = false; pendingRemote = null; netOk = true;
       saveCache(); renderSync(); render();
+      if(migrated) schedulePush();
     }
     function pollRemote(){
       if(document.hidden || editing || conflict) return;
@@ -1703,6 +1713,7 @@
                 if(!ok) return;
                 state = data;
                 normalizePin();
+                migrateToMethodB();
                 mutate();
               });
             } catch(err){
