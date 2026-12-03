@@ -591,6 +591,32 @@
       .pdoc .gtsheet table.paward td.st2{ font-size:calc(16.5px * var(--fit, 1)); }
       .pdoc .gtsheet table.paward .awdest{ font-size:calc(18px * var(--fit, 1)); }
       .pdoc .gtsheet table.paward .awbadge{ font-size:calc(16px * var(--fit, 1)); }
+      /* ブラケット（山）と時間×コート一覧は、カード／セル内部の文字サイズと
+         余白が固定px・mmのため、表の --fit だけでは縮まずにはみ出していた。
+         内部の文字・余白も --fit に連動させて、実名・結果入りでも収める。
+         進行表はセルの余白が効いて下限でも数pxはみ出すため、余白も連動させる */
+      .pdoc .sheet .pbr{ gap:calc(4mm * var(--fit, 1)); margin-bottom:calc(5mm * var(--fit, 1)); }
+      .pdoc .sheet .pbrcol{ gap:calc(3mm * var(--fit, 1)); }
+      .pdoc .sheet .pbrcol .pbrt{ font-size:calc(12.5px * var(--fit, 1)); padding:calc(2px * var(--fit, 1)); }
+      .pdoc .sheet .pbm{ padding:calc(2mm * var(--fit, 1)) calc(2.4mm * var(--fit, 1)); }
+      .pdoc .sheet .pbm .pbh{ font-size:calc(10.5px * var(--fit, 1)); }
+      .pdoc .sheet .pbm .pbh .pbn{ font-size:calc(12.5px * var(--fit, 1)); }
+      .pdoc .sheet .pbteam{ padding:calc(1.2mm * var(--fit, 1)) calc(1.5mm * var(--fit, 1)); margin-top:calc(1mm * var(--fit, 1)); }
+      .pdoc .sheet .pbteam .pbtn2{ font-size:calc(12px * var(--fit, 1)); }
+      .pdoc .sheet .pbteam .pbts{ font-size:calc(11.5px * var(--fit, 1)); }
+      .pdoc .sheet .pbpath{ font-size:calc(10.5px * var(--fit, 1)); margin-top:calc(1.6mm * var(--fit, 1)); padding-top:calc(1.2mm * var(--fit, 1)); }
+      .pdoc .sheet table.pprogress th, .pdoc .sheet table.pprogress td{ padding:calc(5px * var(--fit, 1)) calc(7px * var(--fit, 1)); }
+      .pdoc .sheet table.ttprint{ font-size:calc(12.5px * var(--fit, 1)); }
+      .pdoc .sheet table.ttprint th, .pdoc .sheet table.ttprint td{ padding:calc(5px * var(--fit, 1)) calc(7px * var(--fit, 1)); }
+      .pdoc .sheet .ttplab{ font-size:calc(12.5px * var(--fit, 1)); }
+      .pdoc .sheet .ttpteams{ font-size:calc(12px * var(--fit, 1)); overflow-wrap:break-word; }
+      .pdoc .sheet .ttpscore{ font-size:calc(12px * var(--fit, 1)); white-space:normal; }
+      /* 時間×コート一覧のセル内では、長いチーム名が列からはみ出さないよう折り返す */
+      .pdoc .sheet table.ttprint .vs-team{ white-space:normal; }
+      .pdoc .sheet .ttpref{ font-size:calc(10.5px * var(--fit, 1)); }
+      /* 星取表のセット点数（縦積み）も --fit に連動させる。固定のままだと
+         行の高さが fit に反応せず、自動調整が収束しない */
+      .pdoc .sheet .mx .sc{ font-size:calc(9.5px * var(--fit, 1)); }
       /* ステージング（PDF画像化用）：画面外に置くが描画はされる状態にする */
       #printArea{ position:absolute; left:-9999px; top:0; }
       /* ===== 印刷専用表示 ===== */
@@ -642,7 +668,7 @@
         <button class="btn" id="btnSharePrint">紙に印刷</button>
         <button class="btn sub" id="btnSavePdf">PDFを保存</button>
         <button class="btn sub" id="btnClosePrint">戻る</button>
-        <span class="note">印刷専用表示です。シートは用紙の印刷可能領域ぴったりの固定サイズで組まれ、プレビューは独立した文書として表示しています。iPhone／iPadでは、開いた時点で印刷用PDFを先に作成します。「紙に印刷」を押すと共有画面が出るので、そこで「プリント」を選んでください（向き・大きさがそのまま印刷されます）。パソコンでは「紙に印刷」でプレビューだけが印刷されます。</span>
+        <span class="note">印刷専用表示です。シートは用紙の印刷可能領域ぴったりの固定サイズで組まれ、プレビューは独立した文書として表示しています。印刷用PDFでは、1シートがA4判1ページ全面にぴったり収まります（1シート＝1ページ）。iPhone／iPadでは、開いた時点で印刷用PDFを先に作成します。「紙に印刷」を押すと共有画面が出るので、そこで「プリント」を選んでください（向き・大きさがそのまま印刷されます）。パソコンでは「紙に印刷」でプレビューだけが印刷されます。</span>
       </div>
       <div class="pvstatus" id="pvFitStatus"></div>
       <div class="pvstatus" id="pvPdfStatus"></div>
@@ -2960,7 +2986,10 @@
       } else {
         var cur = null;
         Array.prototype.slice.call(area.children).forEach(function(ch){
-          if(!cur || ch.tagName === 'H2'){
+          /* 共通見出し（大会名・日付）だけで1シートにしない。新しいシートは
+             H2の前でのみ切り、いまのシートに既にH2が入っている場合に限る。
+             先頭の共通見出しは、最初の見出しのシートに一緒に入る */
+          if(!cur || (ch.tagName === 'H2' && cur.querySelector('h2'))){
             cur = mkSheet();
             area.appendChild(cur);
             sheets.push(cur);
@@ -3107,34 +3136,71 @@
       pushStr('trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n');
       return new Blob(parts, { type:'application/pdf' });
     }
-    /* 各シートを html2canvas（scale 2）で画像化し、向きに応じたA4ページに配置する。
-       シートは印刷可能領域ぴったりなので、余白（9mm＝25.51pt）の位置に
-       279×192mm（790.87×544.25pt）／192×279mm（544.25×790.87pt）で置く。
-       プレートだけは余白なしで全面に置く */
+    /* 撮影対象のシート群を返す。原則はプレビュー用 iframe（独立文書）の中の
+       シート：通常レイアウト上の正の座標にあり、html2canvas がそのまま撮れる。
+       ステージング側（#printArea）は画面外（left:-9999px）に置かれており、
+       そこを撮ると html2canvas の描画位置がずれて、端が切れたり白紙に近い
+       画像になったりする（実機で確認済みの不具合）。iframe の読み込みが
+       間に合わない・枚数が合わない場合だけステージング側にフォールバックする */
+    function captureTargets(){
+      var frame = document.getElementById('pvFrame');
+      function fromFrame(){
+        if(!frame) return null;
+        var doc = null;
+        try { doc = frame.contentDocument; } catch(e){ doc = null; }
+        if(!doc || !doc.querySelectorAll) return null;
+        var list = doc.querySelectorAll('.sheet, .gtsheet, .plate');
+        if(!list.length || list.length !== currentSheets.length) return null;
+        return Array.prototype.slice.call(list);
+      }
+      var ready = fromFrame();
+      if(ready) return Promise.resolve(ready);
+      return new Promise(function(res){
+        var waited = 0;
+        var iv = setInterval(function(){
+          waited += 100;
+          var t = fromFrame();
+          if(t){ clearInterval(iv); res(t); }
+          else if(waited >= 4000){ clearInterval(iv); res(currentSheets); }
+        }, 100);
+      });
+    }
+    /* 1シート＝必ず1ページ。各シートを html2canvas（scale 2）で画像化し、
+       ページサイズ（MediaBox）はシートの向きに合わせたA4
+       （横＝841.89×595.276pt／縦＝595.276×841.89pt）にして、
+       画像をページ全面にぴったり置く（余白・はみ出し・切れなし） */
     function generatePdfBlob(kind){
       if(!window.html2canvas) return Promise.reject(new Error('html2canvas not loaded'));
       var portrait = !!PV_PORTRAIT[kind];
       var plates = kind === 'plates';
       var pw = portrait ? 595.276 : 841.89;
       var ph = portrait ? 841.89 : 595.276;
-      var mPt = 9 / 25.4 * 72;
-      var geo = plates
-        ? { x:0, y:0, cw:pw, ch:ph }
-        : { x:mPt, y:mPt, cw:pw - 2 * mPt, ch:ph - 2 * mPt };
-      var pages = [];
-      var chain = Promise.resolve();
-      currentSheets.forEach(function(sh){
-        chain = chain.then(function(){
-          return window.html2canvas(sh, { scale:2, backgroundColor: plates ? '#000000' : '#ffffff', logging:false }).then(function(cv){
-            return canvasJpegBytes(cv).then(function(data){
-              pages.push({ data:data, w:cv.width, h:cv.height, pw:pw, ph:ph, x:geo.x, y:geo.y, cw:geo.cw, ch:geo.ch });
+      return captureTargets().then(function(targets){
+        var pages = [];
+        var chain = Promise.resolve();
+        targets.forEach(function(sh, idx){
+          chain = chain.then(function(){
+            var shot = window.html2canvas(sh, { scale:2, backgroundColor: plates ? '#000000' : '#ffffff', logging:false });
+            if(!plates && currentSheets[idx] && currentSheets[idx] !== sh){
+              /* iframe 側の撮影に失敗したシートだけ、ステージング側で撮り直す */
+              shot = shot.then(function(cv){
+                if(cv && cv.width > 10 && cv.height > 10) return cv;
+                return window.html2canvas(currentSheets[idx], { scale:2, backgroundColor:'#ffffff', logging:false });
+              }, function(){
+                return window.html2canvas(currentSheets[idx], { scale:2, backgroundColor:'#ffffff', logging:false });
+              });
+            }
+            return shot.then(function(cv){
+              return canvasJpegBytes(cv).then(function(data){
+                pages.push({ data:data, w:cv.width, h:cv.height, pw:pw, ph:ph, x:0, y:0, cw:pw, ch:ph });
+              });
             });
           });
         });
-      });
-      return chain.then(function(){
-        if(!pages.length) throw new Error('empty');
-        return assemblePdf(pages);
+        return chain.then(function(){
+          if(!pages.length) throw new Error('empty');
+          return assemblePdf(pages);
+        });
       });
     }
     function ensurePdf(kind){
