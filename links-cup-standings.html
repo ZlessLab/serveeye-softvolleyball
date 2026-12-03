@@ -30,6 +30,7 @@
       button, [role="button"], select, input:not([type="checkbox"],[type="radio"]){ min-height:2.25rem; }
       button{ cursor:pointer; }
       .wrap{ max-width:1060px; margin:0 auto; padding:0 12px 64px; }
+      @media (min-width:1200px){ .wrap{ max-width:1680px; padding:0 16px 64px; } }
 
       /* status bar */
       .statusbar{ position:sticky; top:0; z-index:40; background:var(--bg); padding:8px 0 0; }
@@ -65,7 +66,27 @@
       .slothead .time{ font-size:17px; font-weight:800; font-variant-numeric:tabular-nums; }
       .slothead .cnt{ font-size:12.5px; color:var(--ink2); }
       .cards{ display:grid; grid-template-columns:1fr; gap:10px; }
-      @media (min-width:760px){ .cards{ grid-template-columns:1fr 1fr; } }
+      @media (min-width:760px) and (max-width:1199px){ .cards{ grid-template-columns:1fr 1fr; } }
+      @media (min-width:1200px){
+        .cards{ grid-template-columns:repeat(3, 1fr); gap:8px; }
+        /* 広い画面では余白・文字を少し詰めて、2時間枠（6試合）が1画面に収まるようにする */
+        .slothead{ margin:12px 0 6px; }
+        .slothead .time{ font-size:16px; }
+        h2.sec{ margin:14px 0 2px; }
+        .note{ margin:2px 0 8px; }
+        .chips{ margin-bottom:8px; }
+        nav.tabs{ margin:8px 0 10px; }
+        nav.tabs button{ padding:6px 6px; }
+        .card{ padding:8px 10px 9px; }
+        .card .chead{ margin-bottom:4px; font-size:12px; }
+        .tname{ font-size:14.5px; line-height:1.4; }
+        .tname.tbd{ font-size:13.5px; }
+        .sets{ margin-top:6px; padding-top:6px; gap:4px; }
+        .setrow input{ padding:3px 2px; min-height:1.85rem; }
+        .setrow .sl{ width:60px; font-size:11.5px; }
+        .card .actions{ margin-top:7px; }
+        .card .actions .btn{ padding:4px 14px; min-height:2rem; }
+      }
       .card{ background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 12px 12px; box-shadow:var(--shadow); }
       .card.done{ border-color:var(--accent); }
       .card .chead{ display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; font-size:12.5px; color:var(--ink2); margin-bottom:6px; }
