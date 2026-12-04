@@ -659,7 +659,7 @@
       #printArea{ position:absolute; left:-9999px; top:0; }
       /* ===== 印刷専用表示 ===== */
       body.printmode .wrap, body.printmode #dlgRoot{ display:none !important; }
-      #printView{ background:#2e332c; min-height:100vh; padding:0 0 30px; }
+      #printView{ background:#2e332c; min-height:100vh; padding:0 0 30px; overflow-x:clip; }
       .pvbar{ position:sticky; top:0; z-index:60; background:var(--surface); border-bottom:1px solid var(--line);
         padding:10px 12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
       .pvbar .note{ margin:0; flex:1 1 200px; }
@@ -3228,6 +3228,7 @@
           var list = Array.prototype.slice.call(doc.querySelectorAll('.sheet, .gtsheet, .plate'));
           var allFit = fitPreviewSheets(kind, list, view);
           previewReady = true;
+          fitPrintView();
           if(kind === 'plates' || kind === 'slips'){
             pvSetStatus('pvFitStatus', 'A4 ' + list.length + '枚のプレビューです。');
           } else {
@@ -3262,15 +3263,35 @@
       if(!pv || !stage || !wrap || !frame || pv.classList.contains('hidden')) return;
       var w = frameNatW, h = frameNatH;
       if(!w || !h) return;
+      /* 実際に見えている幅（visualViewport）に合わせる。端末側でページが
+         拡大表示されていると、レイアウト幅より見えている幅が狭くなり、
+         clientWidth だけを基準にするとシートの右端が見切れるため。
+         printView 自体の幅も見えている幅に絞り、説明文もその幅で折り返す */
+      var vv = window.visualViewport;
+      var layoutW = document.documentElement.clientWidth;
+      if(vv && vv.width && layoutW && vv.width < layoutW - 1) pv.style.width = vv.width + 'px';
+      else pv.style.width = '';
       var avail = stage.clientWidth - 12;
-      if(!avail) return;
-      var s = Math.max(0.1, Math.min(1, avail / w));
+      if(avail < 60) return;
+      var s = Math.max(0.05, Math.min(1, avail / w));
       wrap.style.width = w + 'px';
       wrap.style.height = h + 'px';
-      wrap.style.transform = 'scale(' + s + ')';
-      stage.style.height = Math.ceil(h * s) + 'px';
+      /* 適用後に実測し、なおはみ出す場合は実測ベースで scale を補正する */
+      for(var i = 0; i < 3; i++){
+        wrap.style.transform = 'scale(' + s + ')';
+        stage.style.height = Math.ceil(h * s) + 'px';
+        var r = wrap.getBoundingClientRect();
+        if(!r.width || r.width <= avail + 1) break;
+        s *= avail / r.width;
+        if(s < 0.05){ s = 0.05; wrap.style.transform = 'scale(' + s + ')'; stage.style.height = Math.ceil(h * s) + 'px'; break; }
+      }
     }
     window.addEventListener('resize', fitPrintView);
+    window.addEventListener('orientationchange', function(){ setTimeout(fitPrintView, 80); });
+    if(window.visualViewport){
+      window.visualViewport.addEventListener('resize', fitPrintView);
+      window.visualViewport.addEventListener('scroll', fitPrintView);
+    }
     /* ============ PDFの組み立て（GPT版 pdfFromJpegs） ============
        ページオブジェクト番号は 1=Catalog、2=Pages、3+i*3=Page、+1=Image、
        +2=Contents。MediaBox は A4実寸（横841.89×595.276pt／縦595.276×
@@ -3442,6 +3463,8 @@
       pvSetStatus('pvFitStatus', 'プレビューを準備中です…');
       pvSetStatus('pvPdfStatus', '');
       setPreview(kind);
+      requestAnimationFrame(function(){ fitPrintView(); });
+      setTimeout(fitPrintView, 350);
     }
     function closePrint(){
       currentPrintKind = null;
