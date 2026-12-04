@@ -3110,8 +3110,11 @@
       var st = document.getElementById('printCss');
       return st ? st.textContent : '';
     }
-    /* 独立文書（srcdoc）を作る。@page はその印刷物の向き専用の1つだけを入れる */
-    function buildPrintDocument(kind){
+    /* 独立文書（srcdoc）を作る。@page はその印刷物の向き専用の1つだけを入れる。
+       forCapture=true は PDF 生成専用の撮影ドキュメント用：viewport メタを
+       入れない（撮影寸法が端末の表示幅に引っ張られないようにする）と、
+       撮影に不要な影を落とす */
+    function buildPrintDocument(kind, forCapture){
       var portrait = !!PV_PORTRAIT[kind];
       var plates = kind === 'plates';
       var pageCss = '@page{ size:A4 ' + (portrait ? 'portrait' : 'landscape') + '; margin:' + (plates ? '0' : '12mm') + '; }' +
@@ -3123,9 +3126,11 @@
         '@media screen{ body{ background:#fff; } .pdoc .sheet, .pdoc .gtsheet, .pdoc .plate{ margin:0 auto 10px; box-shadow:0 1px 6px rgba(0,0,0,.25); } }';
       var sheetsHTML = currentSheets.map(function(sh){ return sh.outerHTML; }).join('\n');
       return '<!doctype html><html lang="ja"><head><meta charset="utf-8">' +
-        '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+        (forCapture ? '' : '<meta name="viewport" content="width=device-width, initial-scale=1">') +
         '<title>' + pdfFileName(kind) + '</title>' +
-        '<style>' + printCssText() + '\n' + pageCss + '</style></head>' +
+        '<style>' + printCssText() + '\n' + pageCss + '</style>' +
+        (forCapture ? '<style>.pdoc .sheet,.pdoc .gtsheet,.pdoc .plate{box-shadow:none !important}</style>' : '') +
+        '</head>' +
         '<body class="pdoc">' + sheetsHTML + '</body></html>';
     }
     function measureFrame(){
@@ -3243,93 +3248,105 @@
       pushStr('trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n');
       return new Blob(parts, { type:'application/pdf' });
     }
-    /* 撮影対象のシート群を返す。原則はプレビュー用 iframe（独立文書）の中の
-       シート：通常レイアウト上の正の座標にあり、html2canvas がそのまま撮れる。
-       ステージング側（#printArea）は画面外（left:-9999px）に置かれており、
-       そこを撮ると html2canvas の描画位置がずれて、端が切れたり白紙に近い
-       画像になったりする（実機で確認済みの不具合）。iframe の読み込みが
-       間に合わない・枚数が合わない場合だけステージング側にフォールバックする */
-    function captureTargets(){
-      var frame = document.getElementById('pvFrame');
-      function fromFrame(){
-        if(!frame) return null;
-        var doc = null;
-        try { doc = frame.contentDocument; } catch(e){ doc = null; }
-        if(!doc || !doc.querySelectorAll) return null;
-        var list = doc.querySelectorAll('.sheet, .gtsheet, .plate');
-        if(!list.length || list.length !== currentSheets.length) return null;
-        return Array.prototype.slice.call(list);
-      }
-      var ready = fromFrame();
-      if(ready) return Promise.resolve(ready);
-      return new Promise(function(res){
-        var waited = 0;
-        var iv = setInterval(function(){
-          waited += 100;
-          var t = fromFrame();
-          if(t){ clearInterval(iv); res(t); }
-          else if(waited >= 4000){ clearInterval(iv); res(currentSheets); }
-        }, 100);
+    /* PDF 生成専用の撮影ドキュメントを用意する。プレビュー用 iframe は
+       縮小 transform（pvScaleWrap）の中にあり、サイズも実測依存のため、
+       そのまま撮影すると iPhone Safari では画面表示側のレイアウト確定
+       タイミングに引きずられて、シートがページより大きく描かれて右端が
+       切れたり、スリップ同士が縦に重なったりする（実機で確認済みの不具合）。
+       そこで撮影は画面表示から完全に切り離し、画面外に置いた専用 iframe
+       （#capFrame）の中でレイアウトを確定させてから撮る */
+    function createCaptureDoc(kind){
+      var old = document.getElementById('capFrame');
+      if(old && old.parentNode) old.parentNode.removeChild(old);
+      var frame = document.createElement('iframe');
+      frame.id = 'capFrame';
+      frame.style.position = 'absolute';
+      frame.style.left = '-10000px';
+      frame.style.top = '0';
+      frame.style.border = '0';
+      var portrait = !!PV_PORTRAIT[kind];
+      var sheetH = kind === 'plates' ? 794 : (portrait ? 1032 : 703);
+      frame.style.width = (portrait ? 800 : 1200) + 'px';
+      frame.style.height = (currentSheets.length * (sheetH + 12) + 40) + 'px';
+      document.body.appendChild(frame);
+      return new Promise(function(resolve, reject){
+        var done = false;
+        var timer = setTimeout(function(){
+          if(done) return;
+          done = true;
+          reject(new Error('capture load timeout'));
+        }, 15000);
+        frame.addEventListener('load', function(){
+          if(done) return;
+          done = true;
+          clearTimeout(timer);
+          var doc = null;
+          try { doc = frame.contentDocument; } catch(e){ doc = null; }
+          if(!doc || !doc.body){ reject(new Error('capture doc unavailable')); return; }
+          docFontsReady(doc).then(function(){
+            var sheets = Array.prototype.slice.call(doc.querySelectorAll('.sheet, .gtsheet, .plate'));
+            fitSheetsInDoc(kind, sheets);
+            var maxW = 0;
+            sheets.forEach(function(sh){ if(sh.offsetWidth > maxW) maxW = sh.offsetWidth; });
+            if(maxW) frame.style.width = maxW + 'px';
+            frame.style.height = doc.body.scrollHeight + 'px';
+            requestAnimationFrame(function(){
+              requestAnimationFrame(function(){
+                setTimeout(function(){
+                  resolve({ frame:frame, doc:doc, sheets:sheets });
+                }, 150);
+              });
+            });
+          }, reject);
+        });
+        frame.srcdoc = buildPrintDocument(kind, true);
       });
     }
-    /* 1シート＝必ず1ページ。各シートを html2canvas（scale 2）で画像化し、
-       ページサイズ（MediaBox）はシートの向きに合わせたA4
-       （横＝841.89×595.276pt／縦＝595.276×841.89pt）にして、
-       画像はプレート以外は余白12mm（34.02pt）ぶん内側に置く
+    /* 1シート＝必ず1ページ。各シートを撮影専用ドキュメント（createCaptureDoc）
+       の中で html2canvas（scale 2）で画像化し、ページサイズ（MediaBox）は
+       シートの向きに合わせたA4（横＝841.89×595.276pt／縦＝595.276×841.89pt）
+       にして、画像はプレート以外は余白12mm（34.02pt）ぶん内側に置く
        （x=34.02, y=34.02, cw=pw−68.03, ch=ph−68.03）。プレートは
-       従来どおりページ全面にぴったり置く（余白なし） */
+       従来どおりページ全面にぴったり置く（余白なし）。
+       撮影に失敗したら黙って別経路にフォールバックせず reject し、
+       ensurePdf 側の既存のエラー表示に乗せる */
     function generatePdfBlob(kind){
       if(!window.html2canvas) return Promise.reject(new Error('html2canvas not loaded'));
       var portrait = !!PV_PORTRAIT[kind];
       var plates = kind === 'plates';
       var pw = portrait ? 595.276 : 841.89;
       var ph = portrait ? 841.89 : 595.276;
-      return captureTargets().then(function(targets){
-        var doc = targets.length ? targets[0].ownerDocument : null;
-        /* フォント読み込み完了を待ってから、撮影先の文書の中でもう一度
-           実測・収まり調整を行う（プレビュー表示時だけでなく生成直前にも） */
-        return docFontsReady(doc).then(function(){
-          fitSheetsInDoc(kind, targets);
-          /* 撮影の間はプレビューの縮小表示（transform）を外し、自然な大きさで
-             撮影してから戻す。縮小表示のまま撮影すると、iOS では描画位置が
-             ずれて端が切れたり、文字が重なったりする */
-          var wrap = document.getElementById('pvScaleWrap');
-          var prevTransform = wrap ? wrap.style.transform : '';
-          if(wrap) wrap.style.transform = 'none';
-          function restoreTransform(){
-            if(wrap){ wrap.style.transform = prevTransform; fitPrintView(); }
-          }
-          return new Promise(function(res){ setTimeout(res, 60); }).then(function(){
-            var pages = [];
-            var chain = Promise.resolve();
-            targets.forEach(function(sh, idx){
-              chain = chain.then(function(){
-                var shot = window.html2canvas(sh, { scale:2, backgroundColor:'#ffffff', logging:false });
-                if(!plates && currentSheets[idx] && currentSheets[idx] !== sh){
-                  /* iframe 側の撮影に失敗したシートだけ、ステージング側で撮り直す */
-                  shot = shot.then(function(cv){
-                    if(cv && cv.width > 10 && cv.height > 10) return cv;
-                    return window.html2canvas(currentSheets[idx], { scale:2, backgroundColor:'#ffffff', logging:false });
-                  }, function(){
-                    return window.html2canvas(currentSheets[idx], { scale:2, backgroundColor:'#ffffff', logging:false });
-                  });
-                }
-                return shot.then(function(cv){
-                  return canvasJpegBytes(cv).then(function(data){
-                    pages.push(plates
-                      ? { data:data, w:cv.width, h:cv.height, pw:pw, ph:ph, x:0, y:0, cw:pw, ch:ph }
-                      : { data:data, w:cv.width, h:cv.height, pw:pw, ph:ph, x:34.02, y:34.02, cw:pw - 68.03, ch:ph - 68.03 });
-                  });
-                });
+      return createCaptureDoc(kind).then(function(cap){
+        var capWin = cap.doc.defaultView;
+        var pages = [];
+        var chain = Promise.resolve();
+        cap.sheets.forEach(function(sh){
+          chain = chain.then(function(){
+            return window.html2canvas(sh, {
+              scale:2, backgroundColor:'#ffffff', logging:false,
+              width: sh.offsetWidth, height: sh.offsetHeight,
+              windowWidth: capWin.innerWidth, windowHeight: capWin.innerHeight
+            }).then(function(cv){
+              return canvasJpegBytes(cv).then(function(data){
+                pages.push(plates
+                  ? { data:data, w:cv.width, h:cv.height, pw:pw, ph:ph, x:0, y:0, cw:pw, ch:ph }
+                  : { data:data, w:cv.width, h:cv.height, pw:pw, ph:ph, x:34.02, y:34.02, cw:pw - 68.03, ch:ph - 68.03 });
               });
             });
-            return chain.then(function(){
-              restoreTransform();
-              if(!pages.length) throw new Error('empty');
-              return assemblePdf(pages);
-            }, function(err){ restoreTransform(); throw err; });
           });
         });
+        return chain.then(function(){
+          if(!pages.length) throw new Error('empty');
+          return assemblePdf(pages);
+        });
+      }).then(function(blob){
+        var f = document.getElementById('capFrame');
+        if(f && f.parentNode) f.parentNode.removeChild(f);
+        return blob;
+      }, function(err){
+        var f = document.getElementById('capFrame');
+        if(f && f.parentNode) f.parentNode.removeChild(f);
+        throw err;
       });
     }
     function ensurePdf(kind){
