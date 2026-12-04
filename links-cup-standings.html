@@ -358,11 +358,11 @@
       /* print */
       .pdoc table{ width:100%; border-collapse:collapse; margin-bottom:10px; }
       .pdoc th, .pdoc td{ border:1px solid #666; padding:5px 7px; text-align:right; font-variant-numeric:tabular-nums; }
-      .pdoc th{ background:#eee; font-size:12.5px; }
+      .pdoc th{ background:#eee; }
       .pdoc td.tm, .pdoc th.tm{ text-align:left; }
       .pdoc td.ct, .pdoc th.ct{ text-align:center; }
       .pdoc .mx td{ font-size:13px; padding:5px 5px; }
-      .pdoc .mx .sc{ display:block; font-size:11px; color:#333; }
+      .pdoc .mx .sc{ display:block; font-size:.72em; color:#333; }
       .pdoc .diag{ background:#ddd; }
       /* 星取表マトリクスは列数が多く、自動レイアウトだと内容の最小幅の合計が
          印刷可能幅を超えて右端の列が切れる。固定レイアウトで表幅＝印刷可能幅にし、
@@ -375,7 +375,7 @@
       .pdoc .mx th.ratiocol{ width:8.5%; }
       .pdoc .mx th.diffcol{ width:8.5%; }
       .pdoc .mx th.rkcol{ width:6%; }
-      .pdoc .mx .sc{ font-size:9.5px; line-height:1.35; }
+      .pdoc .mx .sc{ font-size:.72em; line-height:1.35; }
       .pdoc .mx .scl{ display:block; white-space:nowrap; }
       /* 印刷表の折り返し対策：見出し・時刻・コート・区分・結果など短い項目は割らず、
          チーム名・審判名は語の途中で割れないよう keep-all にし、列幅で受ける */
@@ -581,12 +581,19 @@
       .pdoc .gtsheet{ width:186mm; height:273mm; background:#fff; color:#000;
         display:flex; flex-direction:column; overflow:hidden; flex:none; }
       .pdoc .gtsheet > table{ flex:1 1 auto; }
+      .pdoc .sheet, .pdoc .gtsheet{ padding:2mm; }
+      .pdoc .sheet > h1, .pdoc .sheet > h2, .pdoc .sheet > .pnote, .pdoc .sheet > .psheet-head, .pdoc .sheet > .psheet-title,
+      .pdoc .gtsheet > h1, .pdoc .gtsheet > h2, .pdoc .gtsheet > .pnote, .pdoc .gtsheet > .psheet-head, .pdoc .gtsheet > .psheet-title{ flex-shrink:0; }
+      .pdoc .tableArea{ flex:1 1 auto; min-height:0; min-width:0; display:flex; flex-direction:column; }
+      .pdoc .tableArea > table{ flex:1 1 auto; height:100%; margin-bottom:0; }
+      .pdoc .sheet table, .pdoc .gtsheet table{ margin-bottom:0; }
       .pdoc .slipsheet .slipgrid{ flex:1 1 auto; height:100%; grid-template-rows:1fr 1fr; align-content:stretch; }
       .pdoc .slipsheet .slip{ height:auto; }
       /* 収まりチェック中はシートを自然な高さに戻して実測する */
       .pdoc .sheet.measuring, .pdoc .gtsheet.measuring{ height:auto !important; }
       .pdoc .sheet.measuring table, .pdoc .gtsheet.measuring table{ flex:none !important; height:auto !important; }
       .pdoc .sheet.measuring > .pbr{ flex:none !important; }
+      .pdoc .sheet.measuring > .tableArea, .pdoc .gtsheet.measuring > .tableArea{ flex:none !important; }
       /* 収まり自動調整：--fit（文字サイズ倍率）をシートごとに下げる */
       .pdoc .sheet:not(.slipsheet) table{ font-size:calc(13.5px * var(--fit, 1)); }
       .pdoc .gtsheet table{ font-size:calc(13.5px * var(--fit, 1)); }
@@ -624,12 +631,12 @@
       .pdoc .sheet .ttpref{ font-size:calc(10.5px * var(--fit, 1)); }
       /* 星取表のセット点数（縦積み）も --fit に連動させる。固定のままだと
          行の高さが fit に反応せず、自動調整が収束しない */
-      .pdoc .sheet .mx .sc{ font-size:calc(9.5px * var(--fit, 1)); }
+      .pdoc .sheet .mx .sc{ font-size:.72em; }
       /* 星取表マトリクスのセル自体（文字・余白）も --fit に連動させる。
          セルが固定寸法のままだと、行の高さが下限で止まって --fit を下げても
          表が縮まず、9チーム分の行がシート下端からはみ出して切れる */
-      .pdoc .sheet table.mx th, .pdoc .sheet table.mx td{ font-size:calc(13px * var(--fit, 1)); padding:calc(4px * var(--fit, 1)) calc(3px * var(--fit, 1)); }
-      .pdoc .sheet table.mx th{ font-size:calc(12.5px * var(--fit, 1)); }
+      .pdoc .sheet table.mx th, .pdoc .sheet table.mx td{ padding:calc(4px * var(--fit, 1)) calc(3px * var(--fit, 1)); }
+      /* mx の見出しセルの文字サイズは表全体の指定を継承する（fitReport が効くように） */
       /* トーナメント表は山ごとに別シートに分ける。各シートではカードが
          列の高さいっぱいに広がり、用紙いっぱいに表示される形にする */
       .pdoc .sheet .pbrcol > .pbm{ flex:1 1 auto; }
@@ -2833,17 +2840,36 @@
            共通見出しは付けず、各シートに見出しを持たせてシート単位でページに収める */
         area.className = 'pdoc portrait fitmode schedmode';
         h = '';
+        /* ステージ2の試合も対戦表に入れる。buildMatches() の結果に
+           s2Matches() のステージ2試合をマージする（kind 'T' の重複は
+           s2id で除く。総合確定時は buildMatches 内の T 試合がそのまま
+           含まれるので二重にならない） */
+        var schedAll = matches.slice();
+        var schedSeenT = {};
+        schedAll.forEach(function(m){ if(m.kind === 'T') schedSeenT[m.s2id] = true; });
+        s2Matches(matches).forEach(function(m){ if(!schedSeenT[m.s2id]) schedAll.push(m); });
         for(var c = 1; c <= 6; c++){
-          var cm = matches.filter(function(m){ return m.court === c; });
+          var cm = schedAll.filter(function(m){ return m.court === c; }).slice()
+            .sort(function(x, y){ return timeMin(x.time) - timeMin(y.time); });
           h += '<div class="psheet"><div class="psheet-head">第18回Links cup　2026年12月6日（日）｜香我美トレーニングセンター</div>' +
             '<h2 class="psheet-title">' + COURT_MARK[c] + 'コート 対戦表</h2>';
-          if(c === 1) h += '<p class="pnote">組分け・チーム名はアプリの現在の内容で印字されます。</p>';
+          if(c === 1) h += '<p class="pnote">組分け・チーム名はアプリの現在の内容で印字されます。ステージ2の未定枠はシード表記（総合○位など）で出ます。</p>';
           if(!cm.length){ h += '<p>このコートの試合はまだありません。</p></div>'; continue; }
           h += '<table class="psched"><thead><tr><th class="ct">時刻</th><th class="tm">区分</th><th class="tm">対戦</th><th class="tm">審判</th></tr></thead><tbody>';
           cm.forEach(function(m){
-            var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
-            var bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
-            h += '<tr><td class="ct">' + m.time + '</td><td class="tm nw">' + esc(m.label) + '</td><td class="tm keep">' +
+            var an, bn, lab = m.label;
+            if(m.kind === 'T'){
+              /* ステージ2の行は時間×コート一覧と出し方を揃える：対戦欄は
+                 実名があればチーム名、無ければシード表記。区分欄は試合名の
+                 頭にカテゴリーが無ければカテゴリーを前置する */
+              an = m.aId ? teamName(m.aId) : seedLabelFor(m, 'a');
+              bn = m.bId ? teamName(m.bId) : seedLabelFor(m, 'b');
+              if(m.cat && lab.indexOf(m.cat) !== 0) lab = m.cat + ' ' + lab;
+            } else {
+              an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
+              bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
+            }
+            h += '<tr><td class="ct">' + m.time + '</td><td class="tm nw">' + esc(lab) + '</td><td class="tm keep">' +
               vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
           });
           h += '</tbody></table></div>';
@@ -2931,43 +2957,51 @@
         }
       });
     }
-    /* ================= 印刷（GPT版方式） =================
-       印刷物は「独立したHTML文書」として組み立てる。各シートは印刷可能領域
-       ぴったりの固定サイズ（A4横＝幅273mm×高さ186mm／A4縦＝幅186mm×高さ273mm、
-       @page の余白12mm前提）で、中は flex の縦並び、表が残りの高さいっぱいに
-       広がり、はみ出しはシート内に収める。
-       プレビューは、その独立文書を iframe（srcdoc）に入れて表示し、画面幅に
-       合わせて縮小する。表示時に「読みやすい大きさで1枚に収まるか」を実測し、
-       収まらないシートは文字サイズ（--fit）を自動で縮小して収め、それでも
-       収まらない場合はその旨を表示する。実測は撮影先の iframe の中でも、
-       フォント読み込み完了後と PDF生成直前に行い直す（シートを自然な高さに
-       戻して実寸を測り、シート高さの99%以内に収める）。撮影の間は
-       プレビューの縮小表示（transform）を外し、自然な大きさで撮影する。
-       iPhone/iPad では iframe の印刷を使わない。プレビューを開いた時点で
-       PDFを先に生成しておき、「紙に印刷」ボタンでそのPDFを共有画面
-       （Web Share API）に出し、利用者は共有画面で「プリント」を選ぶ。
-       パソコンでは「紙に印刷」で iframe の中身だけを印刷する。
-       PDFは各シートを html2canvas（scale 2）で画像化し、JPEGをページとして
-       組み立てたPDFを自前で生成する（jsPDFは使わない）。ページサイズは
-       向きに応じて 841.89×595.276pt（A4横）／595.276×841.89pt（A4縦）。
-       html2canvas はCDNではなく、このページ内に同梱したものを読み込む */
+    /* ================= 印刷（GPT版 print.mjs 方式） =================
+       印刷物は「完全な独立HTML文書」として組み立てる（doctype／head内に
+       charset・viewport・title・style／body内にシート群）。各シートは印刷
+       可能領域ぴったりの固定サイズ（A4横＝273×186mm／A4縦＝186×273mm、
+       @page 余白12mm前提、プレートは全面）で、padding:2mm、flex の縦並び、
+       表は .tableArea（flex:1）で包み、table は height:100% とする。
+       プレビューはその文書を iframe の srcdoc に入れて表示する。iframe には
+       種別から決まる自然なピクセル寸法（96dpi換算）を明示し、表示は
+       transform の scale で枠幅に合わせる（実測でサイズは決めない）。
+       収まり調整は、プレビュー文書の load 後、fonts.ready を待ってから
+       シートごとに fitReport（表のフォントサイズを下限12pxまで下げる）を
+       実行する。fitReport で収まらないシート、表を持たないシート
+       （トーナメント表）、読み上げ用順位表（.paward）は、従来の --fit に
+       よる縮小をフォールバックとしてプレビュー文書の中で適用する。
+       PDF生成（preparePdf）は、プレビュー表示中の iframe の中のシート要素を
+       そのまま html2canvas（scale:2）で撮影し（別文書は作らない）、JPEGを
+       ページとして組み立てたPDFを自前で生成する（pdfFromJpegs）。生成した
+       File はキャッシュし、生成中は同じ Promise を返す。
+       印刷アクション：準備（fit）が終わっていない場合はその旨を表示する。
+       パソコンでは iframe の contentWindow に focus して print()。
+       iPhone/iPad では先に生成済みの PDF File を共有画面に出し、
+       AbortError はキャンセル扱い、それ以外の失敗時は PDF を開く。
+       iPhone/iPad ではプレビューを開いた時点で PDF を先に生成しておく。
+       「PDFを保存」は preparePdf の結果をダウンロードさせる */
     var PV_PORTRAIT = { schedule:1, results:1, awardS:1, awardOverall:1, awardFinal:1 };
     var currentPrintKind = null;
     var currentSheets = [];
-    var pdfBusy = false;
-    var pdfBlobCache = null;
-    var pdfUrlCache = null;
+    var pdfFile = null;
+    var pdfTask = null;
+    var previewReady = false;
+    var frameNatW = 0, frameNatH = 0;
     var PDF_KIND_NAMES = { standings:'星取表', stage2:'総合順位・ステージ2進行表', schedule:'対戦表（コート別）', bracket:'トーナメント表', s2grid:'時間×コート一覧', slips:'得点記入票', plates:'チームプレート', results:'結果一覧（コート別）', awardS:'Sクラス順位表（読み上げ用）', awardOverall:'総合順位（読み上げ用）', awardFinal:'最終順位（読み上げ用）' };
     function pdfFileName(kind){ return '第18回Links cup ' + (PDF_KIND_NAMES[kind] || '印刷物') + '.pdf'; }
-    function isIOSDevice(){
+    function isAppleMobile(){
       var ua = navigator.userAgent || '';
-      return /iP(hone|ad|od)/.test(ua) || (ua.indexOf('Macintosh') >= 0 && 'ontouchend' in document);
+      return /iPhone|iPad|iPod/.test(ua) || (ua.indexOf('Macintosh') >= 0 && navigator.maxTouchPoints > 1);
     }
+    function isIOSDevice(){ return isAppleMobile(); }
     function pvSetStatus(id, text){
       var el = document.getElementById(id);
       if(el) el.textContent = text || '';
     }
-    /* buildPrint が #printArea に流し込んだ内容を、固定サイズのシート群に組み替える */
+    /* buildPrint が #printArea に流し込んだ内容を、固定サイズのシート群に組み替える。
+       シート化のとき、.sheet／.gtsheet の直下にある table を .tableArea で包む
+       （記入票の slipsheet とプレートは対象外。slip 内の table は包まない） */
     function collectSheets(kind){
       var area = document.getElementById('printArea');
       var portrait = !!PV_PORTRAIT[kind];
@@ -3040,67 +3074,73 @@
           cur.appendChild(ch);
         });
       }
+      /* .tableArea で包む（GPT版方式：表は残りの高さいっぱいに広がる） */
+      if(kind !== 'plates'){
+        sheets.forEach(function(sh){
+          if(sh.classList.contains('slipsheet')) return;
+          Array.prototype.slice.call(sh.children).forEach(function(ch){
+            if(ch.tagName === 'TABLE'){
+              var wrap = document.createElement('div');
+              wrap.className = 'tableArea';
+              sh.insertBefore(wrap, ch);
+              wrap.appendChild(ch);
+            }
+          });
+        });
+      }
       return sheets;
     }
-    /* 収まりチェック：シートを一時的に自然な高さに戻して実測し、印刷可能領域の
-       高さを超えるシートは --fit（文字サイズ倍率）を段階的に下げて収める。
-       プレートと記入票は固定寸法で組まれているため対象外 */
-    function fitAllSheets(kind, sheets){
-      if(kind === 'plates' || kind === 'slips') return { adjusted:false, overflow:false };
-      var adjusted = false, overflow = false;
-      sheets.forEach(function(sh){
-        var targetH = sh.clientHeight;
-        if(!targetH) return;
-        sh.classList.add('measuring');
-        var fit = 1, guard = 0;
-        while(guard++ < 5){
-          var nat = sh.offsetHeight;
-          if(nat <= targetH + 2) break;
-          fit = Math.max(0.5, fit * (targetH - 2) / nat);
-          sh.style.setProperty('--fit', fit.toFixed(3));
-          void sh.offsetHeight;
-        }
-        sh.classList.remove('measuring');
-        if(fit < 0.999) adjusted = true;
-        if(sh.scrollHeight > targetH + 4 || sh.offsetHeight > targetH + 4) overflow = true;
-      });
-      return { adjusted:adjusted, overflow:overflow };
+    /* 収まり調整（GPT版 fitReport の実装そのもの）：
+       プレビュー表示中の文書の中で、シートごとに表のフォントサイズを
+       下限12pxまで下げて収める */
+    function fitReport(sheet, view){
+      const table = sheet.querySelector('table'), area = sheet.querySelector('.tableArea');
+      const fits = () => sheet.scrollHeight <= sheet.clientHeight + 2 && sheet.scrollWidth <= sheet.clientWidth + 2 && (!area || (area.scrollHeight <= area.clientHeight + 2 && area.scrollWidth <= area.clientWidth + 2));
+      if(table){ let size = parseFloat(view.getComputedStyle(table).fontSize); while(!fits() && size > 12){ size = Math.max(12, size - 1); table.style.fontSize = size + 'px'; } }
+      return fits();
     }
-    /* 撮影先の文書（プレビュー用 iframe）の中での実測・収まり調整。
-       ステージング側の測定（fitAllSheets）だけでは、フォントの読み込み具合や
-       iOS での行高の違いで、実際に撮影する文書の中では下端がはみ出すことがある。
-       そのため、フォント読み込み完了後にシートの実寸を測り直し、はみ出す
-       シートは --fit（文字サイズ倍率）を段階的に下げて、シート高さの99%以内に
-       収まるまで調整する。プレビュー表示時と、PDF生成の直前の両方で行う。
-       実寸は .measuring でシートを自然な高さに戻して測る（固定高さのままの
-       scrollHeight は、表が flex でシートいっぱいに広がるため常時シート高さと
-       同じ値になり、はみ出しを検出できない） */
-    function fitSheetsInDoc(kind, sheets){
-      if(kind === 'plates' || kind === 'slips') return { adjusted:false, overflow:false };
-      var adjusted = false, overflow = false;
+    /* フォールバック：--fit（文字サイズ倍率）による従来の縮小。
+       fitReport で下限12pxに達しても収まらないシート、表を持たないシート
+       （トーナメント表の .pbr）、読み上げ用順位表（.paward）にだけ使う。
+       測定はプレビュー文書の中で、シートを自然な高さに戻して行う */
+    function fitFallbackFit(sheet){
+      var target = sheet.clientHeight;
+      if(!target) return true;
+      var fit = parseFloat(sheet.style.getPropertyValue('--fit')) || 1;
+      sheet.classList.add('measuring');
+      var guard = 0;
+      while(guard++ < 60){
+        var nat = sheet.offsetHeight;
+        if(nat <= target + 2) break;
+        var next = fit * target / Math.max(nat, 1);
+        if(next >= fit - 0.002) next = fit - 0.01;
+        fit = Math.max(0.5, Math.round(next * 1000) / 1000);
+        sheet.style.setProperty('--fit', String(fit));
+        void sheet.offsetHeight;
+        if(fit <= 0.5) break;
+      }
+      var ok = sheet.offsetHeight <= target + 2;
+      sheet.classList.remove('measuring');
+      return ok;
+    }
+    /* プレビュー文書の中の全シートに収まり調整をかける。全シートが
+       収まったかどうかを返す */
+    function fitPreviewSheets(kind, sheets, view){
+      if(kind === 'plates' || kind === 'slips') return true;
+      var allFit = true;
       sheets.forEach(function(sh){
-        var target = sh.clientHeight;
-        if(!target) return;
-        var limit = target * 0.99;
-        var fit = parseFloat(sh.style.getPropertyValue('--fit')) || 1;
-        sh.classList.add('measuring');
-        var guard = 0;
-        while(guard++ < 60){
-          var nat = sh.offsetHeight;
-          if(nat <= limit + 1) break;
-          var next = fit * limit / Math.max(nat, 1);
-          if(next >= fit - 0.002) next = fit - 0.01;
-          fit = Math.max(0.5, Math.round(next * 1000) / 1000);
-          sh.style.setProperty('--fit', String(fit));
-          void sh.offsetHeight;
-          if(fit <= 0.5) break;
+        var table = sh.querySelector('table');
+        var award = !!sh.querySelector('table.paward');
+        var ok;
+        if(table && !award){
+          ok = fitReport(sh, view);
+          if(!ok) ok = fitFallbackFit(sh);
+        } else {
+          ok = fitFallbackFit(sh);
         }
-        var natEnd = sh.offsetHeight;
-        sh.classList.remove('measuring');
-        if(fit < 0.999) adjusted = true;
-        if(natEnd > target + 4) overflow = true;
+        if(!ok) allFit = false;
       });
-      return { adjusted:adjusted, overflow:overflow };
+      return allFit;
     }
     function docFontsReady(doc){
       try { if(doc && doc.fonts && doc.fonts.ready) return doc.fonts.ready; } catch(e){ /* 読めない環境では即時続行 */ }
@@ -3110,108 +3150,110 @@
       var st = document.getElementById('printCss');
       return st ? st.textContent : '';
     }
-    /* 独立文書（srcdoc）を作る。@page はその印刷物の向き専用の1つだけを入れる。
-       forCapture=true は PDF 生成専用の撮影ドキュメント用：viewport メタを
-       入れない（撮影寸法が端末の表示幅に引っ張られないようにする）と、
-       撮影に不要な影を落とす */
-    function buildPrintDocument(kind, forCapture){
+    /* 独立文書（srcdoc）を組み立てる（GPT版の文書骨格：doctype／head内に
+       charset・viewport・title・style／body class="pdoc" にシート群）。
+       @page はその印刷物の向き専用の1つだけを入れる（余白12mm、プレートは0）。
+       画面表示用の margin・box-shadow は文書側には付けない（影は #pvFrame
+       自身のCSSで付いている） */
+    function buildPrintDocument(kind){
       var portrait = !!PV_PORTRAIT[kind];
       var plates = kind === 'plates';
       var pageCss = '@page{ size:A4 ' + (portrait ? 'portrait' : 'landscape') + '; margin:' + (plates ? '0' : '12mm') + '; }' +
         'html,body{ margin:0; padding:0; background:#fff; }' +
-        '.pdoc .sheet, .pdoc .gtsheet{ page-break-after:always; break-after:page; margin:0 auto; }' +
+        '.pdoc .sheet, .pdoc .gtsheet{ page-break-after:always; break-after:page; }' +
         '.pdoc .sheet:last-child, .pdoc .gtsheet:last-child{ page-break-after:auto; break-after:auto; }' +
         '.pdoc .plate{ page-break-after:always; break-after:page; }' +
         '.pdoc .plate:last-child{ page-break-after:auto; break-after:auto; }' +
-        '@media screen{ body{ background:#fff; } .pdoc .sheet, .pdoc .gtsheet, .pdoc .plate{ margin:0 auto 10px; box-shadow:0 1px 6px rgba(0,0,0,.25); } }';
+        '@media print{ body{ margin:0; } .pdoc .sheet, .pdoc .gtsheet{ break-inside:avoid; } }';
       var sheetsHTML = currentSheets.map(function(sh){ return sh.outerHTML; }).join('\n');
       return '<!doctype html><html lang="ja"><head><meta charset="utf-8">' +
-        (forCapture ? '' : '<meta name="viewport" content="width=device-width, initial-scale=1">') +
+        '<meta name="viewport" content="width=device-width, initial-scale=1">' +
         '<title>' + pdfFileName(kind) + '</title>' +
         '<style>' + printCssText() + '\n' + pageCss + '</style>' +
-        (forCapture ? '<style>.pdoc .sheet,.pdoc .gtsheet,.pdoc .plate{box-shadow:none !important}</style>' : '') +
         '</head>' +
         '<body class="pdoc">' + sheetsHTML + '</body></html>';
     }
-    function measureFrame(){
-      var frame = document.getElementById('pvFrame');
-      if(!frame) return;
-      var doc = null;
-      try { doc = frame.contentDocument; } catch(e){ doc = null; }
-      if(!doc || !doc.body) return;
-      var w = Math.max(doc.body.scrollWidth, doc.documentElement.scrollWidth);
-      var h = Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight);
-      frame.style.width = w + 'px';
-      frame.style.height = h + 'px';
-      frame.setAttribute('data-w', w);
-      frame.setAttribute('data-h', h);
-      fitPrintView();
+    /* シートの自然なピクセル寸法（96dpi換算、種別から決まる固定値）。
+       横＝1032×703px（273×186mm）／縦＝703×1032px（186×273mm）／
+       プレート＝1123×794px（297×210mm） */
+    function sheetPxSize(kind){
+      if(kind === 'plates') return { w:1123, h:794 };
+      if(PV_PORTRAIT[kind]) return { w:703, h:1032 };
+      return { w:1032, h:703 };
     }
     function setPreview(kind){
       var frame = document.getElementById('pvFrame');
       if(!frame) return;
+      previewReady = false;
+      var px = sheetPxSize(kind);
+      frameNatW = px.w;
+      frameNatH = px.h * Math.max(1, currentSheets.length);
+      frame.setAttribute('width', String(frameNatW));
+      frame.setAttribute('height', String(frameNatH));
+      frame.style.width = frameNatW + 'px';
+      frame.style.height = frameNatH + 'px';
+      frame.setAttribute('data-w', String(frameNatW));
+      frame.setAttribute('data-h', String(frameNatH));
+      fitPrintView();
       frame.onload = function(){
-        try {
-          var doc = frame.contentDocument;
-          if(!doc || !doc.body) return;
-          measureFrame();
-          /* フォント読み込み完了後に、撮影先の文書の中で実測し直して収める。
-             読み込み直後は代替フォントの行高で測ってしまい、実際の撮影で
-             下端が切れることがあるため、ここで合わせ直す */
-          docFontsReady(doc).then(function(){
-            if(currentPrintKind !== kind) return;
-            var list = doc.querySelectorAll('.sheet, .gtsheet, .plate');
-            var res = fitSheetsInDoc(kind, Array.prototype.slice.call(list));
-            measureFrame();
-            if(kind !== 'plates' && kind !== 'slips'){
-              pvSetStatus('pvFitStatus', res.overflow
-                ? '一部のシートが、用紙1枚に収まりきっていません。文字サイズは最小まで自動調整済みです。'
-                : res.adjusted
-                  ? '文字サイズを自動調整して、全シートを用紙1枚に収めました。'
-                  : '全シートが、読みやすい大きさのまま用紙1枚に収まっています。');
-            }
-          });
-        } catch(e){ /* srcdoc の読み込み直後は測れないことがある。その場合は次回のリサイズで合わせる */ }
+        var doc = null, view = null;
+        try { doc = frame.contentDocument; view = frame.contentWindow; } catch(e){ doc = null; }
+        if(!doc || !doc.body || !view) return;
+        /* フォント読み込み完了後に、プレビュー文書の中でシートごとに収める */
+        docFontsReady(doc).then(function(){
+          if(currentPrintKind !== kind) return;
+          var list = Array.prototype.slice.call(doc.querySelectorAll('.sheet, .gtsheet, .plate'));
+          var allFit = fitPreviewSheets(kind, list, view);
+          previewReady = true;
+          if(kind === 'plates' || kind === 'slips'){
+            pvSetStatus('pvFitStatus', 'A4 ' + list.length + '枚のプレビューです。');
+          } else {
+            pvSetStatus('pvFitStatus', allFit
+              ? 'A4 ' + list.length + '枚のプレビューです。'
+              : '文字を読める大きさで1枚に収められませんでした。長いチーム名などをご確認ください。');
+          }
+          if(isAppleMobile()){
+            /* iPhone/iPad：プレビューを開いた時点でPDFを先に生成しておく */
+            pvSetStatus('pvPdfStatus', '印刷用PDFを作成しています…');
+            preparePdf(kind).then(function(){
+              if(currentPrintKind !== kind) return;
+              pvSetStatus('pvPdfStatus', '印刷用PDFの準備ができました。「紙に印刷」を押すと共有画面が出るので、そこで「プリント」を選んでください。');
+            }).catch(function(){
+              if(currentPrintKind !== kind) return;
+              pvSetStatus('pvPdfStatus', '印刷用PDFの先行作成に失敗しました。「紙に印刷」を押すと、その場で作成します。');
+            });
+          } else {
+            pvSetStatus('pvPdfStatus', 'パソコンでは「紙に印刷」で、このプレビューだけが印刷されます。');
+          }
+        });
       };
       frame.srcdoc = buildPrintDocument(kind);
     }
-    /* プレビュー（iframe）を画面幅いっぱいに縮小表示し、ステージの高さを合わせる */
+    /* プレビュー（iframe）を画面幅いっぱいに縮小表示し、ステージの高さを合わせる。
+       サイズは実測ではなく、種別から決まる自然寸法を使う */
     function fitPrintView(){
       var pv = document.getElementById('printView');
       var stage = document.getElementById('pvStage');
       var wrap = document.getElementById('pvScaleWrap');
       var frame = document.getElementById('pvFrame');
       if(!pv || !stage || !wrap || !frame || pv.classList.contains('hidden')) return;
-      var w = parseFloat(frame.getAttribute('data-w') || '0');
-      var h = parseFloat(frame.getAttribute('data-h') || '0');
+      var w = frameNatW, h = frameNatH;
       if(!w || !h) return;
       var avail = stage.clientWidth - 12;
       if(!avail) return;
-      var s = avail / w;
+      var s = Math.max(0.1, Math.min(1, avail / w));
       wrap.style.width = w + 'px';
       wrap.style.height = h + 'px';
       wrap.style.transform = 'scale(' + s + ')';
       stage.style.height = Math.ceil(h * s) + 'px';
     }
     window.addEventListener('resize', fitPrintView);
-    /* ============ PDFの自前生成（JPEGページを組み立てる） ============ */
-    function canvasJpegBytes(cv){
-      return new Promise(function(res, rej){
-        if(cv.toBlob){
-          cv.toBlob(function(b){
-            if(!b){ rej(new Error('jpeg')); return; }
-            b.arrayBuffer().then(function(ab){ res(new Uint8Array(ab)); }, rej);
-          }, 'image/jpeg', 0.92);
-        } else {
-          var bin = atob(cv.toDataURL('image/jpeg', 0.92).split(',')[1]);
-          var u8 = new Uint8Array(bin.length);
-          for(var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-          res(u8);
-        }
-      });
-    }
-    /* pages: [{data:Uint8Array(JPEG), w, h(ピクセル), pw, ph(ページ pt), x, y, cw, ch(配置 pt)}] */
-    function assemblePdf(pages){
+    /* ============ PDFの組み立て（GPT版 pdfFromJpegs） ============
+       ページオブジェクト番号は 1=Catalog、2=Pages、3+i*3=Page、+1=Image、
+       +2=Contents。MediaBox は A4実寸（横841.89×595.276pt／縦595.276×
+       841.89pt）。画像は JPEG で、配置は margin（34.02pt＝12mm）ぶん内側。
+       チームプレートだけは全面配置（margin 0、full フラグ） */
+    function pdfFromJpegs(pages){
       var enc = new TextEncoder();
       var parts = [], offsets = [], offset = 0;
       function pushStr(s){ var u = enc.encode(s); parts.push(u); offset += u.length; }
@@ -3223,18 +3265,21 @@
       beginObj(1); pushStr('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
       beginObj(2); pushStr('<< /Type /Pages /Kids [' + kids + '] /Count ' + n + ' >>\nendobj\n');
       pages.forEach(function(pg, i){
-        var pageNum = 3 + i * 3, contNum = pageNum + 1, imgNum = pageNum + 2;
+        var pageNum = 3 + i * 3, imgNum = pageNum + 1, contNum = pageNum + 2;
+        var w = pg.pw, h = pg.ph, margin = 34.02;
         beginObj(pageNum);
-        pushStr('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pg.pw.toFixed(2) + ' ' + pg.ph.toFixed(2) + ']' +
-          ' /Resources << /XObject << /Im0 ' + imgNum + ' 0 R >> >> /Contents ' + contNum + ' 0 R >>\nendobj\n');
-        var content = 'q\n' + pg.cw.toFixed(2) + ' 0 0 ' + pg.ch.toFixed(2) + ' ' + pg.x.toFixed(2) + ' ' + pg.y.toFixed(2) + ' cm\n/Im0 Do\nQ\n';
-        beginObj(contNum);
-        pushStr('<< /Length ' + content.length + ' >>\nstream\n' + content + 'endstream\nendobj\n');
+        pushStr('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + w.toFixed(2) + ' ' + h.toFixed(2) + ']' +
+          ' /Resources << /XObject << /Im ' + imgNum + ' 0 R >> >> /Contents ' + contNum + ' 0 R >>\nendobj\n');
         beginObj(imgNum);
         pushStr('<< /Type /XObject /Subtype /Image /Width ' + pg.w + ' /Height ' + pg.h +
           ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + pg.data.length + ' >>\nstream\n');
         pushBytes(pg.data);
         pushStr('\nendstream\nendobj\n');
+        var content = pg.full
+          ? 'q ' + w.toFixed(2) + ' 0 0 ' + h.toFixed(2) + ' 0 0 cm /Im Do Q\n'
+          : 'q ' + (w - 2 * margin).toFixed(2) + ' 0 0 ' + (h - 2 * margin).toFixed(2) + ' ' + margin.toFixed(2) + ' ' + margin.toFixed(2) + ' cm /Im Do Q\n';
+        beginObj(contNum);
+        pushStr('<< /Length ' + content.length + ' >>\nstream\n' + content + 'endstream\nendobj\n');
       });
       var xrefPos = offset;
       var total = 3 + n * 3;
@@ -3248,164 +3293,78 @@
       pushStr('trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n');
       return new Blob(parts, { type:'application/pdf' });
     }
-    /* PDF 生成専用の撮影ドキュメントを用意する。プレビュー用 iframe は
-       縮小 transform（pvScaleWrap）の中にあり、サイズも実測依存のため、
-       そのまま撮影すると iPhone Safari では画面表示側のレイアウト確定
-       タイミングに引きずられて、シートがページより大きく描かれて右端が
-       切れたり、スリップ同士が縦に重なったりする（実機で確認済みの不具合）。
-       そこで撮影は画面表示から完全に切り離し、画面外に置いた専用 iframe
-       （#capFrame）の中でレイアウトを確定させてから撮る */
-    function createCaptureDoc(kind){
-      var old = document.getElementById('capFrame');
-      if(old && old.parentNode) old.parentNode.removeChild(old);
-      var frame = document.createElement('iframe');
-      frame.id = 'capFrame';
-      frame.style.position = 'absolute';
-      frame.style.left = '-10000px';
-      frame.style.top = '0';
-      frame.style.border = '0';
-      var portrait = !!PV_PORTRAIT[kind];
-      var sheetH = kind === 'plates' ? 794 : (portrait ? 1032 : 703);
-      frame.style.width = (portrait ? 800 : 1200) + 'px';
-      frame.style.height = (currentSheets.length * (sheetH + 12) + 40) + 'px';
-      document.body.appendChild(frame);
-      return new Promise(function(resolve, reject){
-        var done = false;
-        var timer = setTimeout(function(){
-          if(done) return;
-          done = true;
-          reject(new Error('capture load timeout'));
-        }, 15000);
-        frame.addEventListener('load', function(){
-          if(done) return;
-          done = true;
-          clearTimeout(timer);
-          var doc = null;
-          try { doc = frame.contentDocument; } catch(e){ doc = null; }
-          if(!doc || !doc.body){ reject(new Error('capture doc unavailable')); return; }
-          docFontsReady(doc).then(function(){
-            var sheets = Array.prototype.slice.call(doc.querySelectorAll('.sheet, .gtsheet, .plate'));
-            fitSheetsInDoc(kind, sheets);
-            var maxW = 0;
-            sheets.forEach(function(sh){ if(sh.offsetWidth > maxW) maxW = sh.offsetWidth; });
-            if(maxW) frame.style.width = maxW + 'px';
-            frame.style.height = doc.body.scrollHeight + 'px';
-            requestAnimationFrame(function(){
-              requestAnimationFrame(function(){
-                setTimeout(function(){
-                  resolve({ frame:frame, doc:doc, sheets:sheets });
-                }, 150);
-              });
-            });
-          }, reject);
-        });
-        frame.srcdoc = buildPrintDocument(kind, true);
-      });
-    }
-    /* 1シート＝必ず1ページ。各シートを撮影専用ドキュメント（createCaptureDoc）
-       の中で html2canvas（scale 2）で画像化し、ページサイズ（MediaBox）は
-       シートの向きに合わせたA4（横＝841.89×595.276pt／縦＝595.276×841.89pt）
-       にして、画像はプレート以外は余白12mm（34.02pt）ぶん内側に置く
-       （x=34.02, y=34.02, cw=pw−68.03, ch=ph−68.03）。プレートは
-       従来どおりページ全面にぴったり置く（余白なし）。
-       撮影に失敗したら黙って別経路にフォールバックせず reject し、
-       ensurePdf 側の既存のエラー表示に乗せる */
-    function generatePdfBlob(kind){
-      if(!window.html2canvas) return Promise.reject(new Error('html2canvas not loaded'));
+    /* PDF生成（GPT版 preparePdf）：プレビュー表示中の iframe の中のシート要素を
+       そのまま html2canvas で撮影する（別文書は作らない）。生成した File は
+       キャッシュし、生成中は同じ Promise を返す */
+    function preparePdf(kind){
+      if(pdfFile) return Promise.resolve(pdfFile);
+      if(pdfTask) return pdfTask;
+      if(!window.html2canvas){ pdfTask = null; return Promise.reject(new Error('html2canvas not loaded')); }
+      var frame = document.getElementById('pvFrame');
+      var doc = null;
+      try { doc = frame ? frame.contentDocument : null; } catch(e){ doc = null; }
+      if(!doc || !doc.body){ pdfTask = null; return Promise.reject(new Error('preview unavailable')); }
+      var sheets = Array.prototype.slice.call(doc.querySelectorAll('.sheet, .gtsheet, .plate'));
+      if(!sheets.length){ pdfTask = null; return Promise.reject(new Error('empty')); }
       var portrait = !!PV_PORTRAIT[kind];
       var plates = kind === 'plates';
       var pw = portrait ? 595.276 : 841.89;
       var ph = portrait ? 841.89 : 595.276;
-      return createCaptureDoc(kind).then(function(cap){
-        var capWin = cap.doc.defaultView;
+      if(plates){ pw = 841.89; ph = 595.276; }
+      pdfTask = (function(){
         var pages = [];
         var chain = Promise.resolve();
-        cap.sheets.forEach(function(sh){
+        sheets.forEach(function(sh){
           chain = chain.then(function(){
-            return window.html2canvas(sh, {
-              scale:2, backgroundColor:'#ffffff', logging:false,
-              width: sh.offsetWidth, height: sh.offsetHeight,
-              windowWidth: capWin.innerWidth, windowHeight: capWin.innerHeight
-            }).then(function(cv){
-              return canvasJpegBytes(cv).then(function(data){
-                pages.push(plates
-                  ? { data:data, w:cv.width, h:cv.height, pw:pw, ph:ph, x:0, y:0, cw:pw, ch:ph }
-                  : { data:data, w:cv.width, h:cv.height, pw:pw, ph:ph, x:34.02, y:34.02, cw:pw - 68.03, ch:ph - 68.03 });
-              });
+            return window.html2canvas(sh, { scale:2, backgroundColor:'#ffffff', logging:false }).then(function(cv){
+              var bin = atob(cv.toDataURL('image/jpeg', 0.94).split(',')[1]);
+              var data = new Uint8Array(bin.length);
+              for(var bi = 0; bi < bin.length; bi++) data[bi] = bin.charCodeAt(bi);
+              pages.push({ data:data, w:cv.width, h:cv.height, pw:pw, ph:ph, full:plates });
             });
           });
         });
         return chain.then(function(){
           if(!pages.length) throw new Error('empty');
-          return assemblePdf(pages);
+          var blob = pdfFromJpegs(pages);
+          pdfFile = new File([blob], pdfFileName(kind), { type:'application/pdf' });
+          pdfTask = null;
+          return pdfFile;
         });
-      }).then(function(blob){
-        var f = document.getElementById('capFrame');
-        if(f && f.parentNode) f.parentNode.removeChild(f);
-        return blob;
-      }, function(err){
-        var f = document.getElementById('capFrame');
-        if(f && f.parentNode) f.parentNode.removeChild(f);
-        throw err;
-      });
+      })().then(function(f){ return f; }, function(err){ pdfTask = null; throw err; });
+      return pdfTask;
     }
-    function ensurePdf(kind){
-      if(pdfBlobCache) return Promise.resolve(pdfBlobCache);
-      if(pdfBusy) return Promise.reject(new Error('busy'));
-      pdfBusy = true;
-      return generatePdfBlob(kind).then(function(blob){
-        pdfBusy = false;
-        pdfBlobCache = blob;
-        if(pdfUrlCache) URL.revokeObjectURL(pdfUrlCache);
-        pdfUrlCache = URL.createObjectURL(blob);
-        return blob;
-      }, function(err){ pdfBusy = false; throw err; });
-    }
-    /* 共有画面（Web Share API）でPDFファイルを出す。対応しない環境では
-       ダウンロード／新規表示にフォールバックする */
-    function shareOrDownloadPdf(kind){
-      return ensurePdf(kind).then(function(blob){
-        var fname = pdfFileName(kind);
-        var file = null;
-        try { file = new File([blob], fname, { type:'application/pdf' }); } catch(e){ file = null; }
-        if(file && navigator.canShare && navigator.share){
-          var data = { files:[file] };
-          if(navigator.canShare(data)){
-            return navigator.share(data).then(function(){ return 'shared'; }, function(err){
-              if(err && err.name === 'AbortError') return 'aborted';
-              downloadPdf(fname);
-              return 'download';
-            });
-          }
-        }
-        downloadPdf(fname);
-        return 'download';
-      });
-    }
-    function downloadPdf(fname){
-      if(!pdfUrlCache) return;
-      var a = document.createElement('a');
-      a.href = pdfUrlCache;
-      a.download = fname;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function(){ if(a.parentNode) a.parentNode.removeChild(a); }, 400);
-    }
-    /* 「紙に印刷」：iPhone/iPad は生成済みPDFを共有画面に出し、利用者が
-       共有画面で「プリント」を選ぶ。パソコンは iframe の中身だけを印刷する */
+    /* 「紙に印刷」（GPT版 printAction の流れ）：準備が終わっていない場合は
+       その旨を出す。パソコンでは iframe の contentWindow に focus して
+       print()。iPhone/iPad では生成済みの PDF File を共有画面に出し、
+       AbortError はキャンセル扱い、それ以外の失敗時は PDF を開く */
     function onPrintButton(){
       var kind = currentPrintKind;
       if(!kind) return;
-      if(isIOSDevice()){
+      if(!previewReady){
+        pvSetStatus('pvPdfStatus', 'プレビューを準備中です。表示完了後にもう一度押してください。');
+        return;
+      }
+      if(isAppleMobile()){
         pvSetStatus('pvPdfStatus', 'PDFを共有画面に出しています…');
-        shareOrDownloadPdf(kind).then(function(mode){
-          pvSetStatus('pvPdfStatus', mode === 'shared'
-            ? '共有画面を出しました。共有画面で「プリント」を選ぶと、向き・大きさそのままで印刷できます。'
-            : mode === 'aborted'
-              ? '共有がキャンセルされました。もう一度「紙に印刷」を押すと共有画面が出ます。'
-              : 'PDFを表示／保存しました。そのPDFから「プリント」を選ぶと、向き・大きさそのままで印刷できます。');
-        }).catch(function(){
-          pvSetStatus('pvPdfStatus', 'PDFの作成に失敗しました。ページを開き直して、もう一度お試しください。');
+        preparePdf(kind).then(function(file){
+          if(!navigator.share) throw new Error('share unavailable');
+          return navigator.share({ files:[file], title:'帳票を印刷' }).then(function(){
+            pvSetStatus('pvPdfStatus', '共有画面を出しました。共有画面で「プリント」を選ぶと、向き・大きさそのままで印刷できます。');
+          });
+        }).catch(function(err){
+          if(err && err.name === 'AbortError'){
+            pvSetStatus('pvPdfStatus', '共有がキャンセルされました。もう一度「紙に印刷」を押すと共有画面が出ます。');
+            return;
+          }
+          /* 共有に失敗したときは PDF を開く形にフォールバックする */
+          if(pdfFile){
+            var url = URL.createObjectURL(pdfFile);
+            window.open(url, '_blank');
+            pvSetStatus('pvPdfStatus', 'PDFを開きました。そのPDFから「プリント」を選ぶと、向き・大きさそのままで印刷できます。');
+          } else {
+            pvSetStatus('pvPdfStatus', 'PDFの作成に失敗しました。ページを開き直して、もう一度お試しください。');
+          }
         });
       } else {
         var frame = document.getElementById('pvFrame');
@@ -3419,61 +3378,55 @@
         }
       }
     }
-    /* 「PDFを保存」：共有（ファイルの保存先を選べる）かダウンロードで渡す */
+    /* 「PDFを保存」（GPT版 savePdf）：preparePdf の結果をダウンロードさせる */
     function onSavePdfButton(){
       var kind = currentPrintKind;
       if(!kind) return;
+      if(!previewReady){
+        pvSetStatus('pvPdfStatus', 'プレビューを準備中です。表示完了後にもう一度押してください。');
+        return;
+      }
       pvSetStatus('pvPdfStatus', 'PDFを作成しています…');
-      shareOrDownloadPdf(kind).then(function(mode){
-        pvSetStatus('pvPdfStatus', mode === 'shared'
-          ? '共有画面を出しました。「ファイルに保存」を選ぶとPDFが保存できます。'
-          : mode === 'aborted'
-            ? '共有がキャンセルされました。'
-            : 'PDFのダウンロードを開始しました。');
+      preparePdf(kind).then(function(file){
+        var url = URL.createObjectURL(file);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function(){
+          if(a.parentNode) a.parentNode.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 400);
+        pvSetStatus('pvPdfStatus', 'PDFのダウンロードを開始しました。');
       }).catch(function(){
         pvSetStatus('pvPdfStatus', 'PDFの作成に失敗しました。ページを開き直して、もう一度お試しください。');
       });
     }
     /* 印刷専用表示を開く：通常画面は丸ごと消え、その印刷物だけが独立文書の
-       プレビュー（iframe）で表示される */
+       プレビュー（iframe）で表示される。ステータスはプレビュー側の fit 結果で出す */
     function doPrint(kind){
       currentPrintKind = kind;
-      pdfBlobCache = null;
-      if(pdfUrlCache){ URL.revokeObjectURL(pdfUrlCache); pdfUrlCache = null; }
+      pdfFile = null;
+      pdfTask = null;
+      previewReady = false;
       buildPrint(kind);
       currentSheets = collectSheets(kind);
       fitPlateNames();
-      var fit = fitAllSheets(kind, currentSheets);
       document.getElementById('printView').classList.remove('hidden');
       document.body.classList.add('printmode');
       window.scrollTo(0, 0);
-      pvSetStatus('pvFitStatus',
-        kind === 'plates' || kind === 'slips'
-          ? '各シートは用紙1枚ぴったりの固定サイズで組まれています。'
-          : fit.overflow
-            ? '一部のシートが、用紙1枚に収まりきっていません。文字サイズは最小まで自動調整済みです。'
-            : fit.adjusted
-              ? '文字サイズを自動調整して、全シートを用紙1枚に収めました。'
-              : '全シートが、読みやすい大きさのまま用紙1枚に収まっています。');
+      pvSetStatus('pvFitStatus', 'プレビューを準備中です…');
       pvSetStatus('pvPdfStatus', '');
       setPreview(kind);
-      if(isIOSDevice()){
-        /* iPhone/iPad：プレビューを開いた時点でPDFを先に生成しておく */
-        pvSetStatus('pvPdfStatus', '印刷用PDFを作成しています…');
-        ensurePdf(kind).then(function(){
-          pvSetStatus('pvPdfStatus', '印刷用PDFの準備ができました。「紙に印刷」を押すと共有画面が出るので、そこで「プリント」を選んでください。');
-        }).catch(function(){
-          pvSetStatus('pvPdfStatus', '印刷用PDFの先行作成に失敗しました。「紙に印刷」を押すと、その場で作成します。');
-        });
-      } else {
-        pvSetStatus('pvPdfStatus', 'パソコンでは「紙に印刷」で、このプレビューだけが印刷されます。');
-      }
     }
     function closePrint(){
       currentPrintKind = null;
       currentSheets = [];
-      pdfBlobCache = null;
-      if(pdfUrlCache){ URL.revokeObjectURL(pdfUrlCache); pdfUrlCache = null; }
+      pdfFile = null;
+      pdfTask = null;
+      previewReady = false;
+      frameNatW = 0; frameNatH = 0;
       document.getElementById('printView').classList.add('hidden');
       document.body.classList.remove('printmode');
       var frame = document.getElementById('pvFrame');
