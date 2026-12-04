@@ -622,6 +622,19 @@
       .pdoc .sheet .pbteam .pbtn2{ font-size:calc(12px * var(--fit, 1)); }
       .pdoc .sheet .pbteam .pbts{ font-size:calc(11.5px * var(--fit, 1)); }
       .pdoc .sheet .pbpath{ font-size:calc(10.5px * var(--fit, 1)); margin-top:calc(1.6mm * var(--fit, 1)); padding-top:calc(1.2mm * var(--fit, 1)); }
+      /* セットスコア行・審判行はクラス化し、--fit に連動させて縮むようにする */
+      .pdoc .pbm .pbsets{ font-size:9px; font-weight:700; margin-top:1mm; }
+      .pdoc .pbm .pbref{ font-size:8.5px; color:#444; margin-top:1mm; }
+      .pdoc .sheet .pbm .pbsets{ font-size:calc(9px * var(--fit, 1)); margin-top:calc(1mm * var(--fit, 1)); }
+      .pdoc .sheet .pbm .pbref{ font-size:calc(8.5px * var(--fit, 1)); margin-top:calc(1mm * var(--fit, 1)); }
+      .pdoc .sheet .pbteam .wline{ height:calc(4mm * var(--fit, 1)); margin-top:calc(.6mm * var(--fit, 1)); }
+      /* 上位トーナメントは最も背が高いため、上位シート専用にさらに圧縮する
+         （.pbr.upper のみに効くので、中位・下位シートの fit=1 の見た目は変わらない） */
+      .pdoc .sheet .pbr.upper .pbrcol{ gap:calc(2.2mm * var(--fit, 1)); }
+      .pdoc .sheet .pbr.upper .pbm{ padding:calc(1.4mm * var(--fit, 1)) calc(2mm * var(--fit, 1)); }
+      .pdoc .sheet .pbr.upper .pbteam{ padding:calc(.7mm * var(--fit, 1)) calc(1.5mm * var(--fit, 1)); margin-top:calc(.6mm * var(--fit, 1)); }
+      .pdoc .sheet .pbr.upper .pbteam .wline{ height:calc(2.8mm * var(--fit, 1)); margin-top:calc(.4mm * var(--fit, 1)); }
+      .pdoc .sheet .pbr.upper .pbpath{ margin-top:calc(1mm * var(--fit, 1)); padding-top:calc(.8mm * var(--fit, 1)); }
       .pdoc .sheet table.pprogress th, .pdoc .sheet table.pprogress td{ padding:calc(5px * var(--fit, 1)) calc(7px * var(--fit, 1)); }
       .pdoc .sheet table.ttprint{ font-size:calc(12.5px * var(--fit, 1)); }
       .pdoc .sheet table.ttprint th, .pdoc .sheet table.ttprint td{ padding:calc(5px * var(--fit, 1)) calc(7px * var(--fit, 1)); }
@@ -2543,13 +2556,13 @@
       }
       var h = '<div class="pbm cat-' + ck + '"><div class="pbh"><span class="pbn">' + esc(m.label) + '</span><span>' + esc(m.time) + '・' + COURT_MARK[m.court] + 'コート・' + esc(m.cat) + '</span></div>' +
         row(m.aId, 'a') + row(m.bId, 'b');
-      if(setsText(m)) h += '<div style="font-size:9px;font-weight:700;margin-top:1mm">セットスコア：' + esc(setsText(m)) + '</div>';
+      if(setsText(m)) h += '<div class="pbsets">セットスコア：' + esc(setsText(m)) + '</div>';
       if(dest){
         var oc = s2Outcome(m.s2id);
         h += '<div class="pbpath winpath"><span class="plab">勝者 →</span> ' + esc(dest.win) + (oc ? '：' + esc(teamName(oc.winner)) : '') + '</div>' +
           '<div class="pbpath losepath"><span class="plab">敗者 →</span> ' + esc(dest.lose) + (oc ? '：' + esc(teamName(oc.loser)) : '') + '</div>';
       }
-      h += '<div style="font-size:8.5px;color:#444;margin-top:1mm">審判：' + esc(m.refText || '―') + '</div></div>';
+      h += '<div class="pbref">審判：' + esc(m.refText || '―') + '</div></div>';
       return h;
     }
     function printBracketHTML(matches){
@@ -2562,7 +2575,7 @@
       /* 上位・中位・下位は別シート（1シート＝1ページ）に分ける。
          .brsec がシートの区切りで、collectSheets が区切りごとにシート化する */
       var h = '<div class="brsec"><p class="pnote">太い実線＝勝者の進出先／点線＝敗者の進出先。シード表記の枠は未定枠で、下の線に手書きでチーム名を入れられます。色分け：黄緑＝上位、オレンジ＝中位、青緑＝下位。</p>';
-      h += '<h2>上位トーナメント（総合1〜8位）</h2><div class="pbr">' +
+      h += '<h2>上位トーナメント（総合1〜8位）</h2><div class="pbr upper">' +
         col('準々決勝', ['QF1','QF2','QF3','QF4']) +
         col('準決勝・敗者準決勝', ['SF1','SF2','LS1','LS2']) +
         col('決勝・順位決定戦', ['UF','U3','P5','P7']) + '</div></div>';
@@ -3116,14 +3129,21 @@
         if(nat <= target + 2) break;
         var next = fit * target / Math.max(nat, 1);
         if(next >= fit - 0.002) next = fit - 0.01;
-        fit = Math.max(0.5, Math.round(next * 1000) / 1000);
+        fit = Math.max(0.4, Math.round(next * 1000) / 1000);
         sheet.style.setProperty('--fit', String(fit));
         void sheet.offsetHeight;
-        if(fit <= 0.5) break;
+        if(fit <= 0.4) break;
       }
-      var ok = sheet.offsetHeight <= target + 2;
       sheet.classList.remove('measuring');
-      return ok;
+      /* 最終状態（実レイアウト）でも溢れている場合は、実測しながら追加で縮める。
+         測定状態と最終状態で高さが食い違う端末への安全網 */
+      var guard2 = 0;
+      while(guard2++ < 15 && sheet.scrollHeight > target + 2 && fit > 0.4){
+        fit = Math.max(0.4, Math.round((fit - 0.02) * 1000) / 1000);
+        sheet.style.setProperty('--fit', String(fit));
+        void sheet.offsetHeight;
+      }
+      return sheet.scrollHeight <= target + 2;
     }
     /* プレビュー文書の中の全シートに収まり調整をかける。全シートが
        収まったかどうかを返す */
