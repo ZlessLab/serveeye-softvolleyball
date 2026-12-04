@@ -567,18 +567,18 @@
       .pdoc .plate.cls-b .plate-name, .pdoc .plate.cls-b .plate-pref{ color:#ff7eb0; }
       .pdoc .plate-pref{ width:100%; text-align:center; font-weight:700; line-height:1.25; white-space:nowrap; word-break:keep-all; margin-top:9mm; }
       /* ===== 印刷シート（GPT版方式） =====
-         シートは印刷可能領域ぴったりの固定サイズ（A4横＝279×192mm／
-         A4縦＝192×279mm、@page 余白9mm前提）。中は flex の縦並びで、
+         シートは印刷可能領域ぴったりの固定サイズ（A4横＝273×186mm／
+         A4縦＝186×273mm、@page 余白12mm前提）。中は flex の縦並びで、
          表が残りの高さいっぱいに広がり、はみ出しはシート内に収める。
          このスタイルは印刷専用表示のステージング（#printArea）と、
          プレビュー用 iframe の独立文書（srcdoc）の両方で使う */
       .pdoc{ color:#000; font-size:12px; }
-      .pdoc .sheet{ width:279mm; height:192mm; background:#fff; color:#000;
+      .pdoc .sheet{ width:273mm; height:186mm; background:#fff; color:#000;
         display:flex; flex-direction:column; overflow:hidden; flex:none; }
-      .pdoc .sheet.port{ width:192mm; height:279mm; }
+      .pdoc .sheet.port{ width:186mm; height:273mm; }
       .pdoc .sheet > table, .pdoc .sheet > .pbr{ flex:1 1 auto; }
       .pdoc .sheet table{ height:100%; }
-      .pdoc .gtsheet{ width:192mm; height:279mm; background:#fff; color:#000;
+      .pdoc .gtsheet{ width:186mm; height:273mm; background:#fff; color:#000;
         display:flex; flex-direction:column; overflow:hidden; flex:none; }
       .pdoc .gtsheet > table{ flex:1 1 auto; }
       .pdoc .slipsheet .slipgrid{ flex:1 1 auto; height:100%; grid-template-rows:1fr 1fr; align-content:stretch; }
@@ -684,7 +684,7 @@
         <button class="btn" id="btnSharePrint">紙に印刷</button>
         <button class="btn sub" id="btnSavePdf">PDFを保存</button>
         <button class="btn sub" id="btnClosePrint">戻る</button>
-        <span class="note">印刷専用表示です。シートは用紙の印刷可能領域ぴったりの固定サイズで組まれ、プレビューは独立した文書として表示しています。印刷用PDFでは、1シートがA4判1ページ全面にぴったり収まります（1シート＝1ページ）。iPhone／iPadでは、開いた時点で印刷用PDFを先に作成します。「紙に印刷」を押すと共有画面が出るので、そこで「プリント」を選んでください（向き・大きさがそのまま印刷されます）。パソコンでは「紙に印刷」でプレビューだけが印刷されます。</span>
+        <span class="note">印刷専用表示です。シートは用紙の印刷可能領域ぴったりの固定サイズで組まれ、プレビューは独立した文書として表示しています。印刷用PDFでは、1シートがA4判1ページに、まわりに12mmの余白を空けて収まります（1シート＝1ページ。チームプレートだけは全面に印刷されます）。iPhone／iPadでは、開いた時点で印刷用PDFを先に作成します。「紙に印刷」を押すと共有画面が出るので、そこで「プリント」を選んでください（向き・大きさがそのまま印刷されます）。パソコンでは「紙に印刷」でプレビューだけが印刷されます。</span>
       </div>
       <div class="pvstatus" id="pvFitStatus"></div>
       <div class="pvstatus" id="pvPdfStatus"></div>
@@ -2933,8 +2933,8 @@
     }
     /* ================= 印刷（GPT版方式） =================
        印刷物は「独立したHTML文書」として組み立てる。各シートは印刷可能領域
-       ぴったりの固定サイズ（A4横＝幅279mm×高さ192mm／A4縦＝幅192mm×高さ279mm、
-       @page の余白9mm前提）で、中は flex の縦並び、表が残りの高さいっぱいに
+       ぴったりの固定サイズ（A4横＝幅273mm×高さ186mm／A4縦＝幅186mm×高さ273mm、
+       @page の余白12mm前提）で、中は flex の縦並び、表が残りの高さいっぱいに
        広がり、はみ出しはシート内に収める。
        プレビューは、その独立文書を iframe（srcdoc）に入れて表示し、画面幅に
        合わせて縮小する。表示時に「読みやすい大きさで1枚に収まるか」を実測し、
@@ -3114,7 +3114,7 @@
     function buildPrintDocument(kind){
       var portrait = !!PV_PORTRAIT[kind];
       var plates = kind === 'plates';
-      var pageCss = '@page{ size:A4 ' + (portrait ? 'portrait' : 'landscape') + '; margin:' + (plates ? '0' : '9mm') + '; }' +
+      var pageCss = '@page{ size:A4 ' + (portrait ? 'portrait' : 'landscape') + '; margin:' + (plates ? '0' : '12mm') + '; }' +
         'html,body{ margin:0; padding:0; background:#fff; }' +
         '.pdoc .sheet, .pdoc .gtsheet{ page-break-after:always; break-after:page; margin:0 auto; }' +
         '.pdoc .sheet:last-child, .pdoc .gtsheet:last-child{ page-break-after:auto; break-after:auto; }' +
@@ -3275,7 +3275,9 @@
     /* 1シート＝必ず1ページ。各シートを html2canvas（scale 2）で画像化し、
        ページサイズ（MediaBox）はシートの向きに合わせたA4
        （横＝841.89×595.276pt／縦＝595.276×841.89pt）にして、
-       画像をページ全面にぴったり置く（余白・はみ出し・切れなし） */
+       画像はプレート以外は余白12mm（34.02pt）ぶん内側に置く
+       （x=34.02, y=34.02, cw=pw−68.03, ch=ph−68.03）。プレートは
+       従来どおりページ全面にぴったり置く（余白なし） */
     function generatePdfBlob(kind){
       if(!window.html2canvas) return Promise.reject(new Error('html2canvas not loaded'));
       var portrait = !!PV_PORTRAIT[kind];
@@ -3314,7 +3316,9 @@
                 }
                 return shot.then(function(cv){
                   return canvasJpegBytes(cv).then(function(data){
-                    pages.push({ data:data, w:cv.width, h:cv.height, pw:pw, ph:ph, x:0, y:0, cw:pw, ch:ph });
+                    pages.push(plates
+                      ? { data:data, w:cv.width, h:cv.height, pw:pw, ph:ph, x:0, y:0, cw:pw, ch:ph }
+                      : { data:data, w:cv.width, h:cv.height, pw:pw, ph:ph, x:34.02, y:34.02, cw:pw - 68.03, ch:ph - 68.03 });
                   });
                 });
               });
