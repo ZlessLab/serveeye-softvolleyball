@@ -458,17 +458,17 @@
       /* 得点記入票（A4横・3列×2段＝6試合/枚、切り離して使う） */
       .pdoc .slipgrid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:4mm; }
       .pdoc .slip{ border:1.6px solid #55701f; border-radius:2mm; padding:2.4mm 2.8mm; height:89mm;
-        display:flex; flex-direction:column; break-inside:avoid; page-break-inside:avoid;
+        display:flex; flex-direction:column; break-inside:avoid; page-break-inside:avoid; overflow:hidden;
         -webkit-print-color-adjust:exact; print-color-adjust:exact; }
       /* 記入票の見出し2行（shead／smeta）は行の高さを明示し、flex の圧縮で
          行が潰れて文字が重ならないよう、縮まない固定行として組む。
          baseline 揃えは html2canvas の描画で文字位置がずれることがあるため使わない */
       .pdoc .slip .shead{ display:flex; justify-content:space-between; align-items:flex-start; gap:4px; flex:none;
-        font-size:9.5px; line-height:1.5; min-height:5mm; color:#222; }
+        font-size:9.5px; line-height:1.5; height:5mm; overflow:hidden; color:#222; }
       .pdoc .slip .shead > span{ display:block; line-height:1.5; white-space:nowrap; }
       .pdoc .slip .shead .stitle{ font-weight:800; font-size:10.5px; line-height:1.5; }
       .pdoc .slip .smeta{ display:flex; justify-content:space-between; align-items:center; gap:4px; flex:none;
-        line-height:1.5; min-height:6.2mm; margin:1mm 0 1.6mm;
+        line-height:1.5; height:6.2mm; overflow:hidden; margin:1mm 0 1.6mm;
         border-bottom:2.2px solid #a8dc1e; padding-bottom:1mm; }
       .pdoc .slip .smeta.cat-m{ border-bottom-color:#ffab4a; }
       .pdoc .slip .smeta.cat-l{ border-bottom-color:#14b8a6; }
@@ -477,11 +477,13 @@
       .pdoc .slip .sref{ flex:none; }
       .pdoc .slip table.ssign{ flex:none; }
       .pdoc .slip table{ margin:0; }
-      .pdoc .slip table.stable{ flex:1 1 auto; }
+      .pdoc .slip table.stable{ flex:none; height:45mm; table-layout:fixed; }
+      .pdoc .slip .stable th{ height:6mm; overflow:hidden; }
+      .pdoc .slip .stable th + th{ width:15mm; }
       .pdoc .slip th, .pdoc .slip td{ border:1px solid #555; padding:1px 3px; }
       .pdoc .slip th{ font-size:9px; background:#f0f0f0; text-align:center; }
-      .pdoc .slip td.setc{ width:15mm; height:19mm; }
-      .pdoc .slip td.tmcell{ text-align:left; height:19mm; vertical-align:middle; }
+      .pdoc .slip td.setc{ width:15mm; height:19.5mm; }
+      .pdoc .slip td.tmcell{ text-align:left; height:19.5mm; vertical-align:middle; overflow:hidden; }
       .pdoc .slip .pname{ font-weight:800; font-size:11px; line-height:1.3; overflow-wrap:anywhere; }
       /* 記入票：チーム名の文字自体をクラス色／カテゴリー色にする（印刷でも色が出るよう濃いめの色） */
       .pdoc .slip .pname.pc-s{ color:#b45309; }
@@ -504,14 +506,14 @@
       .pdoc .slip .pbar.pb-a{ background:#3b82f6; }
       .pdoc .slip .pbar.pb-b{ background:#ec4899; }
       .pdoc .slip .wline{ display:block; border-bottom:1px solid #777; height:4.5mm; margin-top:1mm; }
-      .pdoc .slip .sref{ font-size:10px; font-weight:700; margin:2.6mm 0; }
+      .pdoc .slip .sref{ font-size:10px; font-weight:700; margin:2mm 0; height:5.5mm; line-height:5.5mm; overflow:hidden; white-space:nowrap; }
       /* 記入票：第2ステージ票の審判欄も、チーム名欄と同じカテゴリー色にする（順位表記などの未定枠を含む） */
       .pdoc .slip .sref .rname{ font-weight:800; }
       .pdoc .slip .sref .rname.cat-u{ color:#3f6212; }
       .pdoc .slip .sref .rname.cat-m{ color:#9a3412; }
       .pdoc .slip .sref .rname.cat-l{ color:#0f766e; }
       .pdoc .slip .sref .wline{ display:inline-block; width:34mm; height:auto; vertical-align:baseline; margin-left:2mm; }
-      .pdoc .slip .ssign{ table-layout:fixed; }
+      .pdoc .slip .ssign{ table-layout:fixed; height:12mm; }
       .pdoc .slip .ssign td{ height:12mm; font-size:8px; color:#333; text-align:left; vertical-align:top; white-space:nowrap; }
       /* 印刷：時間×コート一覧 */
       .pdoc table.ttprint{ table-layout:fixed; font-size:12.5px; }
@@ -584,10 +586,10 @@
       .pdoc .sheet, .pdoc .gtsheet{ padding:2mm; }
       .pdoc .sheet > h1, .pdoc .sheet > h2, .pdoc .sheet > .pnote, .pdoc .sheet > .psheet-head, .pdoc .sheet > .psheet-title,
       .pdoc .gtsheet > h1, .pdoc .gtsheet > h2, .pdoc .gtsheet > .pnote, .pdoc .gtsheet > .psheet-head, .pdoc .gtsheet > .psheet-title{ flex-shrink:0; }
-      .pdoc .tableArea{ flex:1 1 auto; min-height:0; min-width:0; display:flex; flex-direction:column; }
+      .pdoc .tableArea{ flex:1 1 auto; min-height:0; min-width:0; display:flex; flex-direction:column; overflow:hidden; }
       .pdoc .tableArea > table{ flex:1 1 auto; height:100%; margin-bottom:0; }
       .pdoc .sheet table, .pdoc .gtsheet table{ margin-bottom:0; }
-      .pdoc .slipsheet .slipgrid{ flex:1 1 auto; height:100%; grid-template-rows:1fr 1fr; align-content:stretch; }
+      .pdoc .slipsheet .slipgrid{ flex:1 1 auto; height:100%; grid-template-rows:89mm 89mm; align-content:start; }
       .pdoc .slipsheet .slip{ height:auto; }
       /* 収まりチェック中はシートを自然な高さに戻して実測する */
       .pdoc .sheet.measuring, .pdoc .gtsheet.measuring{ height:auto !important; }
@@ -3158,7 +3160,8 @@
     function buildPrintDocument(kind){
       var portrait = !!PV_PORTRAIT[kind];
       var plates = kind === 'plates';
-      var pageCss = '@page{ size:A4 ' + (portrait ? 'portrait' : 'landscape') + '; margin:' + (plates ? '0' : '12mm') + '; }' +
+      var pageCss = '*{ box-sizing:border-box; }' +
+        '@page{ size:A4 ' + (portrait ? 'portrait' : 'landscape') + '; margin:' + (plates ? '0' : '12mm') + '; }' +
         'html,body{ margin:0; padding:0; background:#fff; }' +
         '.pdoc .sheet, .pdoc .gtsheet{ page-break-after:always; break-after:page; }' +
         '.pdoc .sheet:last-child, .pdoc .gtsheet:last-child{ page-break-after:auto; break-after:auto; }' +
