@@ -816,13 +816,13 @@
     ];
     /* ステージ2：確定スケジュール。a/b/ref は {rank:n} {win:id} {lose:id} {both:id} で表す */
     var S2_DEFS = [
-      {id:'E4', short:'4位対決', name:'エキシビション（4位対決）', cat:'エキシビション', time:'17:00', court:1, a:{rank:4},  b:{rank:11}, ref:[{rank:1},{rank:8}]},
-      {id:'E5', short:'5位対決', name:'エキシビション（5位対決）', cat:'エキシビション', time:'17:00', court:2, a:{rank:5},  b:{rank:12}, ref:[{rank:2},{rank:9}]},
-      {id:'E6', short:'6位対決', name:'エキシビション（6位対決）', cat:'エキシビション', time:'17:00', court:3, a:{rank:6},  b:{rank:13}, ref:[{rank:3}]},
-      {id:'E7', short:'7位対決', name:'エキシビション（7位対決）', cat:'エキシビション', time:'17:00', court:4, a:{rank:7},  b:{rank:14}, ref:[{rank:10}]},
-      {id:'E1', short:'1位対決', name:'エキシビション（1位対決）', cat:'エキシビション', time:'17:30', court:1, a:{rank:1},  b:{rank:8},  ref:[{rank:4},{rank:11}]},
-      {id:'E2', short:'2位対決', name:'エキシビション（2位対決）', cat:'エキシビション', time:'17:30', court:2, a:{rank:2},  b:{rank:9},  ref:[{rank:5},{rank:12}]},
-      {id:'E3', short:'3位対決', name:'エキシビション（3位対決）', cat:'エキシビション', time:'17:30', court:3, a:{rank:3},  b:{rank:10}, ref:[{rank:6},{rank:13}]}
+      {id:'E4', short:'4位対決', name:'エキシビション（4位対決）', cat:'エキシビション', time:'17:00', court:4, a:{rank:4},  b:{rank:11}, ref:[{rank:1},{rank:8}]},
+      {id:'E5', short:'5位対決', name:'エキシビション（5位対決）', cat:'エキシビション', time:'17:00', court:5, a:{rank:5},  b:{rank:12}, ref:[{rank:2},{rank:9}]},
+      {id:'E6', short:'6位対決', name:'エキシビション（6位対決）', cat:'エキシビション', time:'17:00', court:6, a:{rank:6},  b:{rank:13}, ref:[{rank:3}]},
+      {id:'E7', short:'7位対決', name:'エキシビション（7位対決）', cat:'エキシビション', time:'17:00', court:1, a:{rank:7},  b:{rank:14}, ref:[{rank:10}]},
+      {id:'E1', short:'1位対決', name:'エキシビション（1位対決）', cat:'エキシビション', time:'17:30', court:4, a:{rank:1},  b:{rank:8},  ref:[{rank:4},{rank:11}]},
+      {id:'E2', short:'2位対決', name:'エキシビション（2位対決）', cat:'エキシビション', time:'17:30', court:5, a:{rank:2},  b:{rank:9},  ref:[{rank:5},{rank:12}]},
+      {id:'E3', short:'3位対決', name:'エキシビション（3位対決）', cat:'エキシビション', time:'17:30', court:6, a:{rank:3},  b:{rank:10}, ref:[{rank:6},{rank:13}]}
     ];
     /* クラス別総当たりのクラス分け（固定）。Aクラス7チーム・Bクラス7チーム。
        イリザロフ（ab7）は棄権のため、どちらのクラスにも入らない */
@@ -2351,6 +2351,8 @@
         h += '<h3 class="sub">クラス順位（確定済み）</h3>';
         h += '<h3 class="sub">Aクラス</h3>' + standingsTableHTML(ga.flat, ga.stats);
         h += '<h3 class="sub">Bクラス</h3>' + standingsTableHTML(gb.flat, gb.stats);
+        h += '<div class="toolrow"><button class="btn navy" data-act="print" data-p="stage2">エキシビション進行表を印刷</button></div>' +
+          '<p class="note">エキシビションの組み合わせが実名で入った進行表を、そのまま印刷できます。</p>';
         h += '<h3 class="sub">クラス別表彰（総当たり順位で決定。エキシビションは影響しません）</h3><div class="award">';
         [['S', sStandings(matches)], ['A', ga], ['B', gb]].forEach(function(pair){
           var st = pair[1];
