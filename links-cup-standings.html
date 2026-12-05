@@ -4013,11 +4013,19 @@
     try {
       var urlPin = new URLSearchParams(location.search).get('pin');
       if(urlPin){
-        if(urlPin === currentPin()) setAuth('hq', null);
-        else if(!isHQ()){ var urlCourt = courtForPin(urlPin); if(urlCourt) setAuth('court', urlCourt); }
-        var cleanU = new URL(location.href);
-        cleanU.searchParams.delete('pin');
-        history.replaceState(null, '', cleanU.toString());
+        if(urlPin === currentPin()){
+          setAuth('hq', null);
+          /* 本部PINだけはアドレスバーから消す（本部QRは配らない前提） */
+          var cleanU = new URL(location.href);
+          cleanU.searchParams.delete('pin');
+          history.replaceState(null, '', cleanU.toString());
+        } else if(!isHQ()){
+          var urlCourt = courtForPin(urlPin);
+          if(urlCourt) setAuth('court', urlCourt);
+          /* コートPINはアドレスに残す。iPhoneの「ホーム画面に追加」はブラウザと保存領域が別で、
+             アドレスにPINが残っていないとアイコンから開いたときに解除が引き継がれないため。
+             アイコンのアドレスにPINが入っていれば、開くたびにそのコートで解除される */
+        }
       }
     } catch(e){}
     render();
