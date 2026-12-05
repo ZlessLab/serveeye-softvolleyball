@@ -1518,6 +1518,15 @@
       if(m.kind === 'T') s = s.replace('（', '<br>（');
       return s;
     }
+
+    /* 印刷の審判欄：男子貸し手の注記は審判名のあとで改行し、注記自体は途中で割らない */
+    function refPrintHTML(m){
+      var t = m.refText || '―';
+      var marker = '（男子貸し手：';
+      var idx = t.indexOf(marker);
+      if(idx < 0) return esc(t);
+      return esc(t.slice(0, idx)) + '<br><span style="white-space:nowrap">' + esc(marker + t.slice(idx + marker.length)) + '</span>';
+    }
     /* 午後の部（14:30以降）の時間×コート一覧。Sクラスの試合も同じ表に入れて全体が見渡せるようにする */
     function timetableHTML(matches){
       var all = matches.slice();
@@ -2534,7 +2543,7 @@
           return '<span class="rname cat-' + ck + '">' + esc(txt) + '</span>';
         }).join('・');
       } else {
-        refHTML = esc(m.refText || '―');
+        refHTML = refPrintHTML(m);
       }
       return '<div class="slip">' +
         '<div class="shead"><span>2026-12-06　第18回 Links cup</span><span class="stitle">得点記入票</span></div>' +
@@ -2628,7 +2637,7 @@
           h += '<td><div class="ttplab cat-' + ck + '">' + esc(m.label) + '</div>' +
             '<div class="ttpteams">' + vsStackHTML(an, bn) + '</div>' +
             (sc ? '<div class="ttpscore">' + esc(sc) + '</div>' : '') +
-            '<div class="ttpref">審判：' + esc(m.refText || '―') + '</div></td>';
+            '<div class="ttpref">審判：' + refPrintHTML(m) + '</div></td>';
         }
         h += '</tr>';
       });
@@ -2790,7 +2799,7 @@
           var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
           var bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
           h += '<tr><td class="ct">' + m.time + '</td><td class="ct">' + COURT_MARK[m.court] + '</td><td class="tm">' + printLabelHTML(m) + '</td><td class="tm keep">' +
-            vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
+            vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + refPrintHTML(m) + '</td></tr>';
         });
         h += '</tbody></table>' +
           '<p class="pnote">エキシビションはクラス順位の同順位同士の対戦で、順位・表彰には影響しません。表彰は各クラスの総当たり順位の優勝・準優勝です。</p>';
@@ -2830,7 +2839,7 @@
               bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
             }
             srows.push({ t: timeMin(m.time), html: '<tr><td class="ct">' + m.time + '</td><td class="' + (m.kind === 'T' ? 'tm' : 'tm nw') + '">' + printLabelHTML(m, lab) + '</td><td class="tm keep">' +
-              vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>' });
+              vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm keep">' + refPrintHTML(m) + '</td></tr>' });
           });
           if(c <= 3){
             ['11:00','13:00','15:00'].forEach(function(bt){
@@ -2892,7 +2901,7 @@
             var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
             var bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
             h += '<tr><td class="ct">' + m.time + '</td><td class="' + (m.kind === 'T' ? 'tm' : 'tm nw') + '">' + printLabelHTML(m) + '</td><td class="tm keep">' +
-              vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
+              vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + refPrintHTML(m) + '</td></tr>';
           });
           h += '</tbody></table></div>';
         }
