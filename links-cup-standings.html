@@ -1000,7 +1000,7 @@
     var currentView = 'matches';
     var matchFilter = 'all';
     var matchViewMode = 'court'; /* 'court' = コート別（主表示） / 'list' = 時間枠順の一覧 */
-    var viewerTab = 'standings'; /* viewer: standings|rank|courts|stage2 */
+    var viewerTab = 'standings'; /* viewer: standings|rank|courts */
     var viewerClassTab = 'S'; /* viewer standings: S|AB */
     /* 借用試合：コート②③で区分が予選（P）の試合。Sクラスの休憩枠を借りているため本部が入力する */
     function isBorrowedMatch(m){ return !!m && (m.court === 2 || m.court === 3) && m.kind === 'P'; }
@@ -2406,7 +2406,7 @@
         h += '<p class="note">コートPINはコートごとに個別です（初期値：①1801／②1802／③1803／④1804／⑤1805／⑥1806）。各コートのPINは、そのコートの責任者にだけ伝えてください。コートPINを入力すると、そのPINのコートが自動で担当コートになり、担当コートの現在の試合の得点入力・保存・クリアだけができます。本部PINと、他のコートのPINと同じ番号にはできません。変更したPINは共有データに反映され、他の端末の解除にも必要になります。全データをリセットすると、本部PIN・各コートPINとも初期値に戻ります。</p>';
       }
       h += '<h3 class="sub">閲覧用ページ（参加者向け）</h3>' +
-        '<p class="note">参加者に見せるだけのページです。編集ボタン・入力欄・PIN入力は一切なく、「星取表（S／A・Bクラスの切替つき）」「順位」「コートの試合」「エキシビション」のタブでタップして切り替える表示です。クラス順位が確定するまでは順位タブに「暫定」と大きく表示され、確定後は「確定済み」と表示されます。現場で操作している画面をそのまま見せる必要はありません。</p>' +
+        '<p class="note">参加者に見せるだけのページです。編集ボタン・入力欄・PIN入力は一切なく、「星取表（S／A・Bクラスの切替つき）」「順位」「コートの試合」のタブでタップして切り替える表示です。クラス順位が確定するまでは順位タブに「暫定」と大きく表示され、確定後は「確定済み」と表示されます。現場で操作している画面をそのまま見せる必要はありません。</p>' +
         '<div class="toolrow"><a class="btn navy" href="?view=viewer" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">閲覧用ページを開く</a></div>' +
         '<p class="note">閲覧用ページのURLは、このページのURLの末尾に <b>?view=viewer</b> を付けたものです（例：このページのアドレス ＋ ?view=viewer）。QRコードや案内にはそのURLを使ってください。</p>';
       h += '<h3 class="sub">同時・重複入力の防止（当日事故防止）</h3>' +
@@ -3560,7 +3560,7 @@
     }
     function renderViewer(){
       var matches = buildMatches();
-      var tabs = [['standings','星取表'],['rank','順位'],['courts','コートの試合'],['stage2','エキシビション']];
+      var tabs = [['standings','星取表'],['rank','順位'],['courts','コートの試合']];
       var h = '<p class="note" style="margin-top:14px">閲覧専用ページです。ボタンや入力欄はありません。試合結果は自動で更新されます（約10秒ごと）。見たい情報をタブで選んでください。</p>' + legendHTML(true);
       h += '<div class="vtabs" role="tablist">' + tabs.map(function(tb){ return '<button data-vtab="' + tb[0] + '"' + (viewerTab===tb[0] ? ' class="active"' : '') + '>' + tb[1] + '</button>'; }).join('') + '</div>';
       if(viewerTab === 'standings'){
@@ -3591,10 +3591,6 @@
           h += '<tr><td class="match-time" style="text-align:left;font-variant-numeric:tabular-nums">' + esc(m.time) + '</td><td class="match-court" style="text-align:left">' + COURT_MARK[m.court] + '</td><td class="tm match-label">' + esc(m.label) + (isBorrowedMatch(m) ? '（借用枠・本部入力）' : '') + '</td><td class="tm">' + vsStackHTML(an, bn) + '</td><td style="text-align:left;font-weight:700;white-space:nowrap">' + (sc ? setsLinesHTML(m) : '<span style="color:var(--ink2)">―</span>') + '</td><td style="text-align:left;font-size:12px;color:var(--ink2)">' + esc(mt || '') + '</td></tr>';
         });
         h += '</tbody></table></div>';
-        return h;
-      }
-      if(viewerTab === 'stage2'){
-        h += '<h2 class="sec">午後の部 時間×コート一覧（14:30以降）</h2>' + timetableHTML(matches);
         return h;
       }
       /* rank tab */
