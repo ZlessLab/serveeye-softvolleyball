@@ -2405,24 +2405,22 @@
        ボタン一覧が見える配置にする（管理系は「データ」タブに分離） */
     function renderPrint(){
       var h = '<h2 class="sec">印刷</h2>' +
-        '<h3 class="sub">A4印刷</h3><div class="toolrow">' +
-        '<button class="btn navy" data-act="print" data-p="standings">星取表を印刷</button>' +
-        '<button class="btn navy" data-act="print" data-p="schedule">対戦表（コート別予定表）を印刷</button>' +
+        '<h3 class="sub">大会当日に使う</h3><div class="toolrow">' +
         '<button class="btn navy" data-act="print" data-p="slips">得点記入票を印刷</button>' +
-        '<button class="btn navy" data-act="print" data-p="stage2">クラス順位・エキシビション進行表を印刷</button>' +
-        '<button class="btn navy" data-act="print" data-p="bracket">午後の部 時間×コート一覧を印刷</button>' +
-        '<button class="btn navy" data-act="print" data-p="s2grid">時間×コート一覧を印刷</button>' +
-        '<button class="btn navy" data-act="print" data-p="results">全試合の結果一覧を印刷</button>' +
-        '<button class="btn navy" data-act="print" data-p="plates">チームプレートを印刷</button></div>' +
+        '<button class="btn navy" data-act="print" data-p="schedule">対戦表（コート別予定表）を印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="plates">チームプレートを印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="stage2">エキシビション進行表を印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="awardFinal">最終順位（読み上げ用）を印刷</button></div>' +
+        '<p class="note">最終順位（読み上げ用）は、Sクラス・Aクラス・Bクラスの順位が全部入った1冊です（クラス別の読み上げ用ボタンは分けていません）。エキシビション進行表は、エキシビションの組み合わせと審判だけの表です。</p>' +
         '<p class="note">印刷物はすべてこの画面から出せます。ボタンを押すと、その印刷物だけが用紙の印刷可能領域ぴったりの固定サイズのシートで組まれた「印刷専用表示」（独立文書のプレビュー）に切り替わります。表示時に用紙1枚に収まるかを自動で確かめ、収まらないシートは文字サイズを自動調整して収めます。iPhone／iPadでは、開いた時点で印刷用PDFを先に作成し、「紙に印刷」で共有画面を出して、そこで「プリント」を選ぶ形です（向き・大きさがそのまま印刷されます）。パソコンでは「紙に印刷」でプレビューだけが印刷されます。「PDFを保存」ではPDFファイルとして保存できます。用紙の向きは種類ごとに自動で切り替わります：対戦表・結果一覧・読み上げ用順位表はA4縦、それ以外（星取表・記入票・進行表・トーナメント表・時間×コート一覧・チームプレート）はA4横です。</p>' +
         '<p class="note">チームプレートは全23チーム分を、1チームにつきA4横1枚いっぱいで出します。背景は黒、チーム名と県名は参加クラス色（S＝金、A＝青、B＝ピンク）です。チーム名に「（香川）」のような県名の括弧書きが入っている場合は、括弧の前をチーム名の行、括弧部分を下の県名の行に分けて表示します（team Links(S) のような半角のクラス表記は名前の一部としてそのまま1行に出ます）。PDFにも黒い背景がそのまま入ります。パソコンでプレビューから直接印刷するときは、印刷画面で「背景グラフィック」をオンにしてください。</p>' +
         '<p class="note">時間×コート一覧は14:30以降の全コートの予定を1枚で見渡せる表です（Sクラスの試合も含みます）。エキシビションの枠は、クラス順位を確定するとチーム名が入り、確定前は「Aクラス1位」のようなシード表記で出ます。</p>' +
         '<p class="note">得点記入票はA4横に6試合分（3列×2段）で、対戦カードと同じデータから作ります。総当たり42試合の記入票にはチーム名が印字され、エキシビションは対戦チームが決まっている試合は実名、まだ決まっていない試合は「Aクラス1位」などのシード表記＋手書き用の線で出ます。</p>' +
-        '<h3 class="sub">表彰・発表用（読み上げ用順位表）</h3><div class="toolrow">' +
-        '<button class="btn navy" data-act="print" data-p="awardS">Sクラス順位表（読み上げ用）を印刷</button>' +
-        '<button class="btn navy" data-act="print" data-p="awardOverall">A・Bクラス順位（読み上げ用）を印刷</button>' +
-        '<button class="btn navy" data-act="print" data-p="awardFinal">最終順位（読み上げ用）を印刷</button></div>' +
-        '<p class="note">表彰・結果発表の読み上げ専用の印刷物です。いずれもA4縦1枚に、順位の大きい数字・チーム名（クラス色）・成績を上から順に並べ、行の高さと文字をページいっぱいに自動調整します。そのまま上から読み上げれば発表できます。印刷とPDF保存は、他の印刷物と同じく印刷専用表示から行えます。<br>・Sクラス順位表：最終順位1〜9位（成績は勝敗・取得セット−失セット・得失点差）。1位に「優勝」、2位に「準優勝」が付きます。全36試合が終わるまでは「暫定」と出ます。<br>・A・Bクラス順位：Aクラス・Bクラスそれぞれの総当たり順位（成績は勝敗・セット率・得失点差）に、優勝・準優勝のマークを付けます。総当たりの途中は「暫定」と出ます。<br>・最終順位：Sクラス・Aクラス・Bクラスの最終順位をクラスごとに並べ、優勝・準優勝のマークを付けます。閉会式の結果発表用です（A・Bは総当たりの順位がそのまま最終順位です）。</p>';
+        '<h3 class="sub">記録用（大会が終わってから）</h3><div class="toolrow">' +
+        '<button class="btn navy" data-act="print" data-p="standings">星取表を印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="results">全試合の結果一覧を印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="s2grid">時間×コート一覧を印刷</button></div>' +
+        '<p class="note">記録用の印刷物です。大会当日は使いません。</p>';
       return h;
     }
 
@@ -2783,17 +2781,6 @@
         });
       } else if(kind === 'stage2'){
         area.className = 'pdoc fitmode fillpage';
-        h += '<h2>クラス順位' + (state.overall ? '' : '（暫定）') + '</h2>';
-        [['A','Aクラス'],['B','Bクラス']].forEach(function(pair){
-          var gs = groupStandings(pair[0], matches);
-          h += '<h2>' + pair[1] + '</h2><table><thead><tr><th class="ct">順位</th><th class="tm">チーム</th><th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th></tr></thead><tbody>';
-          gs.flat.forEach(function(f){
-            var s = gs.stats[f.id];
-            h += '<tr><td class="ct">' + f.rank + (f.tied ? '（同率）' : '') + (f.janken ? '（ジャンケン）' : '') + '</td><td class="tm keep">' + esc(teamName(f.id)) + '</td><td>' +
-              s.wins + '</td><td>' + s.losses + '</td><td>' + fmtRatio(s) + '</td><td>' + (s.pf - s.pa > 0 ? '+' : '') + (s.pf - s.pa) + '</td></tr>';
-          });
-          h += '</tbody></table>';
-        });
         h += '<h2>エキシビション 進行表</h2><table class="pprogress"><thead><tr><th class="ct">時刻</th><th class="ct">コート</th><th class="tm">試合</th><th class="tm">対戦</th><th class="tm">結果</th><th class="tm">審判</th></tr></thead><tbody>';
         s2Matches(matches).slice().sort(function(x, y){ var dt = timeMin(x.time) - timeMin(y.time); return dt !== 0 ? dt : x.court - y.court; }).forEach(function(m){
           var sets = getResult(m.key);
@@ -2957,7 +2944,7 @@
     var pdfTask = null;
     var previewReady = false;
     var frameNatW = 0, frameNatH = 0;
-    var PDF_KIND_NAMES = { standings:'星取表', stage2:'クラス順位・エキシビション進行表', schedule:'対戦表（コート別）', bracket:'トーナメント表', s2grid:'時間×コート一覧', slips:'得点記入票', plates:'チームプレート', results:'結果一覧（コート別）', awardS:'Sクラス順位表（読み上げ用）', awardOverall:'A・Bクラス順位（読み上げ用）', awardFinal:'最終順位（読み上げ用）' };
+    var PDF_KIND_NAMES = { standings:'星取表', stage2:'エキシビション進行表', schedule:'対戦表（コート別）', bracket:'トーナメント表', s2grid:'時間×コート一覧', slips:'得点記入票', plates:'チームプレート', results:'結果一覧（コート別）', awardS:'Sクラス順位表（読み上げ用）', awardOverall:'A・Bクラス順位（読み上げ用）', awardFinal:'最終順位（読み上げ用）' };
     function pdfFileName(kind){ return '第18回Links cup ' + (PDF_KIND_NAMES[kind] || '印刷物') + '.pdf'; }
     function isAppleMobile(){
       var ua = navigator.userAgent || '';
