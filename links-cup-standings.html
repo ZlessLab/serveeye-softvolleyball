@@ -3608,7 +3608,7 @@
           var mt = resultMetaText(m.key);
           var badge = m.kind === 'T'
             ? '<span class="cls c-ex">エキシビション</span>'
-            : '<span class="cls c-' + (m.kind === 'S' ? 's' : m.phase.toLowerCase()) + '">' + (m.kind === 'S' ? 'S' : m.phase) + 'クラス</span>';
+            : (function(){ var ck = m.kind === 'S' ? 'S' : classKey(m.aId); return ck ? '<span class="cls c-' + ck.toLowerCase() + '">' + ck + 'クラス</span>' : ''; })();
           h += '<tr><td class="match-time" style="text-align:left;font-variant-numeric:tabular-nums">' + esc(m.time) + '</td><td class="tm"><div style="margin-bottom:3px">' + badge + '</div>' + vsStackHTML(an, bn) + '</td><td style="text-align:left;font-weight:700;white-space:nowrap">' + (sc ? setsLinesHTML(m) : '<span style="color:var(--ink2)">―</span>') + '</td><td style="text-align:left;font-size:12px;color:var(--ink2)">' + esc(mt || '') + '</td></tr>';
         });
         h += '</tbody></table></div>';
