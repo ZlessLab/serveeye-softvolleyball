@@ -2535,8 +2535,8 @@
     function printHQGridHTML(matches){
       function cell(m){
         if(!m) return '<td class="hqempty">―</td>';
-        var an = m.aId ? esc(teamName(m.aId)) : esc(m.aLabel || '未定');
-        var bn = m.bId ? esc(teamName(m.bId)) : esc(m.bLabel || '未定');
+        var an = m.aId ? pnameHTML(teamName(m.aId)) : esc(m.aLabel || '未定');
+        var bn = m.bId ? pnameHTML(teamName(m.bId)) : esc(m.bLabel || '未定');
         var sc = setsText(m);
         var res = sc ? '<span class="hqscore">' + esc(sc) + '</span>' : '<span class="hqbox"></span>';
         return '<td><div class="hqteams">' + an + ' vs ' + bn + '</div>' +
@@ -2594,12 +2594,19 @@
       return ms;
     }
     /* 記入票のチーム欄：チームが決まっていれば実名＋クラス表記、未定ならシード表記＋手書き線 */
+    /* 印刷用：県名（…）の途中で改行させない（「（高／知）」のような割れ防止） */
+    function pnameHTML(name){
+      var n = esc(name);
+      var i = n.indexOf('（');
+      if(i > 0) return n.slice(0, i) + '<span style="white-space:nowrap">' + n.slice(i) + '</span>';
+      return n;
+    }
     function slipTeamCell(id, label, m){
       var catCls = (m && m.kind === 'T') ? catKey(m.cat) : '';
       if(id){
         var c = classKey(id);
         var nameCls = catCls ? 'cat-' + catCls : (c ? 'pc-' + c.toLowerCase() : '');
-        return '<span class="pbar pb-' + (c ? c.toLowerCase() : '') + '"></span><span class="pname' + (nameCls ? ' ' + nameCls : '') + '">' + esc(teamName(id)) + '</span>' +
+        return '<span class="pbar pb-' + (c ? c.toLowerCase() : '') + '"></span><span class="pname' + (nameCls ? ' ' + nameCls : '') + '">' + pnameHTML(teamName(id)) + '</span>' +
           (c ? '<span class="pcls pc-' + c.toLowerCase() + '">' + c + 'クラス</span>' : '');
       }
       var seedCls = catCls ? 'cat-' + catCls : '';
