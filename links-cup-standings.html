@@ -962,6 +962,8 @@
     var saving = false;
     var conflict = false;
     var pendingRemote = null; /* 競合時に届いた最新リモート */
+    var baseState = null;     /* サーバー確認済み revision に対応する state の写し（未送信変更＝pending の算出基準） */
+    var pushRetryCount = 0;   /* 競合マージ→再送の連続回数（上限超えは従来の競合表示にフォールバック） */
     var netOk = true;
     var editing = false;      /* 得点入力中はリモート反映を保留 */
     var currentView = 'matches';
@@ -1562,16 +1564,60 @@
       return h;
     }
     function saveCache(){
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data: state, revision: rev, dirty: dirty })); } catch(e){}
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data: state, revision: rev, dirty: dirty, base: baseState })); } catch(e){}
     }
     function loadCache(){
       try {
         var raw = localStorage.getItem(CACHE_KEY);
         if(!raw) return false;
         var c = JSON.parse(raw);
-        if(c && c.data && c.data.version === 1){ state = c.data; normalizePin(); if(migrateToMethodB()) dirty = true; else dirty = !!c.dirty; rev = c.revision || 0; return true; }
+        if(c && c.data && c.data.version === 1){ state = c.data; normalizePin(); if(migrateToMethodB()) dirty = true; else dirty = !!c.dirty; rev = c.revision || 0; baseState = (c.base && c.base.version === 1) ? c.base : null; refreshDirty(); return true; }
       } catch(e){}
       return false;
+    }
+    function deepCopy(o){ return o == null ? o : JSON.parse(JSON.stringify(o)); }
+    /* state と base（サーバー確認済みの写し）の差分を「変更単位」の一覧で返す。
+       results / resultMeta は試合キー単位、それ以外のトップレベルキーはキー単位で比べる。
+       base が未確定（null）の場合は null を返す（呼び出し側で従来動作にフォールバックする）。 */
+    function pendingUnits(base){
+      if(!base) return null;
+      var units = [];
+      var topKeys = {};
+      Object.keys(state || {}).forEach(function(k){ topKeys[k] = true; });
+      Object.keys(base || {}).forEach(function(k){ topKeys[k] = true; });
+      Object.keys(topKeys).forEach(function(k){
+        if(k === 'results' || k === 'resultMeta') return;
+        if(JSON.stringify(state[k]) !== JSON.stringify(base[k])) units.push({ scope:'top', key:k });
+      });
+      ['results', 'resultMeta'].forEach(function(scope){
+        var a = state[scope] || {}, b = base[scope] || {}, ks = {};
+        Object.keys(a).forEach(function(k){ ks[k] = true; });
+        Object.keys(b).forEach(function(k){ ks[k] = true; });
+        Object.keys(ks).forEach(function(k){
+          if(JSON.stringify(a[k]) !== JSON.stringify(b[k])) units.push({ scope:scope, key:k });
+        });
+      });
+      return units;
+    }
+    /* pending な変更単位を target（リモート状態の写し）へローカル値で上書き適用する。ローカルで消えた単位は target からも消す */
+    function applyUnits(target, units){
+      units.forEach(function(u){
+        if(u.scope === 'top'){
+          if(u.key in state) target[u.key] = deepCopy(state[u.key]);
+          else delete target[u.key];
+        } else {
+          if(!target[u.scope] || typeof target[u.scope] !== 'object') target[u.scope] = {};
+          var src = state[u.scope] || {};
+          if(u.key in src) target[u.scope][u.key] = deepCopy(src[u.key]);
+          else delete target[u.scope][u.key];
+        }
+      });
+    }
+    /* dirty フラグを baseState との差分から再計算する（base 未確定時はフラグをそのまま使う） */
+    function refreshDirty(){
+      var u = pendingUnits(baseState);
+      if(u) dirty = u.length > 0;
+      return dirty;
     }
     function fetchRemote(){
       return fetch(SB_URL + '?id=eq.' + ROW_ID + '&select=data,revision', { headers: sbHeaders() })
@@ -1590,14 +1636,16 @@
     function pushNow(){
       if(conflict || saving || !dirty) { renderSync(); return; }
       saving = true; renderSync();
-      var body = { data: state, revision: rev + 1, updated_at: new Date().toISOString() };
+      var sentData = deepCopy(state); /* 送信する瞬間のスナップショット（送信中の追加変更と区別するため） */
+      var sentRev = rev + 1;
+      var stamp = new Date().toISOString();
       var req;
       if(rev === 0){
         req = fetch(SB_URL, { method:'POST', headers: sbHeaders({ Prefer:'return=representation' }),
-          body: JSON.stringify({ id: ROW_ID, data: body.data, revision: 1, updated_at: body.updated_at }) });
+          body: JSON.stringify({ id: ROW_ID, data: sentData, revision: 1, updated_at: stamp }) });
       } else {
         req = fetch(SB_URL + '?id=eq.' + ROW_ID + '&revision=eq.' + rev, { method:'PATCH',
-          headers: sbHeaders({ Prefer:'return=representation' }), body: JSON.stringify(body) });
+          headers: sbHeaders({ Prefer:'return=representation' }), body: JSON.stringify({ data: sentData, revision: sentRev, updated_at: stamp }) });
       }
       req.then(function(r){
         if(r.status === 409) throw { conflictFetch:true };
@@ -1605,15 +1653,30 @@
         return r.json();
       }).then(function(rows){
         if(rev > 0 && (!rows || !rows.length)) throw { conflictFetch:true };
-        rev = rev + 1;
-        dirty = false; netOk = true;
+        rev = sentRev;
+        baseState = sentData; /* サーバーが保持する内容＝送信スナップショット */
+        netOk = true;
         saving = false;
+        pushRetryCount = 0;
+        refreshDirty(); /* 送信中に追加された変更があれば dirty のまま残す（従来は無条件に消えていた） */
         saveCache(); renderSync();
+        if(dirty) schedulePush(); /* 送信中の追加変更を続けて送る */
       }).catch(function(e){
         saving = false;
         if(e && e.conflictFetch){
+          /* 競合しても変更は破棄しない：最新リモートを取り込み、pending を再適用してから送り直す */
           fetchRemote().then(function(remote){
-            if(remote){ conflict = true; pendingRemote = remote; }
+            if(remote && remote.revision > rev){
+              if(pushRetryCount < 3){
+                pushRetryCount++;
+                mergeRemote(remote);
+              } else {
+                /* 自動マージで収束しない場合だけ、従来の競合表示（手動解決）にフォールバック */
+                conflict = true; pendingRemote = remote;
+              }
+            } else {
+              setTimeout(function(){ if(dirty) pushNow(); }, 3000);
+            }
             renderSync();
           }).catch(function(){ netOk = false; renderSync(); });
         } else {
@@ -1629,8 +1692,34 @@
       var migrated = migrateToMethodB();
       rev = remote.revision;
       dirty = false; conflict = false; pendingRemote = null; netOk = true;
+      baseState = deepCopy(state);
+      pushRetryCount = 0;
       saveCache(); renderSync(); render();
       if(migrated) schedulePush();
+    }
+    /* リモートの新しい状態を取り込みつつ、未送信のローカル変更（pending）を巻き戻さない。
+       pending な変更単位だけをリモート状態の上に再適用し、そのまま送り直す（競合で変更を破棄しない）。
+       baseState が未確定で差分を特定できない場合だけ、従来の競合表示にフォールバックする。 */
+    function mergeRemote(remote){
+      var units = pendingUnits(baseState);
+      if(units === null){
+        if(dirty){ conflict = true; pendingRemote = remote; renderSync(); }
+        else adoptRemote(remote);
+        return;
+      }
+      var merged = deepCopy(remote.data);
+      applyUnits(merged, units);
+      state = merged;
+      normalizePin();
+      var migrated = migrateToMethodB();
+      rev = remote.revision;
+      baseState = deepCopy(remote.data);
+      conflict = false; pendingRemote = null; netOk = true;
+      refreshDirty();
+      if(migrated) dirty = true;
+      saveCache(); renderSync();
+      if(!editing) render();
+      if(dirty) pushNow();
     }
     function pollRemote(){
       if(document.hidden || editing || conflict) return;
@@ -1638,9 +1727,9 @@
         netOk = true;
         if(!remote){ renderSync(); return; }
         if(remote.revision > rev){
-          if(dirty){ conflict = true; pendingRemote = remote; renderSync(); }
+          if(dirty) mergeRemote(remote); /* 未送信の変更は守ったまま取り込む（巻き戻し防止） */
           else adoptRemote(remote);
-        } else if(remote.revision < rev && dirty){ pushNow(); }
+        } else if(dirty && !saving){ pushNow(); /* 同期できていなかった変更を再送する */ }
         renderSync();
       }).catch(function(){ netOk = false; renderSync(); });
     }
@@ -3762,7 +3851,7 @@
               return;
             }
             /* 他の試合だけ変わっていた場合は、リモートを取り込んでから自分の変更を重ねる */
-            if(remote.revision > rev && !dirty){ state = remote.data; normalizePin(); rev = remote.revision; saveCache(); }
+            if(remote.revision > rev && !dirty){ state = remote.data; normalizePin(); rev = remote.revision; baseState = deepCopy(state); saveCache(); }
           }
           if(act === 'clear-card'){
             delete state.results[key];
@@ -4083,7 +4172,7 @@
       netOk = true;
       if(remote){
         if(remote.revision > rev){
-          if(hadCache && dirty){ conflict = true; pendingRemote = remote; }
+          if(hadCache && dirty){ mergeRemote(remote); }
           else adoptRemote(remote);
         } else if(remote.revision < rev){
           dirty = true; pushNow();
