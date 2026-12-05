@@ -232,6 +232,9 @@
       table.st.matchlist td.match-label{ white-space:nowrap; word-break:keep-all; overflow-wrap:normal; }
       table.st.matchlist td.match-time, table.st.matchlist td.match-court{ white-space:nowrap; word-break:keep-all; }
       .tie-badge{ font-size:11px; font-weight:700; color:var(--gold); background:var(--gold-soft); border-radius:4px; padding:0 5px; margin-left:5px; white-space:nowrap; }
+      .award-badge{ font-size:11px; font-weight:800; border-radius:4px; padding:0 5px; margin-left:5px; white-space:nowrap; }
+      .award-badge.gold{ color:#fbbf24; background:rgba(251,191,36,.16); border:1px solid #fbbf24; }
+      .award-badge.silver{ color:#cbd5e1; background:rgba(203,213,225,.14); border:1px solid #94a3b8; }
       .prov{ font-size:11.5px; color:var(--gold); font-weight:700; }
 
       /* 対戦マトリクス（画面用）：左端のチーム名列を固定したまま横スクロールできる */
@@ -1000,7 +1003,7 @@
     var currentView = 'matches';
     var matchFilter = 'all';
     var matchViewMode = 'court'; /* 'court' = コート別（主表示） / 'list' = 時間枠順の一覧 */
-    var viewerTab = 'standings'; /* viewer: standings|rankA|rankB|courts */
+    var viewerTab = 'standings'; /* viewer: standings|courts */
     var viewerClassTab = 'S'; /* viewer standings: S|A|B */
     /* 借用試合：コート②③で区分が予選（P）の試合。Sクラスの休憩枠を借りているため本部が入力する */
     function isBorrowedMatch(m){ return !!m && (m.court === 2 || m.court === 3) && m.kind === 'P'; }
@@ -1851,6 +1854,7 @@
         var champ = opts.champTop && f.rank === 1;
         h += '<tr' + (champ ? ' class="champ"' : '') + '><td class="rk">' + f.rank +
           (f.tied ? '<span class="tie-badge">同率</span>' : '') + (f.janken ? '<span class="tie-badge">ジャンケン</span>' : '') +
+          (opts.awards && f.rank === 1 ? '<span class="award-badge gold">優勝</span>' : '') + (opts.awards && f.rank === 2 ? '<span class="award-badge silver">準優勝</span>' : '') +
           '</td><td class="tm">' + teamNameOnly(f.id) + '</td><td>' + s.wins + '</td><td>' + s.losses + '</td><td>' +
           s.sw + '–' + s.sl + '</td><td>' + fmtRatio(s) + '</td><td>' + (s.pf - s.pa > 0 ? '+' : '') + (s.pf - s.pa) + '</td></tr>';
       });
@@ -2406,7 +2410,7 @@
         h += '<p class="note">コートPINはコートごとに個別です（初期値：①1801／②1802／③1803／④1804／⑤1805／⑥1806）。各コートのPINは、そのコートの責任者にだけ伝えてください。コートPINを入力すると、そのPINのコートが自動で担当コートになり、担当コートの現在の試合の得点入力・保存・クリアだけができます。本部PINと、他のコートのPINと同じ番号にはできません。変更したPINは共有データに反映され、他の端末の解除にも必要になります。全データをリセットすると、本部PIN・各コートPINとも初期値に戻ります。</p>';
       }
       h += '<h3 class="sub">閲覧用ページ（参加者向け）</h3>' +
-        '<p class="note">参加者に見せるだけのページです。編集ボタン・入力欄・PIN入力は一切なく、「星取表（S／A／Bクラスの切替つき）」「Aクラス順位」「Bクラス順位」「コートの試合」のタブでタップして切り替える表示です。クラス順位が確定するまでは順位タブに「暫定」と大きく表示され、確定後は「確定済み」と表示されます。現場で操作している画面をそのまま見せる必要はありません。</p>' +
+        '<p class="note">参加者に見せるだけのページです。編集ボタン・入力欄・PIN入力は一切なく、「星取表（S／A／Bクラスの切替つき）」「コートの試合」のタブでタップして切り替える表示です。クラス順位が確定するまでは順位タブに「暫定」と大きく表示され、確定後は「確定済み」と表示されます。現場で操作している画面をそのまま見せる必要はありません。</p>' +
         '<div class="toolrow"><a class="btn navy" href="?view=viewer" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">閲覧用ページを開く</a></div>' +
         '<p class="note">閲覧用ページのURLは、このページのURLの末尾に <b>?view=viewer</b> を付けたものです（例：このページのアドレス ＋ ?view=viewer）。QRコードや案内にはそのURLを使ってください。</p>';
       h += '<h3 class="sub">同時・重複入力の防止（当日事故防止）</h3>' +
@@ -3567,7 +3571,8 @@
     }
     function renderViewer(){
       var matches = buildMatches();
-      var tabs = [['standings','星取表'],['rankA','Aクラス順位'],['rankB','Bクラス順位'],['courts','コートの試合']];
+      if(viewerTab !== 'standings' && viewerTab !== 'courts') viewerTab = 'standings';
+      var tabs = [['standings','星取表'],['courts','コートの試合']];
       var h = '<p class="note" style="margin-top:14px">閲覧専用ページです。ボタンや入力欄はありません。試合結果は自動で更新されます（約10秒ごと）。見たい情報をタブで選んでください。</p>' + legendHTML(true);
       h += '<div class="vtabs" role="tablist">' + tabs.map(function(tb){ return '<button data-vtab="' + tb[0] + '"' + (viewerTab===tb[0] ? ' class="active"' : '') + '>' + tb[1] + '</button>'; }).join('') + '</div>';
       if(viewerTab === 'standings'){
@@ -3575,12 +3580,14 @@
         h += '<div class="chips"><button data-vclass="S"' + (viewerClassTab==='S' ? ' class="active"' : '') + '>Sクラス</button><button data-vclass="A"' + (viewerClassTab==='A' ? ' class="active"' : '') + '>Aクラス</button><button data-vclass="B"' + (viewerClassTab==='B' ? ' class="active"' : '') + '>Bクラス</button></div>';
         if(viewerClassTab === 'S'){
           var ss = sStandings(matches);
-          h += '<h3 class="sub">Sクラス（9チーム総当たり）' + (ss.complete ? '' : ' <span class="prov">暫定：' + ss.played + ' / 36試合</span>') + '</h3>' + standingsTableHTML(ss.flat, ss.stats, { champTop:true }) +
+          var sAwards = ss.complete && ss.flat.length > 1 && !ss.flat[0].tied && !ss.flat[1].tied;
+          h += '<h3 class="sub">Sクラス（9チーム総当たり）' + (ss.complete ? '' : ' <span class="prov">暫定：' + ss.played + ' / 36試合</span>') + '</h3>' + standingsTableHTML(ss.flat, ss.stats, { champTop:true, awards:sAwards }) +
             '<p class="note">対戦表（マス目）は、行のチームから見た相手ごとの結果です。○＝勝ち、×＝負け、その下にセット数と各セットの点数が出ます。表は横にスクロールできます。</p>' +
             screenMatrixHTML(ss.ids, matches, function(m){ return m.kind === 'S'; });
         } else {
           var vgs = groupStandings(viewerClassTab, matches);
-          h += '<h3 class="sub">' + viewerClassTab + 'クラス' + (vgs.complete ? '' : ' <span class="prov">暫定：' + vgs.played + ' / 21試合</span>') + '</h3>' + standingsTableHTML(vgs.flat, vgs.stats) +
+          var vsuffix = state.overall ? ' <span class="prov">確定済み</span>' : (vgs.complete ? ' <span class="prov">全試合終了・確定待ち</span>' : ' <span class="prov">暫定：' + vgs.played + ' / 21試合</span>');
+          h += '<h3 class="sub">' + viewerClassTab + 'クラス' + vsuffix + '</h3>' + standingsTableHTML(vgs.flat, vgs.stats, { awards: !!state.overall }) +
             screenMatrixHTML(vgs.ids, matches, function(m){ return m.kind === 'P'; });
         }
         return h;
@@ -3597,26 +3604,6 @@
         });
         h += '</tbody></table></div>';
         return h;
-      }
-      /* rank tabs（Aクラス順位・Bクラス順位） */
-      var rankCls = viewerTab === 'rankA' ? 'A' : 'B';
-      h += '<h2 class="sec">' + rankCls + 'クラス順位</h2>';
-      if(state.overall){
-        h += '<div class="confirmed-big">確定済みのクラス順位です</div>';
-      } else {
-        var preAll = allPrelimMatches(matches);
-        h += '<div class="prov-big"><span class="big">暫定順位</span><div class="desc">この順位はまだ確定していません。総当たりの結果が入るたびに変わります。正式なクラス順位は、本部が確認して確定したあとにここへ表示されます。</div></div>' +
-          '<p class="note">総当たり ' + preAll.vm.length + ' / 42試合 入力済み時点の暫定順位です。</p>';
-      }
-      var rgs = groupStandings(rankCls, matches);
-      h += '<h3 class="sub">' + rankCls + 'クラス' + (rgs.complete ? '' : ' <span class="prov">暫定：' + rgs.played + ' / 21試合</span>') + '</h3>' + standingsTableHTML(rgs.flat, rgs.stats);
-      if(state.overall){
-        var rfirst = rgs.complete ? rgs.flat[0] : null;
-        var rsecond = rgs.complete ? rgs.flat[1] : null;
-        h += '<h3 class="sub">' + rankCls + 'クラス表彰</h3><div class="award">' +
-          '<div class="abox"><div class="at">' + rankCls + 'クラス</div>' +
-          '<div class="aline"><span class="lab">優勝</span><span>' + (rfirst ? teamLabel(rfirst.id) : '― 未定 ―') + '</span></div>' +
-          '<div class="aline"><span class="lab">準優勝</span><span>' + (rsecond ? teamLabel(rsecond.id) : '― 未定 ―') + '</span></div></div></div>';
       }
       return h;
     }
