@@ -1005,7 +1005,7 @@
     var matchViewMode = 'court'; /* 'court' = コート別（主表示） / 'list' = 時間枠順の一覧 */
     var viewerTab = 'standings'; /* viewer: standings|courts */
     var viewerClassTab = 'S'; /* viewer standings: S|A|B */
-    var viewerCourtTab = 0; /* viewer courts filter: 0=all, 1-6=court */
+    var viewerCourtTab = 1; /* viewer courts filter: 1-6=court */
     /* 借用試合：コート②③で区分が予選（P）の試合。Sクラスの休憩枠を借りているため本部が入力する */
     function isBorrowedMatch(m){ return !!m && (m.court === 2 || m.court === 3) && m.kind === 'P'; }
     function resultMetaText(key){
@@ -3541,9 +3541,10 @@
     /* ================= 閲覧用ページ（view=viewer） =================
        参加者向けの見せるだけの表示。編集ボタン・入力欄・PIN入力は一切出さない。
        データは通常画面と同じ同期で届き、届くたびに render() 経由で自動更新される */
-    function viewerCourtHTML(matches){
+    function viewerCourtHTML(matches, onlyCourt){
       var h = '<div class="court-grid">';
       for(var court = 1; court <= 6; court++){
+        if(onlyCourt && court !== onlyCourt) continue;
         var queue = courtQueue(matches, court);
         var total = queue.length;
         var doneCnt = queue.filter(function(m){ return !!matchWinner(getResult(m.key)); }).length;
@@ -3594,9 +3595,9 @@
         return h;
       }
       if(viewerTab === 'courts'){
-        h += '<h2 class="sec">各コートの現在の試合</h2>' + viewerCourtHTML(matches);
+        h += '<div class="chips">' + [1,2,3,4,5,6].map(function(c){ return '<button data-vcourt="' + c + '"' + (viewerCourtTab===c ? ' class="active"' : '') + '>' + COURT_MARK[c] + 'コート</button>'; }).join('') + '</div>';
+        h += '<h2 class="sec">' + COURT_MARK[viewerCourtTab] + 'コートの現在の試合</h2>' + viewerCourtHTML(matches, viewerCourtTab);
         h += '<h2 class="sec">試合結果</h2>' +
-          '<div class="chips">' + [0,1,2,3,4,5,6].map(function(c){ return '<button data-vcourt="' + c + '"' + (viewerCourtTab===c ? ' class="active"' : '') + '>' + (c === 0 ? '全部' : COURT_MARK[c] + 'コート') + '</button>'; }).join('') + '</div>' +
           '<div class="tblwrap"><table class="st matchlist"><thead><tr><th style="text-align:left">時刻</th><th style="text-align:left">コート</th><th class="tm">試合</th><th class="tm">対戦</th><th style="text-align:left">結果</th><th style="text-align:left">入力</th></tr></thead><tbody>';
         matches.forEach(function(m){
           if(viewerCourtTab && m.court !== viewerCourtTab) return;
@@ -3966,7 +3967,7 @@
         var vc = e.target.closest('[data-vclass]');
         if(vc){ viewerClassTab = vc.getAttribute('data-vclass'); render(); return; }
         var vk = e.target.closest('[data-vcourt]');
-        if(vk){ viewerCourtTab = parseInt(vk.getAttribute('data-vcourt'), 10) || 0; render(); return; }
+        if(vk){ viewerCourtTab = parseInt(vk.getAttribute('data-vcourt'), 10) || 1; render(); return; }
         var el = e.target.closest('[data-act]');
         if(el) onAction(el.getAttribute('data-act'), el);
       });
