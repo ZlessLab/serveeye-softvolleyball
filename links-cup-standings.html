@@ -1199,7 +1199,9 @@
       var flat = [], rank = 1;
       groups.forEach(function(g){
         g.ids.forEach(function(id, i){
-          flat.push({id:id, rank:rank, tied:g.tied, janken:!!g.janken, groupSize:g.ids.length});
+          /* 解消済みのグループ（直接対決・ジャンケン）は1人ずつ順位を進める。
+             本当に同率のままのグループだけ同じ順位を共有する */
+          flat.push({id:id, rank: g.tied ? rank : rank + i, tied:g.tied, janken:!!g.janken, groupSize:g.ids.length});
         });
         rank += g.ids.length;
       });
@@ -2713,7 +2715,7 @@
         var s = ss.stats[f.id];
         var badge = f.rank === 1 ? '<span class="awbadge gold">優勝</span>'
           : f.rank === 2 ? '<span class="awbadge silver">準優勝</span>' : '';
-        h += '<tr><td class="rk2">' + f.rank + '<span class="rkunit">位</span>' + (f.tied ? '<span class="awtie">同率</span>' : '') + '</td>' +
+        h += '<tr><td class="rk2">' + f.rank + '<span class="rkunit">位</span>' + (f.tied ? '<span class="awtie">同率</span>' : '') + (f.janken ? '<span class="awtie">ジャンケン</span>' : '') + '</td>' +
           '<td class="tm2"><span class="awname tn-s">' + esc(teamName(f.id)) + '</span>' + badge + '</td>' +
           '<td class="st2">' + s.wins + '勝 ' + s.losses + '敗<br>セット ' + s.sw + '–' + s.sl + '<br>得失点差 ' + awardDiff(s) + '</td></tr>';
       });
@@ -2735,7 +2737,7 @@
           var s = gs.stats[f.id];
           var badge = f.rank === 1 ? '<span class="awbadge gold">優勝</span>'
             : f.rank === 2 ? '<span class="awbadge silver">準優勝</span>' : '';
-          h += '<tr><td class="rk2">' + f.rank + '<span class="rkunit">位</span>' + (f.tied ? '<span class="awtie">同率</span>' : '') + '</td>' +
+          h += '<tr><td class="rk2">' + f.rank + '<span class="rkunit">位</span>' + (f.tied ? '<span class="awtie">同率</span>' : '') + (f.janken ? '<span class="awtie">ジャンケン</span>' : '') + '</td>' +
             '<td class="tm2"><span class="awname tn-' + pair[0].toLowerCase() + '">' + esc(teamName(f.id)) + '</span>' + badge + '</td>' +
             '<td class="st2">' + s.wins + '勝 ' + s.losses + '敗<br>セット率 ' + fmtRatio(s) + '<br>得失点差 ' + awardDiff(s) + '</td></tr>';
         });
@@ -2758,7 +2760,7 @@
           var s = gs.stats[f.id];
           var badge = f.rank === 1 ? '<span class="awbadge gold">優勝</span>'
             : f.rank === 2 ? '<span class="awbadge silver">準優勝</span>' : '';
-          h += '<tr><td class="rk2">' + f.rank + '<span class="rkunit">位</span>' + (f.tied ? '<span class="awtie">同率</span>' : '') + '</td>' +
+          h += '<tr><td class="rk2">' + f.rank + '<span class="rkunit">位</span>' + (f.tied ? '<span class="awtie">同率</span>' : '') + (f.janken ? '<span class="awtie">ジャンケン</span>' : '') + '</td>' +
             '<td class="tm2"><span class="awname tn-' + pair[0].toLowerCase() + '">' + esc(teamName(f.id)) + '</span>' + badge + '</td>' +
             '<td class="st2">' + s.wins + '勝 ' + s.losses + '敗<br>セット率 ' + fmtRatio(s) + '<br>得失点差 ' + awardDiff(s) + '</td></tr>';
         });
@@ -2787,7 +2789,7 @@
           h += '<h2>' + pair[1] + '</h2><table><thead><tr><th class="ct">順位</th><th class="tm">チーム</th><th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th></tr></thead><tbody>';
           gs.flat.forEach(function(f){
             var s = gs.stats[f.id];
-            h += '<tr><td class="ct">' + f.rank + (f.tied ? '（同率）' : '') + '</td><td class="tm keep">' + esc(teamName(f.id)) + '</td><td>' +
+            h += '<tr><td class="ct">' + f.rank + (f.tied ? '（同率）' : '') + (f.janken ? '（ジャンケン）' : '') + '</td><td class="tm keep">' + esc(teamName(f.id)) + '</td><td>' +
               s.wins + '</td><td>' + s.losses + '</td><td>' + fmtRatio(s) + '</td><td>' + (s.pf - s.pa > 0 ? '+' : '') + (s.pf - s.pa) + '</td></tr>';
           });
           h += '</tbody></table>';
