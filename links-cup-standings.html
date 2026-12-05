@@ -108,6 +108,7 @@
       td.tm .cls.c-s, .grow .cls.c-s{ color:var(--cls-s); border-color:var(--cls-s); }
       td.tm .cls.c-a, .grow .cls.c-a{ color:var(--cls-a); border-color:var(--cls-a); }
       td.tm .cls.c-b, .grow .cls.c-b{ color:var(--cls-b); border-color:var(--cls-b); }
+      td.tm .cls.c-ex{ color:var(--ink2); border-color:var(--ink2); }
       /* ステージ2カテゴリー別カラー（カード枠とタグ） */
       .card.cat-u{ border-color:rgba(168,220,30,.65); }
       .card.cat-m{ border-color:rgba(255,171,74,.65); }
@@ -3598,14 +3599,17 @@
         h += '<div class="chips">' + [1,2,3,4,5,6].map(function(c){ return '<button data-vcourt="' + c + '"' + (viewerCourtTab===c ? ' class="active"' : '') + '>' + COURT_MARK[c] + 'コート</button>'; }).join('') + '</div>';
         h += '<h2 class="sec">' + COURT_MARK[viewerCourtTab] + 'コートの現在の試合</h2>' + viewerCourtHTML(matches, viewerCourtTab);
         h += '<h2 class="sec">試合結果</h2>' +
-          '<div class="tblwrap"><table class="st matchlist"><thead><tr><th style="text-align:left">時刻</th><th style="text-align:left">コート</th><th class="tm">試合</th><th class="tm">対戦</th><th style="text-align:left">結果</th><th style="text-align:left">入力</th></tr></thead><tbody>';
+          '<div class="tblwrap"><table class="st matchlist"><thead><tr><th style="text-align:left">時刻</th><th class="tm">対戦</th><th style="text-align:left">結果</th><th style="text-align:left">入力</th></tr></thead><tbody>';
         matches.forEach(function(m){
           if(viewerCourtTab && m.court !== viewerCourtTab) return;
           var sc = setsText(m);
           var an = m.aId ? esc(teamName(m.aId)) : esc(m.kind === 'T' ? seedLabelFor(m, 'a') : (m.aLabel || '未定'));
           var bn = m.bId ? esc(teamName(m.bId)) : esc(m.kind === 'T' ? seedLabelFor(m, 'b') : (m.bLabel || '未定'));
           var mt = resultMetaText(m.key);
-          h += '<tr><td class="match-time" style="text-align:left;font-variant-numeric:tabular-nums">' + esc(m.time) + '</td><td class="match-court" style="text-align:left">' + COURT_MARK[m.court] + '</td><td class="tm match-label">' + esc(m.label) + (isBorrowedMatch(m) ? '（借用枠・本部入力）' : '') + '</td><td class="tm">' + vsStackHTML(an, bn) + '</td><td style="text-align:left;font-weight:700;white-space:nowrap">' + (sc ? setsLinesHTML(m) : '<span style="color:var(--ink2)">―</span>') + '</td><td style="text-align:left;font-size:12px;color:var(--ink2)">' + esc(mt || '') + '</td></tr>';
+          var badge = m.kind === 'T'
+            ? '<span class="cls c-ex">エキシビション</span>'
+            : '<span class="cls c-' + (m.kind === 'S' ? 's' : m.phase.toLowerCase()) + '">' + (m.kind === 'S' ? 'S' : m.phase) + 'クラス</span>';
+          h += '<tr><td class="match-time" style="text-align:left;font-variant-numeric:tabular-nums">' + esc(m.time) + '</td><td class="tm"><div style="margin-bottom:3px">' + badge + '</div>' + vsStackHTML(an, bn) + '</td><td style="text-align:left;font-weight:700;white-space:nowrap">' + (sc ? setsLinesHTML(m) : '<span style="color:var(--ink2)">―</span>') + '</td><td style="text-align:left;font-size:12px;color:var(--ink2)">' + esc(mt || '') + '</td></tr>';
         });
         h += '</tbody></table></div>';
         return h;
