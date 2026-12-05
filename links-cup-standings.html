@@ -187,6 +187,10 @@
       @media (min-width:1200px){ .court-grid{ grid-template-columns:repeat(3, 1fr); gap:8px; } }
       .courtprog{ display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; font-size:12.5px; color:var(--ink2); font-weight:700; margin:2px 0 6px; }
       .courtprog .ptime{ color:var(--ink); font-size:15px; font-weight:800; font-variant-numeric:tabular-nums; }
+      .pstat{ font-size:13.5px; font-weight:800; margin:0 0 6px; }
+      .pstat.behind{ color:#ff9f6e; }
+      .pstat.ahead{ color:var(--accent); }
+      .pstat.ontime{ color:var(--ink2); }
       .break-note{ font-size:12px; font-weight:600; color:var(--gold); background:var(--gold-soft); border-radius:6px; padding:3px 8px; margin:4px 0 6px; }
       .tbd-banner{ font-size:12.5px; font-weight:700; color:var(--gold); background:var(--gold-soft); border-radius:6px; padding:5px 8px; margin:4px 0 6px; }
       .court-done-msg{ font-weight:800; font-size:15px; margin:6px 0 4px; }
@@ -2007,6 +2011,9 @@
       if(extra.progress){
         h += '<div class="courtprog"><span class="ptime">' + esc(m.time) + '</span><span>' + esc(extra.progress) + '</span></div>';
       }
+      if(extra.pstat){
+        h += extra.pstat;
+      }
       if(extra.breakNotes && extra.breakNotes.length){
         extra.breakNotes.forEach(function(bn){ h += '<div class="break-note">休憩あり：' + esc(bn) + '</div>'; });
       }
@@ -2071,6 +2078,40 @@
     function courtQueue(matches, court){
       return matches.filter(function(m){ return m.court === court; });
     }
+    /* コートの進行具合：最後に終わった試合の予定終了（開始30分後）と保存時刻の差で「押し／巻き」を出す。
+       進行中の試合が30分の枠を超えた場合は、その超過分も押しに反映する。±5分以内は予定通り扱い（保存の遅れを吸収） */
+    function courtProgress(queue, nowMinOverride){
+      if(!queue || !queue.length) return null;
+      var nowMin = (typeof nowMinOverride === 'number') ? nowMinOverride : (function(){ var d = new Date(); return d.getHours() * 60 + d.getMinutes(); })();
+      var doneList = queue.filter(function(m){ return !!matchWinner(getResult(m.key)); });
+      var cur = null;
+      for(var i = 0; i < queue.length; i++){ if(!matchWinner(getResult(queue[i].key))){ cur = queue[i]; break; } }
+      var delay = null;
+      if(doneList.length){
+        var last = doneList[doneList.length - 1];
+        var meta = state.resultMeta && state.resultMeta[last.key];
+        if(meta && meta.at){
+          var d = new Date(meta.at);
+          if(!isNaN(d.getTime())) delay = (d.getHours() * 60 + d.getMinutes()) - (timeMin(last.time) + 30);
+        }
+      }
+      if(cur){
+        var over = nowMin - (timeMin(cur.time) + 30);
+        if(over > 0 && (delay === null || over > delay)) delay = over;
+      }
+      if(!cur){
+        if(delay === null || Math.abs(delay) <= 5) return { cls:'ontime', text:'全試合終了（ほぼ予定通り）' };
+        if(delay > 5) return { cls:'behind', text:'全試合終了（予定より' + delay + '分遅く終了）' };
+        return { cls:'ahead', text:'全試合終了（予定より' + (-delay) + '分早く終了）' };
+      }
+      if(delay === null || Math.abs(delay) <= 5) return { cls:'ontime', text:'予定通り進んでいます' };
+      if(delay > 5) return { cls:'behind', text: delay + '分 押しています' };
+      return { cls:'ahead', text: (-delay) + '分 巻いています' };
+    }
+    function courtProgressHTML(queue){
+      var p = courtProgress(queue);
+      return p ? '<div class="pstat ' + p.cls + '">' + esc(p.text) + '</div>' : '';
+    }
     /* 現在の試合の前後に30分を超える間隔（休憩枠）があるかを小さな注記にする */
     function breakNotesFor(queue, idx){
       var notes = [];
@@ -2105,6 +2146,7 @@
           h += '<div class="card done"><div class="chead"><span class="court">' + COURT_MARK[court] + '</span>' +
             '<span class="stchip done">入力済</span></div>' +
             '<div class="courtprog"><span>第' + total + '試合 / 全' + total + '試合 ・ 残り0試合</span></div>' +
+            courtProgressHTML(queue) +
             '<div class="court-done-msg">このコートの試合はすべて終了しました</div>' +
             '<p class="note" style="margin:0">結果の修正・訂正は本部で行います（本部PINで「一覧」表示から直せます）。</p></div>';
           continue;
@@ -2112,7 +2154,7 @@
         var m = queue[curIdx];
         var remain = total - doneCnt;
         var progress = '第' + (curIdx + 1) + '試合 / 全' + total + '試合 ・ 残り' + remain + '試合';
-        h += cardHTML(m, { progress: progress, breakNotes: breakNotesFor(queue, curIdx), editable: canEditMatch(m, matches) });
+        h += cardHTML(m, { progress: progress, pstat: courtProgressHTML(queue), breakNotes: breakNotesFor(queue, curIdx), editable: canEditMatch(m, matches) });
       }
       h += '</div>';
       return h;
@@ -2130,12 +2172,12 @@
         '<div class="toolrow" style="margin:8px 0 0"><button class="btn sub" data-act="lock">ロックする</button></div></div>';
       if(total === 0){ h += '<div class="empty">このコートの試合はまだありません。組分け確定やステージ2の生成で入ります。</div>'; return h; }
       if(curIdx === -1){
-        h += '<div class="card done"><div class="court-done-msg">このコートの試合はすべて終了しました</div><p class="note" style="margin:0">結果の修正・訂正は本部で行います。</p></div>';
+        h += '<div class="card done">' + courtProgressHTML(queue) + '<div class="court-done-msg">このコートの試合はすべて終了しました</div><p class="note" style="margin:0">結果の修正・訂正は本部で行います。</p></div>';
         return h;
       }
       var m = queue[curIdx];
       var progress = '第' + (curIdx + 1) + '試合 / 全' + total + '試合 ・ 残り' + (total - doneCnt) + '試合';
-      h += cardHTML(m, { progress: progress, breakNotes: breakNotesFor(queue, curIdx), editable: canEditMatch(m, matches) });
+      h += cardHTML(m, { progress: progress, pstat: courtProgressHTML(queue), breakNotes: breakNotesFor(queue, curIdx), editable: canEditMatch(m, matches) });
       if(isBorrowedMatch(m)){
         h += '<p class="note">借用枠のため、この試合だけは本部の入力待ちです。本部が保存すると自動で次の試合に切り替わります。</p>';
       }
@@ -3559,10 +3601,11 @@
         if(total === 0){
           h += '<p class="note" style="margin:4px 0 0">このコートの試合はまだありません。</p>';
         } else if(!cur){
-          h += '<div class="court-done-msg">このコートの試合はすべて終了しました</div>';
+          h += courtProgressHTML(queue) + '<div class="court-done-msg">このコートの試合はすべて終了しました</div>';
         } else {
           var ck2 = cur.kind === 'T' ? catKey(cur.cat) : '';
           h += '<div class="courtprog"><span class="ptime">' + esc(cur.time) + '</span><span>' + esc(cur.label) + (ck2 ? '（' + esc(cur.cat) + '）' : '') + '</span></div>' +
+            courtProgressHTML(queue) +
             '<div class="vteams">' + (cur.aId ? teamLabel(cur.aId) : esc(cur.aLabel || '未定')) + '</div>' +
             '<div style="text-align:center;color:var(--ink2);font-size:12px">― 対 ―</div>' +
             '<div class="vteams">' + (cur.bId ? teamLabel(cur.bId) : esc(cur.bLabel || '未定')) + '</div>' +
