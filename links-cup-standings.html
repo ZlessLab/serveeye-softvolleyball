@@ -4007,6 +4007,19 @@
     initEvents();
     var hadCache = loadCache();
     normalizePin();
+    /* QRコード経由の解除：URLの ?pin= が本部PIN・コートPINのどれかと一致したら、その役割で解除する。
+       PINを人に伝えず、QRを読み取るだけで担当コートの入力画面にたどり着くための仕組み。
+       適用後はアドレスバーから pin を消す（履歴にも残さない）。既に本部で解除済みの端末は格下げしない */
+    try {
+      var urlPin = new URLSearchParams(location.search).get('pin');
+      if(urlPin){
+        if(urlPin === currentPin()) setAuth('hq', null);
+        else if(!isHQ()){ var urlCourt = courtForPin(urlPin); if(urlCourt) setAuth('court', urlCourt); }
+        var cleanU = new URL(location.href);
+        cleanU.searchParams.delete('pin');
+        history.replaceState(null, '', cleanU.toString());
+      }
+    } catch(e){}
     render();
     renderSync();
     renderLockChip();
