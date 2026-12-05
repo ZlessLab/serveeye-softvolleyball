@@ -682,9 +682,9 @@
         </div>
         <nav class="tabs" id="tabs">
           <button data-view="matches" class="active">対戦カード</button>
-          <button data-view="groups">グループ編成</button>
+          <button data-view="groups">クラス分け</button>
           <button data-view="standings">星取表</button>
-          <button data-view="stage2">総合順位・ステージ2</button>
+          <button data-view="stage2">クラス順位・エキシビション</button>
           <button data-view="print">印刷</button>
           <button data-view="data">データ</button>
           <button data-view="settings">設定</button>
@@ -776,38 +776,35 @@
     /* 予選の型：確定スケジュールの枠・コート・審判パターン（組内は0〜4の位置で表す）
        [時刻, [[組, idxA, idxB, コート, [[審判組, idx], ...]], ...]] */
     var AB_PATTERN = [
-      ['9:30', [['B',0,3,4,[['A',3],['A',4]]],['C',0,4,5,[['B',2],['B',4]]],['A',1,2,6,[['C',1],['C',3]]]]],
-      ['10:00', [['A',3,4,4,[['B',2],['C',4]]],['B',1,4,5,[['A',1],['A',2]]],['C',2,3,6,[['A',0],['B',0]]]]],
-      ['10:30', [['B',2,3,4,[['C',2],['C',4]]],['C',0,1,5,[['A',3],['B',0]]],['A',0,2,6,[['B',1],['B',4]]]]],
-      ['11:00', [['C',1,2,2,[['B',3]]],['C',3,4,3,[['A',2]]],['B',0,4,4,[['A',0]]],['A',1,3,5,[['C',0]]],['B',1,2,6,[['A',4]]]]],
-      ['11:30', [['A',0,4,4,[['C',1],['C',3]]],['B',1,3,5,[['C',0],['C',2]]]]],
-      ['12:00', [['C',1,3,4,[['A',1],['B',2]]],['C',0,2,5,[['A',4],['B',0]]],['A',2,3,6,[['B',4],['C',4]]]]],
-      ['12:30', [['B',3,4,4,[['A',0],['A',3]]],['B',0,2,5,[['A',2],['C',4]]],['A',1,4,6,[['B',1],['C',3]]]]],
-      ['13:00', [['C',0,3,2,[['B',2]]],['C',1,4,3,[['B',3]]],['A',0,3,4,[['C',2]]],['A',2,4,5,[['B',4]]],['B',0,1,6,[['A',1]]]]],
-      ['13:30', [['C',2,4,4,[['A',2],['B',3]]],['B',2,4,5,[['A',3],['C',1]]],['A',0,1,6,[['B',1],['C',0]]]]]
+      ['9:30', [['B',1,2,4,[['B',6]]],['B',3,5,5,[['B',0]],['A',1]],['A',4,5,6,[['A',3]]]]],
+      ['10:00', [['A',0,1,4,[['A',6]]],['B',0,4,5,[['B',5]]],['A',2,3,6,[['A',4]]]]],
+      ['10:30', [['A',5,6,4,[['A',1]]],['B',2,5,5,[['B',0]],['A',3]],['B',1,6,6,[['B',3]]]]],
+      ['11:00', [['A',1,3,4,[['A',5]]],['A',2,4,5,[['A',0]]],['B',3,4,6,[['B',6]]]]],
+      ['11:30', [['B',1,5,4,[['B',2]],['A',3]],['A',0,6,5,[['A',4]]],['B',0,6,6,[['B',4]]]]],
+      ['12:00', [['B',2,3,4,[['B',1]]],['A',1,2,5,[['A',3]]],['B',4,6,6,[['B',0]]]]],
+      ['12:30', [['A',0,5,4,[['A',6]]],['A',3,4,5,[['A',2]]],['B',0,5,6,[['B',4]],['A',1]]]],
+      ['13:00', [['A',1,6,4,[['A',0]]],['B',2,6,5,[['B',3]]],['B',1,4,6,[['B',5]]]]],
+      ['13:30', [['A',0,4,4,[['A',1]]],['B',0,3,5,[['B',6]]],['A',3,5,6,[['A',2]]]]],
+      ['14:00', [['A',1,4,4,[['A',0]]],['B',2,4,5,[['B',1]]],['A',2,6,6,[['A',5]]]]],
+      ['14:30', [['A',0,3,4,[['A',1]]],['B',0,1,5,[['B',5]]],['A',2,5,6,[['A',6]]]]],
+      ['15:00', [['B',3,6,4,[['B',2]]],['B',4,5,5,[['B',1]],['A',3]],['A',4,6,6,[['A',5]]]]],
+      ['15:30', [['B',0,2,4,[['B',3]]],['A',0,2,5,[['A',3]]],['A',1,5,6,[['A',4]]]]],
+      ['16:00', [['B',1,3,4,[['B',2]]],['A',3,6,5,[['A',2]]],['B',5,6,6,[['B',4]],['A',1]]]]
     ];
     /* ステージ2：確定スケジュール。a/b/ref は {rank:n} {win:id} {lose:id} {both:id} で表す */
     var S2_DEFS = [
-      {id:'MS1', short:'中準決①', name:'中位準決勝①', cat:'中位', time:'14:30', court:4, a:{rank:9},  b:{rank:12}, ref:[{rank:1},{rank:8}]},
-      {id:'MS2', short:'中準決②', name:'中位準決勝②', cat:'中位', time:'14:30', court:5, a:{rank:10}, b:{rank:11}, ref:[{rank:4},{rank:5}]},
-      {id:'LL1', short:'下位L①', name:'下位リーグ第1試合', cat:'下位', time:'14:30', court:6, a:{rank:13}, b:{rank:14}, ref:[{rank:15}]},
-      {id:'QF3', short:'準々③', name:'準々決勝③', cat:'上位', time:'15:00', court:2, a:{rank:2}, b:{rank:7}, ref:[{win:'MS2'}]},
-      {id:'QF4', short:'準々④', name:'準々決勝④', cat:'上位', time:'15:00', court:3, a:{rank:3}, b:{rank:6}, ref:[{lose:'MS2'}]},
-      {id:'QF1', short:'準々①', name:'準々決勝①', cat:'上位', time:'15:00', court:4, a:{rank:1}, b:{rank:8}, ref:[{win:'MS1'}]},
-      {id:'QF2', short:'準々②', name:'準々決勝②', cat:'上位', time:'15:00', court:5, a:{rank:4}, b:{rank:5}, ref:[{lose:'MS1'}]},
-      {id:'LL2', short:'下位L②', name:'下位リーグ第2試合', cat:'下位', time:'15:00', court:6, a:{rank:15}, b:{rank:13}, ref:[{rank:14}]},
-      {id:'SF1', short:'上準決①', name:'上位準決勝①', cat:'上位', time:'15:30', court:4, a:{win:'QF1'}, b:{win:'QF2'}, ref:[{lose:'QF3'},{lose:'QF4'}]},
-      {id:'SF2', short:'上準決②', name:'上位準決勝②', cat:'上位', time:'15:30', court:5, a:{win:'QF3'}, b:{win:'QF4'}, ref:[{lose:'QF1'},{lose:'QF2'}]},
-      {id:'LL3', short:'下位L③', name:'下位リーグ第3試合', cat:'下位', time:'15:30', court:6, a:{rank:14}, b:{rank:15}, ref:[{rank:13}]},
-      {id:'LS1', short:'敗準決①', name:'敗者準決勝①', cat:'上位', time:'16:00', court:4, a:{lose:'QF1'}, b:{lose:'QF2'}, ref:[{both:'SF1'}]},
-      {id:'LS2', short:'敗準決②', name:'敗者準決勝②', cat:'上位', time:'16:00', court:5, a:{lose:'QF3'}, b:{lose:'QF4'}, ref:[{both:'SF2'}]},
-      {id:'M3',  short:'中位3決', name:'中位3位決定戦', cat:'中位', time:'16:00', court:6, a:{lose:'MS1'}, b:{lose:'MS2'}, ref:[{rank:14},{rank:15}]},
-      {id:'U3',  short:'上位3決', name:'上位3位決定戦', cat:'上位', time:'16:30', court:4, a:{lose:'SF1'}, b:{lose:'SF2'}, ref:[{win:'SF1'},{win:'SF2'}]},
-      {id:'MF',  short:'中位決勝', name:'中位決勝', cat:'中位', time:'16:30', court:5, a:{win:'MS1'}, b:{win:'MS2'}, ref:[{both:'M3'}]},
-      {id:'UF',  short:'上位決勝', name:'上位決勝', cat:'上位', time:'17:00', court:4, a:{win:'SF1'}, b:{win:'SF2'}, ref:[{both:'MF'}]},
-      {id:'P5',  short:'5位決定戦', name:'5位決定戦', cat:'上位', time:'17:00', court:5, a:{win:'LS1'}, b:{win:'LS2'}, ref:[{win:'U3'}]},
-      {id:'P7',  short:'7位決定戦', name:'7位決定戦', cat:'上位', time:'17:00', court:6, a:{lose:'LS1'}, b:{lose:'LS2'}, ref:[{lose:'U3'}]}
+      {id:'E4', short:'4位対決', name:'エキシビション（4位対決）', cat:'エキシビション', time:'17:00', court:1, a:{rank:4},  b:{rank:11}, ref:[{rank:1},{rank:8}]},
+      {id:'E5', short:'5位対決', name:'エキシビション（5位対決）', cat:'エキシビション', time:'17:00', court:2, a:{rank:5},  b:{rank:12}, ref:[{rank:2},{rank:9}]},
+      {id:'E6', short:'6位対決', name:'エキシビション（6位対決）', cat:'エキシビション', time:'17:00', court:3, a:{rank:6},  b:{rank:13}, ref:[{rank:3}]},
+      {id:'E7', short:'7位対決', name:'エキシビション（7位対決）', cat:'エキシビション', time:'17:00', court:4, a:{rank:7},  b:{rank:14}, ref:[{rank:10}]},
+      {id:'E1', short:'1位対決', name:'エキシビション（1位対決）', cat:'エキシビション', time:'17:30', court:1, a:{rank:1},  b:{rank:8},  ref:[{rank:4},{rank:11}]},
+      {id:'E2', short:'2位対決', name:'エキシビション（2位対決）', cat:'エキシビション', time:'17:30', court:2, a:{rank:2},  b:{rank:9},  ref:[{rank:5},{rank:12}]},
+      {id:'E3', short:'3位対決', name:'エキシビション（3位対決）', cat:'エキシビション', time:'17:30', court:3, a:{rank:3},  b:{rank:10}, ref:[{rank:6},{rank:13}]}
     ];
+    /* クラス別総当たりのクラス分け（固定）。Aクラス7チーム・Bクラス7チーム。
+       イリザロフ（ab7）は棄権のため、どちらのクラスにも入らない */
+    var RR_A_IDS = ['ab0','ab1','ab4','ab5','ab6','ab8','ab12'];
+    var RR_B_IDS = ['ab2','ab3','ab9','ab10','ab13','ab11','ab14'];
     function sId(i){ return 's'+i; }
     function abId(i){ return 'ab'+i; }
     /* 既定のチーム名（コード内の一覧）。編集した名前は state.teamNames に上書き保存される */
@@ -837,8 +834,19 @@
     var viewerMode = false;
     try { viewerMode = new URLSearchParams(window.location.search).get('view') === 'viewer'; } catch(e){}
     function initialState(){
-      return { version:1, groups:{A:[],B:[],C:[]}, groupsConfirmed:false,
+      return { version:1, groups:{A:RR_A_IDS.slice(),B:RR_B_IDS.slice(),C:[]}, groupsConfirmed:true, rrMode:true,
         overallMode:'B', methodBDecided:true, overall:null, overallHash:null, results:{}, resultMeta:{}, ties:{}, pin: DEFAULT_PIN, courtPins: { 1:'1801', 2:'1802', 3:'1803', 4:'1804', 5:'1805', 6:'1806' }, teamNames:{} };
+    }
+    /* 旧形式（3グループ＋ステージ2）で保存済みの共有データを、クラス別総当たり形式へ寄せる。
+       得点が未入力の状態でのみ呼ばれる前提（移行で消えるのは旧・予選の組分けだけ） */
+    function migrateToRR(){
+      if(!state || state.rrMode) return false;
+      state.rrMode = true;
+      state.groups = { A: RR_A_IDS.slice(), B: RR_B_IDS.slice(), C: [] };
+      state.groupsConfirmed = true;
+      state.overall = null;
+      state.overallHash = null;
+      return true;
     }
     /* 当日方式はBに決定（2026-12-03）。旧既定（方式A）で保存済みの共有データも、
        総合順位が未確定のうちは一度だけ方式Bへ寄せる。以後の手動切替は妨げない。 */
@@ -950,7 +958,7 @@
     function lockBannerHTML(){
       if(isHQ()) return '';
       if(isCourt()){
-        return '<div class="banner info"><b>コート責任者モード（' + (COURT_MARK[auth.court] || '') + 'コート担当）です。</b>表示と入力は担当コートの現在の試合だけです。借用枠（②③コートの予選試合）は本部が入力担当で、この画面では入力できません。過去の試合の修正や訂正は本部で行います（紙の記入票で本部に連絡してください）。' +
+        return '<div class="banner info"><b>コート責任者モード（' + (COURT_MARK[auth.court] || '') + 'コート担当）です。</b>表示と入力は担当コートの現在の試合だけです。過去の試合の修正や訂正は本部で行います（紙の記入票で本部に連絡してください）。' +
           '<div class="acts"><button class="btn sub" data-act="unlock">本部PINで解除し直す</button></div></div>';
       }
       return '<div class="banner info"><b>閲覧モード（編集ロック中）です。</b>得点の入力にはPINの解除が必要です（本部PIN＝全機能／コートPIN＝コートごとに個別で、入力したPINのコートの得点のみ）。閲覧と印刷はこのままできます。' +
@@ -1216,8 +1224,10 @@
             var g = m[0], a = state.groups[g][m[1]], b = state.groups[g][m[2]];
             var refIds = m[4].map(function(r){ return state.groups[r[0]][r[1]]; });
             var refs = refIds.map(function(id){ return teamName(id); });
-            list.push({ id:'P'+si+'-'+mi, kind:'P', time:slot[0], court:m[3], label:g+'組 予選', group:g,
-              aId:a, bId:b, refText: refs.join('・'), refItems: refIds.map(function(id){ return {id:id}; }), key: pairKey('P', a, b) });
+            var refText = refs.join('・');
+            if(m[5]){ refText += '（男子貸し手：' + teamName(state.groups[m[5][0]][m[5][1]]) + '）'; }
+            list.push({ id:'P'+si+'-'+mi, kind:'P', time:slot[0], court:m[3], label:g+'クラス総当たり', group:g,
+              aId:a, bId:b, refText: refText, refItems: refIds.map(function(id){ return {id:id}; }), key: pairKey('P', a, b) });
           });
         });
       }
@@ -1255,7 +1265,8 @@
       if(!src) return {id:null, label:''};
       if(src.rank){
         var id = state.overall ? state.overall.order[src.rank - 1] : null;
-        return { id:id || null, label: src.rank + '位' };
+        var lab = (state && state.rrMode) ? (src.rank <= 7 ? 'Aクラス' + src.rank + '位' : 'Bクラス' + (src.rank - 7) + '位') : src.rank + '位';
+        return { id:id || null, label: lab };
       }
       var mid = src.win || src.lose || src.both;
       var d = s2Def(mid);
@@ -1294,44 +1305,22 @@
       var vm = validMatchesFor(ids, 'P:', matches);
       var groups = applyTies(rankTeams(ids, vm), 'G' + g);
       return { ids:ids, groups:groups, flat:flattenGroups(groups), stats:computeStats(ids, vm),
-        complete: vm.length === 10, played: vm.length };
+        complete: vm.length === (ids.length * (ids.length - 1)) / 2, played: vm.length };
     }
     function allPrelimMatches(matches){
       var ids = AB_TEAMS.map(function(_, i){ return abId(i); });
       return { ids:ids, vm: validMatchesFor(ids, 'P:', matches) };
     }
-    /* 総合順位の候補（同率グループ付き）。groupsReady=false のときは理由を返す */
+    /* クラス順位の確定候補：A・B両クラスの総当たりが終わっていることが条件。
+       返り値の groups は Aクラス→Bクラスの順の順位グループで、確定時の order はこの並び
+       （order の 1〜7位＝Aクラス順位、8〜14位＝Bクラス順位。エキシビションの枠はこの rank で引く） */
     function computeOverall(matches){
-      if(!state.groupsConfirmed) return { ready:false, reason:'グループ編成が確定していません。' };
+      if(!state.groupsConfirmed) return { ready:false, reason:'クラス分けが確定していません。' };
+      var ga = groupStandings('A', matches), gb = groupStandings('B', matches);
+      var done = ga.played + gb.played;
+      if(done < 42) return { ready:false, reason:'総当たりの結果がそろっていません（' + done + ' / 42試合）。' };
       var pre = allPrelimMatches(matches);
-      if(pre.vm.length < 30) return { ready:false, reason:'予選の結果がそろっていません（' + pre.vm.length + ' / 30試合）。' };
-      var stats = computeStats(pre.ids, pre.vm);
-      if(state.overallMode === 'B'){
-        var groupsB = applyTies(rankTeams(pre.ids, pre.vm), 'OV');
-        return { ready:true, groups:groupsB, stats:stats };
-      }
-      /* 方式A：組順位優先 */
-      var per = {};
-      var blocked = null;
-      ['A','B','C'].forEach(function(g){
-        var gs = groupStandings(g, matches);
-        if(gs.groups.some(function(x){ return x.tied; })) blocked = g;
-        per[g] = gs.flat;
-      });
-      if(blocked) return { ready:false, reason: blocked + '組の同率が未解消です。星取表でジャンケン結果を入力してください。' };
-      var groups = [];
-      for(var r = 0; r < 5; r++){
-        var trio = ['A','B','C'].map(function(g){ return per[g][r].id; });
-        var sorted = trio.slice().sort(function(x, y){ return cmpStatDesc(stats[x], stats[y]); });
-        var cur = [sorted[0]];
-        for(var i = 1; i < sorted.length; i++){
-          if(cmpStatDesc(stats[sorted[i-1]], stats[sorted[i]]) === 0){ cur.push(sorted[i]); }
-          else { groups.push({ids:cur, tied:cur.length > 1}); cur = [sorted[i]]; }
-        }
-        groups.push({ids:cur, tied:cur.length > 1});
-      }
-      /* 方式Aの同率（別組同士）は trio の段番号でジャンケン解消（applyOverallTiesA） */
-      return { ready:true, groups: applyOverallTiesA(groups), stats:stats };
+      return { ready:true, groups: ga.groups.concat(gb.groups), stats: computeStats(pre.ids, pre.vm) };
     }
     /* 方式A専用：trio（各組同順位の3チーム）の同率にジャンケンを適用する。
        tieKey は trio の段番号（0〜4）を使う */
@@ -1433,7 +1422,7 @@
     function seedLabel(src){
       /* 未定枠の場所がひと目で分かる表記：総合順位は「総合○位」、勝敗依存は試合名＋勝者/敗者 */
       if(!src) return '未定';
-      if(src.rank) return '総合' + src.rank + '位';
+      if(src.rank) return (state && state.rrMode) ? (src.rank <= 7 ? 'Aクラス' + src.rank + '位' : 'Bクラス' + (src.rank - 7) + '位') : '総合' + src.rank + '位';
       var mid = src.win || src.lose || src.both;
       var d = s2Def(mid);
       var nm = d ? d.name : mid;
@@ -1553,7 +1542,7 @@
         h += '</tr>';
       });
       h += '</tbody></table></div>' +
-        '<p class="note">色分け：左の帯が金＝Sクラス、黄緑＝上位、オレンジ＝中位、青緑＝下位。黄色の表記は対戦チーム未定の枠です。</p>';
+        '<p class="note">色分け：左の帯が金＝Sクラス、黄緑＝エキシビション。黄色の表記は対戦チーム未定の枠です。</p>';
       return h;
     }
 
@@ -1571,7 +1560,7 @@
         var raw = localStorage.getItem(CACHE_KEY);
         if(!raw) return false;
         var c = JSON.parse(raw);
-        if(c && c.data && c.data.version === 1){ state = c.data; normalizePin(); if(migrateToMethodB()) dirty = true; else dirty = !!c.dirty; rev = c.revision || 0; baseState = (c.base && c.base.version === 1) ? c.base : null; refreshDirty(); return true; }
+        if(c && c.data && c.data.version === 1){ state = c.data; normalizePin(); var migL = migrateToMethodB(); if(migrateToRR()) migL = true; if(migL) dirty = true; else dirty = !!c.dirty; rev = c.revision || 0; baseState = (c.base && c.base.version === 1) ? c.base : null; refreshDirty(); return true; }
       } catch(e){}
       return false;
     }
@@ -1689,7 +1678,7 @@
     function adoptRemote(remote){
       state = remote.data;
       normalizePin();
-      var migrated = migrateToMethodB();
+      var migrated = migrateToMethodB(); if(migrateToRR()) migrated = true;
       rev = remote.revision;
       dirty = false; conflict = false; pendingRemote = null; netOk = true;
       baseState = deepCopy(state);
@@ -1711,7 +1700,7 @@
       applyUnits(merged, units);
       state = merged;
       normalizePin();
-      var migrated = migrateToMethodB();
+      var migrated = migrateToMethodB(); if(migrateToRR()) migrated = true;
       rev = remote.revision;
       baseState = deepCopy(remote.data);
       conflict = false; pendingRemote = null; netOk = true;
@@ -1792,7 +1781,7 @@
       return '<span class="' + (c ? 'tc-' + c.toLowerCase() : '') + '">' + esc(teamName(id)) + '</span>' + clsBadge(id);
     }
     /* ステージ2カテゴリー（上位/中位/下位）の色クラス */
-    function catKey(cat){ return cat === '上位' ? 'u' : cat === '中位' ? 'm' : cat === '下位' ? 'l' : ''; }
+    function catKey(cat){ return cat === '上位' ? 'u' : cat === '中位' ? 'm' : cat === '下位' ? 'l' : cat === 'エキシビション' ? 'u' : ''; }
     /* 色分けの凡例 */
     function legendHTML(showCats){
       var h = '<div class="legend"><span class="lt">色分け</span>' +
@@ -2062,7 +2051,7 @@
         if(total === 0){
           h += '<div class="card"><div class="chead"><span class="court">' + COURT_MARK[court] + '</span>' +
             '<span class="stchip">試合なし</span></div>' +
-            '<p class="note" style="margin:4px 0 0">このコートの試合はまだありません。グループ編成の確定やステージ2の生成で入ります。</p></div>';
+            '<p class="note" style="margin:4px 0 0">このコートの試合はまだありません。エキシビションはクラス順位を確定すると入ります。</p></div>';
           continue;
         }
         if(curIdx === -1){
@@ -2111,8 +2100,8 @@
       var isCourtView = matchViewMode === 'court';
       var h = '<h2 class="sec">対戦カード</h2>' +
         '<p class="note">' + (isCourtView
-          ? 'コートごとに独立して進みます。各コートの現在の試合だけを表示し、保存するとそのコートだけ次の試合に切り替わります（他のコートは変わりません）。コートPINで入力できるのは担当コートの現在の試合だけで、入力済みの試合の修正・訂正は本部PINで行います。借用枠（②③コートの予選試合）は本部が入力担当で、コート担当の画面では注意書きが出て入力が止まります。誰かが入力中のカードは他の端末では「入力中」と表示され入力できませんが、画面を開いているだけ・見ているだけでは「入力中」にはなりません。入力中も、操作が止まって20秒たつと自動で解除されるので、本部が画面を開きっぱなしにしていても他の端末は締め出されません。第3セットは1対1になったときだけ開きます。得点は15点先取・2点差・上限17点です。'
-          : '時間枠順の一覧です。入力済みの試合をここから修正できるのは本部PINだけです（コートPINは担当コートの現在の試合のみ）。借用枠（②③コートの予選試合）は本部のみ入力できます。誰かが入力中のカードは他の端末では入力できません。修正は星取表・順位に反映されます。第3セットは1対1になったときだけ開きます。得点は15点先取・2点差・上限17点です。') + '</p>' +
+          ? 'コートごとに独立して進みます。各コートの現在の試合だけを表示し、保存するとそのコートだけ次の試合に切り替わります（他のコートは変わりません）。コートPINで入力できるのは担当コートの現在の試合だけで、入力済みの試合の修正・訂正は本部PINで行います。誰かが入力中のカードは他の端末では「入力中」と表示され入力できませんが、画面を開いているだけ・見ているだけでは「入力中」にはなりません。入力中も、操作が止まって20秒たつと自動で解除されるので、本部が画面を開きっぱなしにしていても他の端末は締め出されません。第3セットは1対1になったときだけ開きます。得点は15点先取・2点差・上限17点です。'
+          : '時間枠順の一覧です。入力済みの試合をここから修正できるのは本部PINだけです（コートPINは担当コートの現在の試合のみ）。誰かが入力中のカードは他の端末では入力できません。修正は星取表・順位に反映されます。第3セットは1対1になったときだけ開きます。得点は15点先取・2点差・上限17点です。') + '</p>' +
         lockBannerHTML() + legendHTML(true);
       if(overallStale()){
         h += '<div class="banner warn"><b>予選の結果または組分けが変更されています。</b>確定済みの総合順位・ステージ2と食い違う可能性があります。「総合順位・ステージ2」の画面で再確定してください。</div>';
@@ -2233,27 +2222,16 @@
       return found;
     }
     function renderGroups(){
-      var h = '<h2 class="sec">グループ編成</h2>' +
-        '<p class="note">A・B合同15チームを、A組・B組・C組に5チームずつ割り振ってください。確定すると、確定スケジュールの枠・コート・審判の型で予選30試合の対戦カードが自動で組み上がります。Sクラスは総当たりのため編成は不要です。</p>' +
-        lockBannerHTML();
-      if(state.groupsConfirmed){
-        h += '<div class="banner info"><b>組分けは確定済みです。</b>割り振りを変更すると、予選・ステージ2の入力済み結果はすべて消えます。</div>';
-      }
-      h += '<div class="gcount">' + ['A','B','C'].map(function(g){
-        var n = state.groups[g].length;
-        return '<span class="gc' + (n === 5 ? ' full' : '') + '">' + g + '組 ' + n + ' / 5</span>';
-      }).join('') + '</div><div class="gedit">';
-      AB_TEAMS.forEach(function(t, i){
-        var id = abId(i), cur = groupOf(id);
-        h += '<div class="grow"><span class="gn"><span class="tc-' + t.cls.toLowerCase() + '">' + esc(teamName(id)) + '</span><span class="cls c-' + t.cls.toLowerCase() + '">' + t.cls + 'クラス</span></span>' +
-          '<span class="gbtns">' + ['A','B','C'].map(function(g){
-            return '<button data-act="assign" data-team="' + id + '" data-g="' + g + '"' + (cur === g ? ' class="on"' : '') + (isHQ() ? '' : ' disabled') + '>' + g + '</button>';
-          }).join('') + '</span></div>';
+      var h = '<h2 class="sec">クラス分け</h2>' + lockBannerHTML() +
+        '<p class="note">第18回はイリザロフ（Bクラス）の棄権により、Aクラス7チーム・Bクラス7チームのクラス別総当たりで実施します。クラス分けは固定です（変更はできません）。対戦カードはこのクラス分けで自動で組み上がっています。</p>';
+      [['A', RR_A_IDS], ['B', RR_B_IDS]].forEach(function(pair){
+        h += '<h3 class="sub">' + pair[0] + 'クラス（7チーム）</h3><div class="gedit">';
+        pair[1].forEach(function(id){
+          h += '<div class="grow"><span class="gn"><span class="tc-' + pair[0].toLowerCase() + '">' + esc(teamName(id)) + '</span><span class="cls c-' + pair[0].toLowerCase() + '">' + pair[0] + 'クラス</span></span></div>';
+        });
+        h += '</div>';
       });
-      h += '</div><div class="toolrow">' +
-        '<button class="btn" data-act="confirm-groups"' + ((['A','B','C'].every(function(g){ return state.groups[g].length === 5; }) && isHQ()) ? '' : ' disabled') + '>この組分けで確定する</button>' +
-        (state.groupsConfirmed ? '<button class="btn sub" data-act="unconfirm-groups"' + (isHQ() ? '' : ' disabled') + '>確定を取り消す</button>' : '') +
-        '</div>';
+      h += '<p class="note">不参加：イリザロフ（Bクラス）</p>';
       h += teamNameEditorHTML();
       return h;
     }
@@ -2295,17 +2273,13 @@
         '<p class="note">対戦表（マス目）は、行のチームから見た相手ごとの結果です。○＝勝ち、×＝負け、その下にセット数と各セットの点数が出ます。表は横にスクロールできます。</p>' +
         screenMatrixHTML(ss.ids, matches, function(m){ return m.kind === 'S'; }) +
         (ss.complete ? tiePanelsHTML(ss.groups, 'Sクラス') : '');
-      if(!state.groupsConfirmed){
-        h += '<h3 class="sub">A・B合同クラス</h3><div class="empty">グループ編成を確定すると、A組・B組・C組の星取表が表示されます。</div>';
-      } else {
-        ['A','B','C'].forEach(function(g){
-          var gs = groupStandings(g, matches);
-          h += '<h3 class="sub">' + g + '組' + (gs.complete ? '' : ' <span class="prov">暫定：' + gs.played + ' / 10試合</span>') + '</h3>' +
-            standingsTableHTML(gs.flat, gs.stats) +
-            screenMatrixHTML(gs.ids, matches, function(m){ return m.kind === 'P'; }) +
-            (gs.complete ? tiePanelsHTML(gs.groups, g + '組') : '');
-        });
-      }
+      [['A','Aクラス'],['B','Bクラス']].forEach(function(pair){
+        var gs = groupStandings(pair[0], matches);
+        h += '<h3 class="sub">' + pair[1] + '（7チーム総当たり）' + (gs.complete ? '' : ' <span class="prov">暫定：' + gs.played + ' / 21試合</span>') + '</h3>' +
+          standingsTableHTML(gs.flat, gs.stats) +
+          screenMatrixHTML(gs.ids, matches, function(m){ return m.kind === 'P'; }) +
+          (gs.complete ? tiePanelsHTML(gs.groups, pair[1]) : '');
+      });
       h += '<p class="note">順位は 勝数 → セット率（取得セット÷失セット）→ 得失点差 → 直接対戦 → ジャンケン結果 の順で決まります。3チーム以上が並んだ場合は、そのチーム同士の対戦だけで再集計します。</p>';
       return h;
     }
@@ -2313,103 +2287,44 @@
     /* ================= 総合順位・ステージ2画面 ================= */
     function renderStage2(){
       var matches = buildMatches();
-      var h = '<h2 class="sec">総合順位・ステージ2</h2>' + lockBannerHTML() + legendHTML(true);
-      h += '<h3 class="sub">総合順位の決め方</h3>' +
-        '<div class="seg" role="group">' +
-        '<button data-act="mode" data-m="A"' + (state.overallMode === 'A' ? ' class="on"' : '') + (isHQ() ? '' : ' disabled') + '>方式A：組順位を優先</button>' +
-        '<button data-act="mode" data-m="B"' + (state.overallMode === 'B' ? ' class="on"' : '') + (isHQ() ? '' : ' disabled') + '>方式B：全体の成績順</button></div>' +
-        '<p class="note">' + (state.overallMode === 'A'
-          ? '各組の1位同士を成績で比べて1〜3位、2位同士で4〜6位…と並べます。組で1位を取ったチームが他組の2位より下になることはありません。'
-          : '組順位を使わず、15チーム全体を勝数→セット率→得失点差で一列に並べます。') + '</p>';
+      var h = '<h2 class="sec">クラス順位・エキシビション</h2>' + lockBannerHTML() + legendHTML(true);
+      var ga = groupStandings('A', matches), gb = groupStandings('B', matches);
       var ov = computeOverall(matches);
       if(!state.overall){
-        h += '<h3 class="sub">総合順位（確定前）</h3>';
+        h += '<h3 class="sub">クラス順位（確定前）</h3>';
         if(!ov.ready){
           h += '<div class="empty">' + esc(ov.reason) + '</div>';
         } else {
-          var flat = flattenGroups(ov.groups);
-          h += standingsTableHTML(flat, ov.stats) + tiePanelsHTML(ov.groups, '総合順位') +
-            '<div class="toolrow"><button class="btn" data-act="confirm-overall"' +
-            ((ov.groups.some(function(g){ return g.tied; }) || !isHQ()) ? ' disabled' : '') + '>総合順位を確定してステージ2を作る</button></div>' +
-            (ov.groups.some(function(g){ return g.tied; }) ? '<p class="note">同率のジャンケン結果を入力すると確定できます。</p>' : '');
+          h += '<h3 class="sub">Aクラス</h3>' + standingsTableHTML(ga.flat, ga.stats) + tiePanelsHTML(ga.groups, 'Aクラス');
+          h += '<h3 class="sub">Bクラス</h3>' + standingsTableHTML(gb.flat, gb.stats) + tiePanelsHTML(gb.groups, 'Bクラス');
+          var tied = ov.groups.some(function(g){ return g.tied; });
+          h += '<div class="toolrow"><button class="btn" data-act="confirm-overall"' +
+            ((tied || !isHQ()) ? ' disabled' : '') + '>クラス順位を確定してエキシビションを作る</button></div>' +
+            (tied ? '<p class="note">同率のジャンケン結果を入力すると確定できます。</p>' : '');
         }
-        h += '<h3 class="sub">午後の部 時間×コート一覧（14:30以降・予定）</h3>' +
-          '<p class="note">総合順位が確定すると、黄色のシード表記が実際のチーム名に置き換わります。未定の枠はシード表記のまま印刷でき、手書きで書き込めます。</p>' +
-          timetableHTML(matches) +
-          '<h3 class="sub">ステージ2 トーナメント表（山・予定）</h3>' + bracketHTML(matches) +
-          '<div class="toolrow"><button class="btn navy" data-act="print" data-p="bracket">トーナメント表を印刷</button>' +
-          '<button class="btn navy" data-act="print" data-p="s2grid">時間×コート一覧を印刷</button></div>';
-        return h;
-      }
-      /* 確定済み */
-      if(overallStale()){
-        h += '<div class="banner warn"><b>予選の結果または組分け・方式が変更されています。</b>今の総合順位と食い違う可能性があります。' +
-          '<div class="acts"><button class="btn navy" data-act="reconfirm-overall"' + (isHQ() ? '' : ' disabled') + '>総合順位を再確定する</button></div></div>';
-      }
-      var pre = allPrelimMatches(matches);
-      var stats = computeStats(pre.ids, pre.vm);
-      var orderFlat = state.overall.order.map(function(id, i){
-        var grp = groupOf(id);
-        return { id:id, rank:i + 1, tied:false, grp:grp };
-      });
-      h += '<h3 class="sub">総合順位（確定済み）</h3><div class="tblwrap"><table class="st wide"><thead><tr>' +
-        '<th class="rk">順位</th><th class="tm">チーム</th><th>組</th><th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th><th>進出先</th></tr></thead><tbody>';
-      orderFlat.forEach(function(f){
-        var s = stats[f.id];
-        var dest = f.rank <= 8 ? '上位トーナメント' : f.rank <= 12 ? '中位トーナメント' : '下位リーグ';
-        var dck = f.rank <= 8 ? 'u' : f.rank <= 12 ? 'm' : 'l';
-        h += '<tr><td class="rk">' + f.rank + '</td><td class="tm">' + teamNameOnly(f.id) + '</td><td>' + (f.grp || '―') + '組</td><td>' +
-          s.wins + '</td><td>' + s.losses + '</td><td>' + fmtRatio(s) + '</td><td>' + (s.pf - s.pa > 0 ? '+' : '') + (s.pf - s.pa) + '</td><td style="text-align:left"><span class="dest cat-' + dck + '">' + dest + '</span></td></tr>';
-      });
-      h += '</tbody></table></div>';
-      h += '<h3 class="sub">午後の部 時間×コート一覧（14:30以降）</h3>' + timetableHTML(matches) +
-        '<div class="toolrow"><button class="btn navy" data-act="print" data-p="s2grid">時間×コート一覧を印刷</button></div>';
-      h += '<h3 class="sub">ステージ2 トーナメント表（山）</h3>' + bracketHTML(matches) +
-        '<div class="toolrow"><button class="btn navy" data-act="print" data-p="bracket">トーナメント表を印刷（得点・進出先つき）</button></div>' +
-        '<p class="note">山は結果が入るたびに自動で更新されます。勝者は太い実線、敗者は点線で進出先を示し、全試合が終わった状態で印刷すると、得点つきの完成版トーナメント表になります。そのままPDF保存もできます。</p>';
-      /* 下位リーグ */
-      var low = lowerStandings(matches);
-      if(low){
-        h += '<h3 class="sub">下位リーグ（13〜15位）' + (low.complete ? '' : ' <span class="prov">進行中：' + low.played + ' / 3試合</span>') + '</h3>' +
-          standingsTableHTML(low.flat.map(function(f){ return { id:f.id, rank:12 + f.rank, tied:f.tied, janken:f.janken }; }), low.stats) +
-          screenMatrixHTML(low.ids, matches, function(m){ return m.kind === 'T' && (m.s2id === 'LL1' || m.s2id === 'LL2' || m.s2id === 'LL3'); }) +
-          (low.complete ? tiePanelsHTML(low.groups, '下位リーグ') : '');
-      }
-      /* 最終順位と表彰 */
-      var fin = finalStandings(matches);
-      h += '<h3 class="sub">最終順位</h3><div class="tblwrap"><table class="st"><thead><tr>' +
-        '<th class="rk">順位</th><th class="tm">チーム</th><th>クラス</th></tr></thead><tbody>';
-      for(var r = 1; r <= 15; r++){
-        var id = fin.rank[r];
-        h += '<tr' + (r <= 2 ? ' class="champ"' : '') + '><td class="rk">' + r + '</td><td class="tm">' +
-          (id ? teamLabel(id) : '<span style="color:var(--ink2)">― 未定 ―</span>') + '</td><td>' + (id ? teamClass(id) : '') + '</td></tr>';
-      }
-      h += '</tbody></table></div>';
-      if(fin.lowPending) h += '<p class="note">13〜15位は下位リーグの結果（同率の場合はジャンケン結果）で決まります。</p>';
-      h += '<h3 class="sub">クラス別表彰（A・B合同順位の中での各クラス上位）</h3><div class="award">';
-      ['A','B'].forEach(function(c){
-        var inClass = state.overall.order.filter(function(id){ return teamClass(id) === c; });
-        var decided = inClass.filter(function(id){
-          return Object.keys(fin.rank).some(function(k){ return fin.rank[k] === id; });
+      } else {
+        if(overallStale()){
+          h += '<div class="banner warn"><b>総当たりの結果が変更されています。</b>確定済みのクラス順位と食い違う可能性があります。' +
+            '<div class="acts"><button class="btn navy" data-act="reconfirm-overall"' + (isHQ() ? '' : ' disabled') + '>クラス順位を再確定する</button></div></div>';
+        }
+        h += '<h3 class="sub">クラス順位（確定済み）</h3>';
+        h += '<h3 class="sub">Aクラス</h3>' + standingsTableHTML(ga.flat, ga.stats);
+        h += '<h3 class="sub">Bクラス</h3>' + standingsTableHTML(gb.flat, gb.stats);
+        h += '<h3 class="sub">クラス別表彰（総当たり順位で決定。エキシビションは影響しません）</h3><div class="award">';
+        [['S', sStandings(matches)], ['A', ga], ['B', gb]].forEach(function(pair){
+          var st = pair[1];
+          var first = st.complete ? st.flat[0] : null;
+          var second = st.complete ? st.flat[1] : null;
+          h += '<div class="abox"><div class="at">' + pair[0] + 'クラス</div>' +
+            '<div class="aline"><span class="lab">優勝</span><span>' + (first ? teamLabel(first.id) : '― 未定 ―') + '</span></div>' +
+            '<div class="aline"><span class="lab">準優勝</span><span>' + (second ? teamLabel(second.id) : '― 未定 ―') + '</span></div></div>';
         });
-        /* 合同順位の並び順で、最終順位が確定した範囲の上位2つを表彰として出す（両方確定したときだけ） */
-        var first = null, second = null;
-        if(inClass.length && fin.rank[1]){
-          var byFinal = inClass.slice().sort(function(x, y){
-            var rx = 99, ry = 99;
-            Object.keys(fin.rank).forEach(function(k){ if(fin.rank[k] === x) rx = +k; if(fin.rank[k] === y) ry = +k; });
-            return rx - ry;
-          });
-          var allDecided = byFinal.every(function(id){
-            return Object.keys(fin.rank).some(function(k){ return fin.rank[k] === id; });
-          });
-          if(allDecided){ first = byFinal[0]; second = byFinal[1]; }
-        }
-        h += '<div class="abox"><div class="at">' + c + 'クラス</div>' +
-          '<div class="aline"><span class="lab">優勝</span><span>' + (first ? teamLabel(first) : '― 未定 ―') + '</span></div>' +
-          '<div class="aline"><span class="lab">準優勝</span><span>' + (second ? teamLabel(second) : '― 未定 ―') + '</span></div></div>';
-      });
-      h += '</div><p class="note">ステージ2の対戦カードは「対戦カード」画面で入力します（コート別表示では各コートの現在の試合として、時刻順の一覧でも入力できます）。</p>';
+        h += '</div><p class="note">エキシビションの対戦カードは「対戦カード」画面で入力します。</p>';
+      }
+      h += '<h3 class="sub">午後の部 時間×コート一覧（14:30以降）</h3>' +
+        '<p class="note">エキシビション（17:00以降・同順位同士）は、クラス順位が確定するとシード表記が実際のチーム名に置き換わります。未定の枠はシード表記のまま印刷でき、手書きで書き込めます。</p>' +
+        timetableHTML(matches) +
+        '<div class="toolrow"><button class="btn navy" data-act="print" data-p="s2grid">時間×コート一覧を印刷</button></div>';
       return h;
     }
 
@@ -2452,11 +2367,11 @@
         h += '<p class="note">コートPINはコートごとに個別です（初期値：①1801／②1802／③1803／④1804／⑤1805／⑥1806）。各コートのPINは、そのコートの責任者にだけ伝えてください。コートPINを入力すると、そのPINのコートが自動で担当コートになり、担当コートの現在の試合の得点入力・保存・クリアだけができます。本部PINと、他のコートのPINと同じ番号にはできません。変更したPINは共有データに反映され、他の端末の解除にも必要になります。全データをリセットすると、本部PIN・各コートPINとも初期値に戻ります。</p>';
       }
       h += '<h3 class="sub">閲覧用ページ（参加者向け）</h3>' +
-        '<p class="note">参加者に見せるだけのページです。編集ボタン・入力欄・PIN入力は一切なく、「星取表（S／A・B合同の切替つき）」「順位」「コートの試合」「第2ステージ」のタブでタップして切り替える表示です。総合順位が確定するまでは順位タブに「暫定」と大きく表示され、確定後は「確定済み」と表示されます。現場で操作している画面をそのまま見せる必要はありません。</p>' +
+        '<p class="note">参加者に見せるだけのページです。編集ボタン・入力欄・PIN入力は一切なく、「星取表（S／A・Bクラスの切替つき）」「順位」「コートの試合」「エキシビション」のタブでタップして切り替える表示です。クラス順位が確定するまでは順位タブに「暫定」と大きく表示され、確定後は「確定済み」と表示されます。現場で操作している画面をそのまま見せる必要はありません。</p>' +
         '<div class="toolrow"><a class="btn navy" href="?view=viewer" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">閲覧用ページを開く</a></div>' +
         '<p class="note">閲覧用ページのURLは、このページのURLの末尾に <b>?view=viewer</b> を付けたものです（例：このページのアドレス ＋ ?view=viewer）。QRコードや案内にはそのURLを使ってください。</p>';
       h += '<h3 class="sub">同時・重複入力の防止（当日事故防止）</h3>' +
-        '<p class="note">・借用枠：コート②③の予選試合は「借用枠・本部入力」と表示され、コート担当の画面では注意書きが出て入力が止まります（本部PINだけ入力できます）。<br>・入力中ロック：誰かがカードの入力を始めると、他の端末の同じカードに「入力中（本部／コート○が入力しています）」と出て入力できません。ただし画面を開いているだけ・見ているだけでは入力中にはならず、入力欄から離れたときや、入力が止まって20秒たったときに自動で解除されます（本部が入力画面を開きっぱなしにしていても、他の端末が締め出されることはありません）。画面を閉じる・裏に回したときもその端末の入力中は解除されます。本部は「引き継いで入力する」で上書きして引き継げます。<br>・古い画面の上書き防止：カードを開いた後に他端末でその試合が保存されていた場合、保存しても「この試合は既に入力済みです」と出て上書きしません。<br>・二重保存防止：同じ内容の再保存は何もしません。<br>・入力の記録：各試合に「誰が（本部／コート○）・いつ保存したか」が残り、カードと閲覧ページの結果一覧に小さく表示されます。紙の記入票との照合に使ってください。<br>・本部の代行：本部PINは全試合をいつでも入力・編集できます。担当が戻ったときは、共有により担当の画面は自動で次の試合になっています。</p>'
+        '<p class="note">・男子貸し手：team Links(H) の試合は、審判欄に「（男子貸し手：チーム名）」と表示されます。貸し手はその枠、自分の試合にも審判にも入っていません。<br>・入力中ロック：誰かがカードの入力を始めると、他の端末の同じカードに「入力中（本部／コート○が入力しています）」と出て入力できません。ただし画面を開いているだけ・見ているだけでは入力中にはならず、入力欄から離れたときや、入力が止まって20秒たったときに自動で解除されます（本部が入力画面を開きっぱなしにしていても、他の端末が締め出されることはありません）。画面を閉じる・裏に回したときもその端末の入力中は解除されます。本部は「引き継いで入力する」で上書きして引き継げます。<br>・古い画面の上書き防止：カードを開いた後に他端末でその試合が保存されていた場合、保存しても「この試合は既に入力済みです」と出て上書きしません。<br>・二重保存防止：同じ内容の再保存は何もしません。<br>・入力の記録：各試合に「誰が（本部／コート○）・いつ保存したか」が残り、カードと閲覧ページの結果一覧に小さく表示されます。紙の記入票との照合に使ってください。<br>・本部の代行：本部PINは全試合をいつでも入力・編集できます。担当が戻ったときは、共有により担当の画面は自動で次の試合になっています。</p>'
       h += '<h3 class="sub">同期</h3><div class="toolrow">' +
         '<button class="btn sub" data-act="sync-now">今すぐ同期を確認</button></div>' +
         '<p class="note">データは自動で保存・共有されます（画面表示中は約10秒ごとに最新を確認）。現在のデータ版数：' + rev + '</p>'
@@ -2475,20 +2390,20 @@
         '<button class="btn navy" data-act="print" data-p="standings">星取表を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="schedule">対戦表（コート別予定表）を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="slips">得点記入票を印刷</button>' +
-        '<button class="btn navy" data-act="print" data-p="stage2">総合順位・ステージ2進行表を印刷</button>' +
-        '<button class="btn navy" data-act="print" data-p="bracket">トーナメント表（山）を印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="stage2">クラス順位・エキシビション進行表を印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="bracket">午後の部 時間×コート一覧を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="s2grid">時間×コート一覧を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="results">全試合の結果一覧を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="plates">チームプレートを印刷</button></div>' +
         '<p class="note">印刷物はすべてこの画面から出せます。ボタンを押すと、その印刷物だけが用紙の印刷可能領域ぴったりの固定サイズのシートで組まれた「印刷専用表示」（独立文書のプレビュー）に切り替わります。表示時に用紙1枚に収まるかを自動で確かめ、収まらないシートは文字サイズを自動調整して収めます。iPhone／iPadでは、開いた時点で印刷用PDFを先に作成し、「紙に印刷」で共有画面を出して、そこで「プリント」を選ぶ形です（向き・大きさがそのまま印刷されます）。パソコンでは「紙に印刷」でプレビューだけが印刷されます。「PDFを保存」ではPDFファイルとして保存できます。用紙の向きは種類ごとに自動で切り替わります：対戦表・結果一覧・読み上げ用順位表はA4縦、それ以外（星取表・記入票・進行表・トーナメント表・時間×コート一覧・チームプレート）はA4横です。</p>' +
         '<p class="note">チームプレートは全24チーム分を、1チームにつきA4横1枚いっぱいで出します。背景は黒、チーム名と県名は参加クラス色（S＝金、A＝青、B＝ピンク）です。チーム名に「（香川）」のような県名の括弧書きが入っている場合は、括弧の前をチーム名の行、括弧部分を下の県名の行に分けて表示します（team Links(S) のような半角のクラス表記は名前の一部としてそのまま1行に出ます）。PDFにも黒い背景がそのまま入ります。パソコンでプレビューから直接印刷するときは、印刷画面で「背景グラフィック」をオンにしてください。</p>' +
-        '<p class="note">トーナメント表（山）は、総合順位を確定するとチーム名が入り、結果が入るたびに得点と勝者・敗者の進出先（太い実線＝勝者、点線＝敗者）が更新されます。まだ決まっていない枠は「総合1位」「準々決勝① 勝者」のようなシード表記＋手書き用の線で出るので、印刷して手書きで進めることもできます。全試合終了後に印刷すると、得点つきの完成版になります。時間×コート一覧は14:30以降の全コートの予定を1枚で見渡せる表です（Sクラスの試合も含みます）。</p>' +
-        '<p class="note">得点記入票はA4横に6試合分（3列×2段）で、対戦カードと同じデータから作ります。組分けを確定すると予選30試合の記入票にそのチーム名が印字され、ステージ2は対戦チームが決まっている試合は実名、まだ決まっていない試合は「総合1位」などのシード表記＋手書き用の線で出ます。組分けを変えたら、印刷し直せば新しい内容になります。</p>' +
+        '<p class="note">時間×コート一覧は14:30以降の全コートの予定を1枚で見渡せる表です（Sクラスの試合も含みます）。エキシビションの枠は、クラス順位を確定するとチーム名が入り、確定前は「Aクラス1位」のようなシード表記で出ます。</p>' +
+        '<p class="note">得点記入票はA4横に6試合分（3列×2段）で、対戦カードと同じデータから作ります。総当たり42試合の記入票にはチーム名が印字され、エキシビションは対戦チームが決まっている試合は実名、まだ決まっていない試合は「Aクラス1位」などのシード表記＋手書き用の線で出ます。</p>' +
         '<h3 class="sub">表彰・発表用（読み上げ用順位表）</h3><div class="toolrow">' +
         '<button class="btn navy" data-act="print" data-p="awardS">Sクラス順位表（読み上げ用）を印刷</button>' +
-        '<button class="btn navy" data-act="print" data-p="awardOverall">総合順位（読み上げ用）を印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="awardOverall">A・Bクラス順位（読み上げ用）を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="awardFinal">最終順位（読み上げ用）を印刷</button></div>' +
-        '<p class="note">表彰・結果発表の読み上げ専用の印刷物です。いずれもA4縦1枚に、順位の大きい数字・チーム名（クラス色）・成績を上から順に並べ、行の高さと文字をページいっぱいに自動調整します。そのまま上から読み上げれば発表できます。印刷とPDF保存は、他の印刷物と同じく印刷専用表示から行えます。<br>・Sクラス順位表：最終順位1〜9位（成績は勝敗・取得セット−失セット・得失点差）。1位に「優勝」、2位に「準優勝」が付きます。全36試合が終わるまでは「暫定」と出ます。<br>・総合順位：A・B合同の総合順位1〜15位（成績は勝敗・セット率・得失点差）と、第2ステージの進出先（上位／中位／下位）を付けます。予選の途中や総合順位の未確定の間は「暫定」と出ます。予選終了後の進出先の発表に使ってください。<br>・最終順位：第2ステージの結果まで含めた最終順位1〜15位に、Aクラス／Bクラスそれぞれの優勝・準優勝マークを付けます。閉会式の結果発表用です。まだ決まっていない順位は無理に出さず「未定」と表示し、決まった分だけが入ります。</p>';
+        '<p class="note">表彰・結果発表の読み上げ専用の印刷物です。いずれもA4縦1枚に、順位の大きい数字・チーム名（クラス色）・成績を上から順に並べ、行の高さと文字をページいっぱいに自動調整します。そのまま上から読み上げれば発表できます。印刷とPDF保存は、他の印刷物と同じく印刷専用表示から行えます。<br>・Sクラス順位表：最終順位1〜9位（成績は勝敗・取得セット−失セット・得失点差）。1位に「優勝」、2位に「準優勝」が付きます。全36試合が終わるまでは「暫定」と出ます。<br>・A・Bクラス順位：Aクラス・Bクラスそれぞれの総当たり順位（成績は勝敗・セット率・得失点差）に、優勝・準優勝のマークを付けます。総当たりの途中は「暫定」と出ます。<br>・最終順位：Sクラス・Aクラス・Bクラスの最終順位をクラスごとに並べ、優勝・準優勝のマークを付けます。閉会式の結果発表用です（A・Bは総当たりの順位がそのまま最終順位です）。</p>';
       return h;
     }
 
@@ -2790,85 +2705,48 @@
     }
     /* 2. 総合順位：A・B合同の総合順位1〜15位と進出先。未確定の間は暫定 */
     function printAwardOverallHTML(matches){
-      var confirmed = !!state.overall;
-      var rows = null, stats = null, played = 0;
-      if(confirmed){
-        var pre = allPrelimMatches(matches);
-        stats = computeStats(pre.ids, pre.vm);
-        played = pre.vm.length;
-        rows = state.overall.order.map(function(id, i){ return { id:id, rank:i + 1, tied:false }; });
-      } else if(state.groupsConfirmed){
-        var pre2 = allPrelimMatches(matches);
-        stats = computeStats(pre2.ids, pre2.vm);
-        played = pre2.vm.length;
-        rows = flattenGroups(rankTeams(pre2.ids, pre2.vm));
-      }
-      var title = '総合順位' + (confirmed ? '' : '（暫定）');
-      var note = confirmed
-        ? '予選終了後の確定順位です。右端が第2ステージの進出先です。上から読み上げてください。'
-        : '暫定順位です（予選 ' + played + ' / 30試合 終了時点）。総合順位を確定すると、確定版になります。';
-      var h = awardSheetOpen(title, note);
-      if(!rows){
-        h += '<p>グループ編成がまだ確定していないため、総合順位はまだ出せません。グループ編成を確定すると、予選の結果に応じた暫定順位がここに表示されます。</p></div>';
-        return h;
-      }
-      h += '<table class="paward v-o"><tbody>';
-      rows.forEach(function(f){
-        var s = stats[f.id];
-        var c = teamClass(f.id);
-        var dest = f.rank <= 8 ? ['u', '上位'] : f.rank <= 12 ? ['m', '中位'] : ['l', '下位'];
-        h += '<tr><td class="rk2">' + f.rank + '<span class="rkunit">位</span>' + (f.tied ? '<span class="awtie">同率</span>' : '') + '</td>' +
-          '<td class="tm2"><span class="awname tn-' + (c ? c.toLowerCase() : '') + '">' + esc(teamName(f.id)) + '</span>' +
-          (c ? '<span class="awcls2 tn-' + c.toLowerCase() + '">' + c + 'クラス</span>' : '') + '</td>' +
-          '<td class="st2">' + s.wins + '勝 ' + s.losses + '敗<br>セット率 ' + fmtRatio(s) + '<br>得失点差 ' + awardDiff(s) + '</td>' +
-          '<td class="dst2"><span class="awdest cat-' + dest[0] + '">' + dest[1] + '</span></td></tr>';
+      var h = '';
+      [['A','Aクラス'],['B','Bクラス']].forEach(function(pair){
+        var gs = groupStandings(pair[0], matches);
+        var title = pair[1] + '順位' + (gs.complete ? '' : '（暫定）');
+        var note = gs.complete
+          ? pair[1] + '総当たり全21試合の結果です。優勝から順に、上から読み上げてください。'
+          : '暫定順位です（' + gs.played + ' / 21試合 終了時点）。全試合が終わると確定順位になります。';
+        h += awardSheetOpen(title, note);
+        h += '<table class="paward v-o"><tbody>';
+        gs.flat.forEach(function(f){
+          var s = gs.stats[f.id];
+          var badge = f.rank === 1 ? '<span class="awbadge gold">優勝</span>'
+            : f.rank === 2 ? '<span class="awbadge silver">準優勝</span>' : '';
+          h += '<tr><td class="rk2">' + f.rank + '<span class="rkunit">位</span>' + (f.tied ? '<span class="awtie">同率</span>' : '') + '</td>' +
+            '<td class="tm2"><span class="awname tn-' + pair[0].toLowerCase() + '">' + esc(teamName(f.id)) + '</span>' + badge + '</td>' +
+            '<td class="st2">' + s.wins + '勝 ' + s.losses + '敗<br>セット率 ' + fmtRatio(s) + '<br>得失点差 ' + awardDiff(s) + '</td></tr>';
+        });
+        h += '</tbody></table></div>';
       });
-      h += '</tbody></table></div>';
       return h;
     }
     /* 3. 最終順位：第2ステージの結果まで含めた1〜15位。決まった分だけ出し、残りは「未定」 */
     function printAwardFinalHTML(matches){
-      var fin = finalStandings(matches);
-      /* クラス別表彰：最終順位の中で各クラスの最上位＝優勝、2番目＝準優勝。
-         ただし、そのチームより上の順位に未定が1つでも残っていると順位が覆りうるので、
-         マークは「1位からその順位まで全て確定している」チームにだけ付ける */
-      var classTop = { A:[], B:[] };
-      var decided = 0;
-      if(fin){
-        var prefixClosed = true;
-        for(var r = 1; r <= 15; r++){
-          var id0 = fin.rank[r];
-          if(!id0){ prefixClosed = false; continue; }
-          decided++;
-          if(!prefixClosed) continue;
-          var c0 = teamClass(id0);
-          if(c0 && classTop[c0].length < 2) classTop[c0].push(id0);
-        }
-      }
-      var note = !fin
-        ? '最終順位はまだ決まっていません。総合順位を確定し、第2ステージの結果が入ると、決まった順位からここに表示されます。'
-        : decided === 15
-          ? '全順位が確定しています。優勝から順に、上から読み上げてください。'
-          : '決まった順位だけを表示しています（' + decided + ' / 15位）。未定の順位は第2ステージの結果が入ると自動で入ります。クラス優勝・準優勝のマークは、上位の順位がすべて確定して順位が覆らなくなった分から付きます。';
-      var h = awardSheetOpen('最終順位', note);
-      h += '<table class="paward v-f"><tbody>';
-      for(var r2 = 1; r2 <= 15; r2++){
-        var id = fin ? fin.rank[r2] : null;
-        h += '<tr><td class="rk2">' + r2 + '<span class="rkunit">位</span></td>';
-        if(id){
-          var c = teamClass(id);
-          var mark = '';
-          if(c && classTop[c][0] === id) mark = '<span class="awclsmark tn-' + c.toLowerCase() + '">' + c + 'クラス 優勝</span>';
-          else if(c && classTop[c][1] === id) mark = '<span class="awclsmark tn-' + c.toLowerCase() + '">' + c + 'クラス 準優勝</span>';
-          h += '<td class="tm2"><span class="awname tn-' + (c ? c.toLowerCase() : '') + '">' + esc(teamName(id)) + '</span>' +
-            (c ? '<span class="awcls2 tn-' + c.toLowerCase() + '">' + c + 'クラス</span>' : '') + '</td>' +
-            '<td class="dst2">' + mark + '</td>';
-        } else {
-          h += '<td class="tm2"><span class="awtbd">未定</span></td><td class="dst2"></td>';
-        }
-        h += '</tr>';
-      }
-      h += '</tbody></table></div>';
+      var h = printAwardSHTML(matches);
+      [['A','Aクラス'],['B','Bクラス']].forEach(function(pair){
+        var gs = groupStandings(pair[0], matches);
+        var title = pair[1] + '最終順位' + (gs.complete ? '' : '（暫定）');
+        var note = gs.complete
+          ? pair[1] + 'の最終順位です（総当たりの順位がそのまま最終順位です）。優勝から順に、上から読み上げてください。'
+          : '暫定順位です（' + gs.played + ' / 21試合 終了時点）。全試合が終わると確定順位になります。';
+        h += awardSheetOpen(title, note);
+        h += '<table class="paward v-f"><tbody>';
+        gs.flat.forEach(function(f){
+          var s = gs.stats[f.id];
+          var badge = f.rank === 1 ? '<span class="awbadge gold">優勝</span>'
+            : f.rank === 2 ? '<span class="awbadge silver">準優勝</span>' : '';
+          h += '<tr><td class="rk2">' + f.rank + '<span class="rkunit">位</span>' + (f.tied ? '<span class="awtie">同率</span>' : '') + '</td>' +
+            '<td class="tm2"><span class="awname tn-' + pair[0].toLowerCase() + '">' + esc(teamName(f.id)) + '</span>' + badge + '</td>' +
+            '<td class="st2">' + s.wins + '勝 ' + s.losses + '敗<br>セット率 ' + fmtRatio(s) + '<br>得失点差 ' + awardDiff(s) + '</td></tr>';
+        });
+        h += '</tbody></table></div>';
+      });
       return h;
     }
     function buildPrint(kind){
@@ -2880,47 +2758,24 @@
         area.className = 'pdoc fitmode fillpage';
         var ss = sStandings(matches);
         h += matrixHTML('Sクラス 星取表（総当たり）', ss.ids, matches, 'S:', ss.groups);
-        if(state.groupsConfirmed){
-          ['A','B','C'].forEach(function(g){
-            var gs = groupStandings(g, matches);
-            h += matrixHTML(g + '組 星取表', gs.ids, matches, 'P:', gs.groups);
-          });
-        }
+        [['A','Aクラス'],['B','Bクラス']].forEach(function(pair){
+          var gs = groupStandings(pair[0], matches);
+          h += matrixHTML(pair[1] + ' 星取表（総当たり）', gs.ids, matches, 'P:', gs.groups);
+        });
       } else if(kind === 'stage2'){
         area.className = 'pdoc fitmode fillpage';
-        if(state.overall){
-          var pre = allPrelimMatches(matches);
-          var stats = computeStats(pre.ids, pre.vm);
-          h += '<h2>総合順位</h2><table><thead><tr><th class="ct">順位</th><th class="tm">チーム</th><th class="ct">クラス</th><th class="ct">組</th><th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th></tr></thead><tbody>';
-          state.overall.order.forEach(function(id, i){
-            var s = stats[id];
-            h += '<tr><td class="ct">' + (i + 1) + '</td><td class="tm keep">' + esc(teamName(id)) + '</td><td class="ct">' + teamClass(id) + '</td><td class="ct">' + (groupOf(id) || '―') + '</td><td>' +
+        h += '<h2>クラス順位' + (state.overall ? '' : '（暫定）') + '</h2>';
+        [['A','Aクラス'],['B','Bクラス']].forEach(function(pair){
+          var gs = groupStandings(pair[0], matches);
+          h += '<h2>' + pair[1] + '</h2><table><thead><tr><th class="ct">順位</th><th class="tm">チーム</th><th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th></tr></thead><tbody>';
+          gs.flat.forEach(function(f){
+            var s = gs.stats[f.id];
+            h += '<tr><td class="ct">' + f.rank + (f.tied ? '（同率）' : '') + '</td><td class="tm keep">' + esc(teamName(f.id)) + '</td><td>' +
               s.wins + '</td><td>' + s.losses + '</td><td>' + fmtRatio(s) + '</td><td>' + (s.pf - s.pa > 0 ? '+' : '') + (s.pf - s.pa) + '</td></tr>';
           });
           h += '</tbody></table>';
-          var low = lowerStandings(matches);
-          if(low) h += printLowerHTML(low, matches);
-        } else {
-          /* 未確定でも白紙にしない：今のデータで出せる暫定の総合順位（15チーム）を出す */
-          h += '<h2>総合順位（暫定）</h2>' +
-            '<p class="pnote">総合順位はまだ確定していません。以下は現在の予選結果による暫定順位で、結果が入るたびに変わります。</p>';
-          if(state.groupsConfirmed){
-            var preP = allPrelimMatches(matches);
-            var statsP = computeStats(preP.ids, preP.vm);
-            var provFlat = flattenGroups(rankTeams(preP.ids, preP.vm));
-            h += '<table><thead><tr><th class="ct">暫定順位</th><th class="tm">チーム</th><th class="ct">クラス</th><th class="ct">組</th><th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th></tr></thead><tbody>';
-            provFlat.forEach(function(f){
-              var sp = statsP[f.id];
-              h += '<tr><td class="ct">' + f.rank + (f.tied ? '（同率）' : '') + '</td><td class="tm keep">' + esc(teamName(f.id)) + '</td><td class="ct">' + teamClass(f.id) + '</td><td class="ct">' + (groupOf(f.id) || '―') + '</td><td>' +
-                sp.wins + '</td><td>' + sp.losses + '</td><td>' + fmtRatio(sp) + '</td><td>' + (sp.pf - sp.pa > 0 ? '+' : '') + (sp.pf - sp.pa) + '</td></tr>';
-            });
-            h += '</tbody></table>' +
-              '<p class="pnote">予選 ' + preP.vm.length + ' / 30試合 入力済み時点の暫定順位です。</p>';
-          } else {
-            h += '<p>グループ編成がまだ確定していないため、暫定の総合順位もまだ出せません。グループ編成を確定すると、予選の結果に応じた暫定順位がここに表示されます。</p>';
-          }
-        }
-        h += '<h2>ステージ2 進行表</h2><table class="pprogress"><thead><tr><th class="ct">時刻</th><th class="ct">コート</th><th class="tm">試合</th><th class="tm">対戦</th><th class="tm">結果</th><th class="tm">審判</th></tr></thead><tbody>';
+        });
+        h += '<h2>エキシビション 進行表</h2><table class="pprogress"><thead><tr><th class="ct">時刻</th><th class="ct">コート</th><th class="tm">試合</th><th class="tm">対戦</th><th class="tm">結果</th><th class="tm">審判</th></tr></thead><tbody>';
         s2Matches(matches).slice().sort(function(x, y){ var dt = timeMin(x.time) - timeMin(y.time); return dt !== 0 ? dt : x.court - y.court; }).forEach(function(m){
           var sets = getResult(m.key);
           var res = sets && matchWinner(sets) ? sets.map(function(x){ return x[0] + '-' + x[1]; }).join(' ') : '―';
@@ -2929,19 +2784,8 @@
           h += '<tr><td class="ct">' + m.time + '</td><td class="ct">' + COURT_MARK[m.court] + '</td><td class="tm nw">' + esc(m.label) + '</td><td class="tm keep">' +
             vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
         });
-        h += '</tbody></table>';
-        var fin = finalStandings(matches);
-        h += '<h2>最終順位</h2>';
-        if(fin && Object.keys(fin.rank).length){
-          h += '<table><thead><tr><th class="ct">順位</th><th class="tm">チーム</th><th class="ct">クラス</th></tr></thead><tbody>';
-          for(var r = 1; r <= 15; r++){
-            var id = fin.rank[r];
-            h += '<tr><td class="ct">' + r + '</td><td class="tm">' + (id ? esc(teamName(id)) : '―') + '</td><td class="ct">' + (id ? teamClass(id) : '') + '</td></tr>';
-          }
-          h += '</tbody></table>';
-        } else {
-          h += '<p>最終順位はまだ決まっていません。ステージ2の結果が入ると、決まった順位からここに表示されます。</p>';
-        }
+        h += '</tbody></table>' +
+          '<p class="pnote">エキシビションはクラス順位の同順位同士の対戦で、順位・表彰には影響しません。表彰は各クラスの総当たり順位の優勝・準優勝です。</p>';
       } else if(kind === 'schedule'){
         /* 対戦表はA4縦・コートごとに1ページ（1コートの表が途中で割れない形）。
            共通見出しは付けず、各シートに見出しを持たせてシート単位でページに収める */
@@ -2983,16 +2827,7 @@
         }
       } else if(kind === 'bracket'){
         area.className = 'pdoc fitmode fillpage';
-        h += printBracketHTML(matches);
-        if(state.overall){
-          var fin2 = finalStandings(matches);
-          h += '<div class="brsec"><h2>最終順位</h2><table><thead><tr><th class="ct">順位</th><th class="tm">チーム</th><th class="ct">クラス</th></tr></thead><tbody>';
-          for(var r2 = 1; r2 <= 15; r2++){
-            var id2 = fin2.rank[r2];
-            h += '<tr><td class="ct">' + r2 + '</td><td class="tm">' + (id2 ? esc(teamName(id2)) : '―') + '</td><td class="ct">' + (id2 ? teamClass(id2) : '') + '</td></tr>';
-          }
-          h += '</tbody></table></div>';
-        }
+        h += '<h2>午後の部 時間×コート一覧（14:30以降）</h2>' + printTTGridHTML(matches);
       } else if(kind === 's2grid'){
         area.className = 'pdoc fitmode fillpage';
         h += '<h2>午後の部 時間×コート一覧（14:30以降）</h2>' + printTTGridHTML(matches);
@@ -3012,7 +2847,7 @@
       } else if(kind === 'plates'){
         area.className = 'pdoc platesmode';
         S_TEAMS.forEach(function(_, i){ h += plateHTML(sId(i)); });
-        AB_TEAMS.forEach(function(_, i){ h += plateHTML(abId(i)); });
+        AB_TEAMS.forEach(function(_, i){ if(i === 7) return; h += plateHTML(abId(i)); });
       } else if(kind === 'awardS'){
         /* 読み上げ用順位表はA4縦・1ページ（対戦表と同じ名前付きページ port を使う） */
         area.className = 'pdoc portrait fitmode schedmode';
@@ -3095,7 +2930,7 @@
     var pdfTask = null;
     var previewReady = false;
     var frameNatW = 0, frameNatH = 0;
-    var PDF_KIND_NAMES = { standings:'星取表', stage2:'総合順位・ステージ2進行表', schedule:'対戦表（コート別）', bracket:'トーナメント表', s2grid:'時間×コート一覧', slips:'得点記入票', plates:'チームプレート', results:'結果一覧（コート別）', awardS:'Sクラス順位表（読み上げ用）', awardOverall:'総合順位（読み上げ用）', awardFinal:'最終順位（読み上げ用）' };
+    var PDF_KIND_NAMES = { standings:'星取表', stage2:'クラス順位・エキシビション進行表', schedule:'対戦表（コート別）', bracket:'トーナメント表', s2grid:'時間×コート一覧', slips:'得点記入票', plates:'チームプレート', results:'結果一覧（コート別）', awardS:'Sクラス順位表（読み上げ用）', awardOverall:'A・Bクラス順位（読み上げ用）', awardFinal:'最終順位（読み上げ用）' };
     function pdfFileName(kind){ return '第18回Links cup ' + (PDF_KIND_NAMES[kind] || '印刷物') + '.pdf'; }
     function isAppleMobile(){
       var ua = navigator.userAgent || '';
@@ -3607,27 +3442,23 @@
     }
     function renderViewer(){
       var matches = buildMatches();
-      var tabs = [['standings','星取表'],['rank','順位'],['courts','コートの試合'],['stage2','第2ステージ']];
+      var tabs = [['standings','星取表'],['rank','順位'],['courts','コートの試合'],['stage2','エキシビション']];
       var h = '<p class="note" style="margin-top:14px">閲覧専用ページです。ボタンや入力欄はありません。試合結果は自動で更新されます（約10秒ごと）。見たい情報をタブで選んでください。</p>' + legendHTML(true);
       h += '<div class="vtabs" role="tablist">' + tabs.map(function(tb){ return '<button data-vtab="' + tb[0] + '"' + (viewerTab===tb[0] ? ' class="active"' : '') + '>' + tb[1] + '</button>'; }).join('') + '</div>';
       if(viewerTab === 'standings'){
         h += '<h2 class="sec">星取表</h2>';
-        h += '<div class="chips"><button data-vclass="S"' + (viewerClassTab==='S' ? ' class="active"' : '') + '>Sクラス</button><button data-vclass="AB"' + (viewerClassTab==='AB' ? ' class="active"' : '') + '>A・B合同クラス</button></div>';
+        h += '<div class="chips"><button data-vclass="S"' + (viewerClassTab==='S' ? ' class="active"' : '') + '>Sクラス</button><button data-vclass="AB"' + (viewerClassTab==='AB' ? ' class="active"' : '') + '>A・Bクラス</button></div>';
         if(viewerClassTab === 'S'){
           var ss = sStandings(matches);
           h += '<h3 class="sub">Sクラス（9チーム総当たり）' + (ss.complete ? '' : ' <span class="prov">暫定：' + ss.played + ' / 36試合</span>') + '</h3>' + standingsTableHTML(ss.flat, ss.stats, { champTop:true }) +
             '<p class="note">対戦表（マス目）は、行のチームから見た相手ごとの結果です。○＝勝ち、×＝負け、その下にセット数と各セットの点数が出ます。表は横にスクロールできます。</p>' +
             screenMatrixHTML(ss.ids, matches, function(m){ return m.kind === 'S'; });
         } else {
-          if(!state.groupsConfirmed){
-            h += '<div class="empty">グループ編成が確定すると、A組・B組・C組の星取表が表示されます。</div>';
-          } else {
-            ['A','B','C'].forEach(function(g){
-              var gs = groupStandings(g, matches);
-              h += '<h3 class="sub">' + g + '組' + (gs.complete ? '' : ' <span class="prov">暫定：' + gs.played + ' / 10試合</span>') + '</h3>' + standingsTableHTML(gs.flat, gs.stats) +
-                screenMatrixHTML(gs.ids, matches, function(m){ return m.kind === 'P'; });
-            });
-          }
+          [['A','Aクラス'],['B','Bクラス']].forEach(function(pair){
+            var gs = groupStandings(pair[0], matches);
+            h += '<h3 class="sub">' + pair[1] + (gs.complete ? '' : ' <span class="prov">暫定：' + gs.played + ' / 21試合</span>') + '</h3>' + standingsTableHTML(gs.flat, gs.stats) +
+              screenMatrixHTML(gs.ids, matches, function(m){ return m.kind === 'P'; });
+          });
         }
         return h;
       }
@@ -3646,49 +3477,32 @@
       }
       if(viewerTab === 'stage2'){
         h += '<h2 class="sec">午後の部 時間×コート一覧（14:30以降）</h2>' + timetableHTML(matches);
-        h += '<h2 class="sec">第2ステージ トーナメント表</h2>' + bracketHTML(matches);
         return h;
       }
       /* rank tab */
-      h += '<h2 class="sec">総合順位</h2>';
+      h += '<h2 class="sec">クラス順位</h2>';
       if(state.overall){
-        h += '<div class="confirmed-big">確定済みの総合順位です</div>';
-        var pre = allPrelimMatches(matches);
-        var stats = computeStats(pre.ids, pre.vm);
-        h += '<div class="tblwrap"><table class="st wide"><thead><tr><th class="rk">順位</th><th class="tm">チーム</th><th>組</th><th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th><th>進出先</th></tr></thead><tbody>';
-        state.overall.order.forEach(function(id, i){
-          var s = stats[id];
-          var dest = (i + 1) <= 8 ? '上位トーナメント' : (i + 1) <= 12 ? '中位トーナメント' : '下位リーグ';
-          var dck = (i + 1) <= 8 ? 'u' : (i + 1) <= 12 ? 'm' : 'l';
-          h += '<tr><td class="rk">' + (i + 1) + '</td><td class="tm">' + teamNameOnly(id) + '</td><td>' + (groupOf(id) || '―') + '組</td><td>' + s.wins + '</td><td>' + s.losses + '</td><td>' + fmtRatio(s) + '</td><td>' + (s.pf - s.pa > 0 ? '+' : '') + (s.pf - s.pa) + '</td><td style="text-align:left"><span class="dest cat-' + dck + '">' + dest + '</span></td></tr>';
-        });
-        h += '</tbody></table></div>';
-        var fin = finalStandings(matches);
-        if(fin && Object.keys(fin.rank).length > 0){
-          h += '<h3 class="sub">最終順位（決まった分まで）</h3><div class="tblwrap"><table class="st"><thead><tr><th class="rk">順位</th><th class="tm">チーム</th><th>クラス</th></tr></thead><tbody>';
-          for(var r = 1; r <= 15; r++){
-            var fid = fin.rank[r];
-            h += '<tr' + (r <= 2 ? ' class="champ"' : '') + '><td class="rk">' + r + '</td><td class="tm">' + (fid ? teamLabel(fid) : '<span style="color:var(--ink2)">― 未定 ―</span>') + '</td><td>' + (fid ? teamClass(fid) : '') + '</td></tr>';
-          }
-          h += '</tbody></table></div>';
-        }
+        h += '<div class="confirmed-big">確定済みのクラス順位です</div>';
       } else {
-        h += '<div class="prov-big"><span class="big">暫定順位</span><div class="desc">この順位はまだ確定していません。予選の結果が入るたびに変わります。正式な総合順位は、本部が確認して確定したあとにここへ表示されます。</div></div>';
-        if(state.groupsConfirmed){
-          var pre2 = allPrelimMatches(matches);
-          var stats2 = computeStats(pre2.ids, pre2.vm);
-          var provGroups = rankTeams(pre2.ids, pre2.vm);
-          var provFlat = flattenGroups(provGroups);
-          h += '<p class="note">予選 ' + pre2.vm.length + ' / 30試合 入力済み時点の暫定順位です。</p>';
-          h += '<div class="tblwrap"><table class="st wide"><thead><tr><th class="rk">暫定順位</th><th class="tm">チーム</th><th>組</th><th>勝</th><th>敗</th><th>セット率</th><th>得失点差</th></tr></thead><tbody>';
-          provFlat.forEach(function(f){
-            var s2 = stats2[f.id];
-            h += '<tr><td class="rk">' + f.rank + (f.tied ? '<span class="tie-badge">同率</span>' : '') + '</td><td class="tm">' + teamNameOnly(f.id) + '</td><td>' + (groupOf(f.id) || '―') + '組</td><td>' + s2.wins + '</td><td>' + s2.losses + '</td><td>' + fmtRatio(s2) + '</td><td>' + (s2.pf - s2.pa > 0 ? '+' : '') + (s2.pf - s2.pa) + '</td></tr>';
-          });
-          h += '</tbody></table></div>';
-        } else {
-          h += '<div class="empty">予選が始まると暫定順位がここに表示されます。</div>';
-        }
+        var preAll = allPrelimMatches(matches);
+        h += '<div class="prov-big"><span class="big">暫定順位</span><div class="desc">この順位はまだ確定していません。総当たりの結果が入るたびに変わります。正式なクラス順位は、本部が確認して確定したあとにここへ表示されます。</div></div>' +
+          '<p class="note">総当たり ' + preAll.vm.length + ' / 42試合 入力済み時点の暫定順位です。</p>';
+      }
+      [['A','Aクラス'],['B','Bクラス']].forEach(function(pair){
+        var gs = groupStandings(pair[0], matches);
+        h += '<h3 class="sub">' + pair[1] + (gs.complete ? '' : ' <span class="prov">暫定：' + gs.played + ' / 21試合</span>') + '</h3>' + standingsTableHTML(gs.flat, gs.stats);
+      });
+      if(state.overall){
+        h += '<h3 class="sub">クラス別表彰</h3><div class="award">';
+        [['S', sStandings(matches)], ['A', groupStandings('A', matches)], ['B', groupStandings('B', matches)]].forEach(function(pair){
+          var st = pair[1];
+          var first = st.complete ? st.flat[0] : null;
+          var second = st.complete ? st.flat[1] : null;
+          h += '<div class="abox"><div class="at">' + pair[0] + 'クラス</div>' +
+            '<div class="aline"><span class="lab">優勝</span><span>' + (first ? teamLabel(first.id) : '― 未定 ―') + '</span></div>' +
+            '<div class="aline"><span class="lab">準優勝</span><span>' + (second ? teamLabel(second.id) : '― 未定 ―') + '</span></div></div>';
+        });
+        h += '</div>';
       }
       return h;
     }
@@ -3996,7 +3810,7 @@
         if(act === 'reconfirm-overall' && state.overall){
           var same = JSON.stringify(state.overall.order) === JSON.stringify(order);
           if(same){ state.overallHash = prelimHash(); mutate(); return; }
-          showConfirm('総合順位の並びが変わります。ステージ2の入力済み結果は消えます。再確定しますか？').then(function(ok){
+          showConfirm('クラス順位の並びが変わります。エキシビションの入力済み結果は消えます。再確定しますか？').then(function(ok){
             if(!ok) return;
             clearStageResults();
             applyOverall();
@@ -4116,6 +3930,7 @@
                 state = data;
                 normalizePin();
                 migrateToMethodB();
+                migrateToRR();
                 mutate();
               });
             } catch(err){
