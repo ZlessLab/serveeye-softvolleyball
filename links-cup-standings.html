@@ -560,6 +560,16 @@
       .pdoc h1{ font-size:21px; margin:0 0 2px; }
       .pdoc h2{ font-size:17px; margin:14px 0 6px; }
       .pdoc .pmeta{ font-size:12.5px; color:#333; margin-bottom:8px; }
+      /* 受付リスト（A4横1枚・S/A/B 3列・チェックボックス付き） */
+      .pdoc .recv-title{ font-size:calc(25px * var(--fit, 1)); font-weight:800; text-align:center; margin:1mm 0 1mm; }
+      .pdoc .recv-sub{ text-align:center; font-size:calc(12.5px * var(--fit, 1)); color:#333; margin-bottom:4.5mm; }
+      .pdoc .recv{ display:flex; gap:6mm; flex:1 1 auto; min-height:0; }
+      .pdoc .recvcol{ flex:1 1 0; border:1.6px solid #222; border-radius:2mm; padding:3mm 3.5mm; display:flex; flex-direction:column; }
+      .pdoc .recvcol h3{ font-size:calc(19px * var(--fit, 1)); margin:0 0 1.5mm; text-align:center; border-bottom:1.2px solid #222; padding-bottom:1.8mm; }
+      .pdoc .recvrow{ display:flex; align-items:center; gap:2.8mm; flex:1 1 auto; padding:1mm 0; border-bottom:.6px solid #bbb; font-size:calc(16px * var(--fit, 1)); }
+      .pdoc .recvrow:last-child{ border-bottom:none; }
+      .pdoc .recvbox{ flex:none; width:6.4mm; height:6.4mm; border:1.7px solid #222; border-radius:1mm; }
+      .pdoc .recvname{ font-weight:700; line-height:1.25; }
       .pdoc .plate{ width:297mm; height:210mm; background:#000; color:#fff; display:flex; flex-direction:column;
         align-items:center; justify-content:center; text-align:center; padding:12mm 14mm; overflow:hidden;
         page-break-after:always; break-after:page; page-break-inside:avoid; break-inside:avoid;
@@ -2406,11 +2416,13 @@
     function renderPrint(){
       var h = '<h2 class="sec">印刷</h2>' +
         '<h3 class="sub">大会当日に使う</h3><div class="toolrow">' +
+        '<button class="btn navy" data-act="print" data-p="reception">受付チェックリストを印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="slips">得点記入票を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="schedule">対戦表（コート別予定表）を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="plates">チームプレートを印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="stage2">エキシビション進行表を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="awardFinal">最終順位（読み上げ用）を印刷</button></div>' +
+        '<p class="note">受付チェックリストは、アプリの現在のチーム名で、S・A・Bクラスを横並びにしたA4横1枚の受付用リストです（チーム名を変更すると、そのまま反映されます）。</p>' +
         '<p class="note">最終順位（読み上げ用）は、Sクラス・Aクラス・Bクラスの順位が全部入った1冊です（クラス別の読み上げ用ボタンは分けていません）。エキシビション進行表は、エキシビションの組み合わせと審判だけの表です。</p>' +
         '<p class="note">印刷物はすべてこの画面から出せます。ボタンを押すと、その印刷物だけが用紙の印刷可能領域ぴったりの固定サイズのシートで組まれた「印刷専用表示」（独立文書のプレビュー）に切り替わります。表示時に用紙1枚に収まるかを自動で確かめ、収まらないシートは文字サイズを自動調整して収めます。iPhone／iPadでは、開いた時点で印刷用PDFを先に作成し、「紙に印刷」で共有画面を出して、そこで「プリント」を選ぶ形です（向き・大きさがそのまま印刷されます）。パソコンでは「紙に印刷」でプレビューだけが印刷されます。「PDFを保存」ではPDFファイルとして保存できます。用紙の向きは種類ごとに自動で切り替わります：対戦表・結果一覧・読み上げ用順位表はA4縦、それ以外（星取表・記入票・進行表・トーナメント表・時間×コート一覧・チームプレート）はA4横です。</p>' +
         '<p class="note">チームプレートは全23チーム分を、1チームにつきA4横1枚いっぱいで出します。背景は黒、チーム名と県名は参加クラス色（S＝金、A＝青、B＝ピンク）です。チーム名に「（香川）」のような県名の括弧書きが入っている場合は、括弧の前をチーム名の行、括弧部分を下の県名の行に分けて表示します（team Links(S) のような半角のクラス表記は名前の一部としてそのまま1行に出ます）。PDFにも黒い背景がそのまま入ります。パソコンでプレビューから直接印刷するときは、印刷画面で「背景グラフィック」をオンにしてください。</p>' +
@@ -2492,6 +2504,21 @@
     }
     function printHead(){
       return '<h1>第18回Links cup</h1><div class="pmeta">2026年12月6日（日）｜香我美トレーニングセンター</div>';
+    }
+    /* 受付リスト：アプリの現在のチーム名で、S・A・Bクラスを横3列に並べた
+       A4横1枚。各行はチェックボックス＋チーム名（県名つき） */
+    function printReceptionHTML(){
+      function col(title, ids){
+        var h = '<div class="recvcol"><h3>' + title + '</h3>';
+        ids.forEach(function(id){
+          h += '<div class="recvrow"><span class="recvbox"></span><span class="recvname">' + esc(teamName(id)) + '</span></div>';
+        });
+        return h + '</div>';
+      }
+      var sIds = S_TEAMS.map(function(_, i){ return sId(i); });
+      return '<div class="recv-title">第18回 Links cup 受付リスト</div>' +
+        '<div class="recv-sub">2026年12月6日（日）｜香我美トレーニングセンター</div>' +
+        '<div class="recv">' + col('Sクラス', sIds) + col('Aクラス', RR_A_IDS) + col('Bクラス', RR_B_IDS) + '</div>';
     }
     /* 得点記入票の対象試合：対戦カードとまったく同じデータ（buildMatches）から作る。
        そのため組分け確定後のチーム名（編集した名前を含む）がそのまま印字される。
@@ -2770,8 +2797,11 @@
       var matches = buildMatches();
       var area = document.getElementById('printArea');
       /* 記入票・プレート・読み上げ用順位表は1枚ごとに完結するため、共通見出しは付けない */
-      var h = (kind === 'slips' || kind === 'plates' || kind === 'awardS' || kind === 'awardOverall' || kind === 'awardFinal') ? '' : printHead();
-      if(kind === 'standings'){
+      var h = (kind === 'slips' || kind === 'plates' || kind === 'awardS' || kind === 'awardOverall' || kind === 'awardFinal' || kind === 'reception') ? '' : printHead();
+      if(kind === 'reception'){
+        area.className = 'pdoc fitmode fillpage';
+        h = printReceptionHTML();
+      } else if(kind === 'standings'){
         area.className = 'pdoc fitmode fillpage';
         var ss = sStandings(matches);
         h += matrixHTML('Sクラス 星取表（総当たり）', ss.ids, matches, 'S:', ss.groups);
@@ -2944,7 +2974,7 @@
     var pdfTask = null;
     var previewReady = false;
     var frameNatW = 0, frameNatH = 0;
-    var PDF_KIND_NAMES = { standings:'星取表', stage2:'エキシビション進行表', schedule:'対戦表（コート別）', bracket:'トーナメント表', s2grid:'時間×コート一覧', slips:'得点記入票', plates:'チームプレート', results:'結果一覧（コート別）', awardS:'Sクラス順位表（読み上げ用）', awardOverall:'A・Bクラス順位（読み上げ用）', awardFinal:'最終順位（読み上げ用）' };
+    var PDF_KIND_NAMES = { reception:'受付リスト', standings:'星取表', stage2:'エキシビション進行表', schedule:'対戦表（コート別）', bracket:'トーナメント表', s2grid:'時間×コート一覧', slips:'得点記入票', plates:'チームプレート', results:'結果一覧（コート別）', awardS:'Sクラス順位表（読み上げ用）', awardOverall:'A・Bクラス順位（読み上げ用）', awardFinal:'最終順位（読み上げ用）' };
     function pdfFileName(kind){ return '第18回Links cup ' + (PDF_KIND_NAMES[kind] || '印刷物') + '.pdf'; }
     function isAppleMobile(){
       var ua = navigator.userAgent || '';
