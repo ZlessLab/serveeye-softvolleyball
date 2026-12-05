@@ -570,6 +570,18 @@
       .pdoc .recvrow:last-child{ border-bottom:none; }
       .pdoc .recvbox{ flex:none; width:6.4mm; height:6.4mm; border:1.7px solid #222; border-radius:1mm; }
       .pdoc .recvname{ font-weight:700; line-height:1.25; }
+      /* 本部用進行表（時刻×3コートの表） */
+      .pdoc table.hqgrid{ width:100%; border-collapse:collapse; }
+      .pdoc table.hqgrid th, .pdoc table.hqgrid td{ border:.7px solid #999; padding:calc(3px * var(--fit, 1)) calc(5px * var(--fit, 1)); vertical-align:top; }
+      .pdoc table.hqgrid thead th{ background:#333; color:#fff; font-size:calc(14px * var(--fit, 1)); text-align:center; }
+      .pdoc table.hqgrid .hqtime{ font-weight:800; white-space:nowrap; text-align:center; font-size:calc(14.5px * var(--fit, 1)); vertical-align:middle; }
+      .pdoc .hqteams{ font-weight:700; font-size:calc(13.5px * var(--fit, 1)); line-height:1.3; }
+      .pdoc .hqmeta{ display:flex; justify-content:space-between; align-items:center; gap:2mm; margin-top:1.5px; }
+      .pdoc .hqref{ font-size:calc(11px * var(--fit, 1)); color:#333; }
+      .pdoc .hqbox{ display:inline-block; width:30mm; height:4.8mm; border:.8px solid #888; flex:none; }
+      .pdoc .hqscore{ font-weight:700; font-size:calc(12.5px * var(--fit, 1)); white-space:nowrap; }
+      .pdoc table.hqgrid tr.hqbreak td{ background:#eee; text-align:center; font-weight:700; font-size:calc(12.5px * var(--fit, 1)); padding:calc(2px * var(--fit, 1)); }
+      .pdoc .hqempty{ color:#888; text-align:center; }
       .pdoc .plate{ width:297mm; height:210mm; background:#000; color:#fff; display:flex; flex-direction:column;
         align-items:center; justify-content:center; text-align:center; padding:12mm 14mm; overflow:hidden;
         page-break-after:always; break-after:page; page-break-inside:avoid; break-inside:avoid;
@@ -2417,12 +2429,14 @@
       var h = '<h2 class="sec">印刷</h2>' +
         '<h3 class="sub">大会当日に使う</h3><div class="toolrow">' +
         '<button class="btn navy" data-act="print" data-p="reception">受付チェックリストを印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="hqgrid">本部用進行表を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="slips">得点記入票を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="schedule">対戦表（コート別予定表）を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="plates">チームプレートを印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="stage2">エキシビション進行表を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="awardFinal">最終順位（読み上げ用）を印刷</button></div>' +
         '<p class="note">受付チェックリストは、アプリの現在のチーム名で、S・A・Bクラスを横並びにしたA4横1枚の受付用リストです（チーム名を変更すると、そのまま反映されます）。</p>' +
+        '<p class="note">本部用進行表は、時刻×3コートで全試合を1枚ずつにまとめた本部確認用の表です（1枚目＝Sクラスの①②③コート、2枚目＝A・Bクラス総当たりの④⑤⑥コート）。各マスに結果の記入欄があり、アプリに結果が入っていれば印字されます。</p>' +
         '<p class="note">最終順位（読み上げ用）は、Sクラス・Aクラス・Bクラスの順位が全部入った1冊です（クラス別の読み上げ用ボタンは分けていません）。エキシビション進行表は、エキシビションの組み合わせと審判だけの表です。</p>' +
         '<p class="note">印刷物はすべてこの画面から出せます。ボタンを押すと、その印刷物だけが用紙の印刷可能領域ぴったりの固定サイズのシートで組まれた「印刷専用表示」（独立文書のプレビュー）に切り替わります。表示時に用紙1枚に収まるかを自動で確かめ、収まらないシートは文字サイズを自動調整して収めます。iPhone／iPadでは、開いた時点で印刷用PDFを先に作成し、「紙に印刷」で共有画面を出して、そこで「プリント」を選ぶ形です（向き・大きさがそのまま印刷されます）。パソコンでは「紙に印刷」でプレビューだけが印刷されます。「PDFを保存」ではPDFファイルとして保存できます。用紙の向きは種類ごとに自動で切り替わります：対戦表・結果一覧・読み上げ用順位表はA4縦、それ以外（星取表・記入票・進行表・トーナメント表・時間×コート一覧・チームプレート）はA4横です。</p>' +
         '<p class="note">チームプレートは全23チーム分を、1チームにつきA4横1枚いっぱいで出します。背景は黒、チーム名と県名は参加クラス色（S＝金、A＝青、B＝ピンク）です。チーム名に「（香川）」のような県名の括弧書きが入っている場合は、括弧の前をチーム名の行、括弧部分を下の県名の行に分けて表示します（team Links(S) のような半角のクラス表記は名前の一部としてそのまま1行に出ます）。PDFにも黒い背景がそのまま入ります。パソコンでプレビューから直接印刷するときは、印刷画面で「背景グラフィック」をオンにしてください。</p>' +
@@ -2519,6 +2533,46 @@
       return '<div class="recv-title">第18回 Links cup 受付リスト</div>' +
         '<div class="recv-sub">2026年12月6日（日）｜香我美トレーニングセンター</div>' +
         '<div class="recv">' + col('Sクラス', sIds) + col('Aクラス', RR_A_IDS) + col('Bクラス', RR_B_IDS) + '</div>';
+    }
+    /* 本部用進行表：時刻×3コートの表を2枚（Sクラス＝①②③／A・B総当たり＝④⑤⑥）。
+       各マスは対戦＋審判＋結果（アプリに入っていれば印字、無ければ記入用の枠） */
+    function printHQGridHTML(matches){
+      function cell(m){
+        if(!m) return '<td class="hqempty">―</td>';
+        var an = m.aId ? esc(teamName(m.aId)) : esc(m.aLabel || '未定');
+        var bn = m.bId ? esc(teamName(m.bId)) : esc(m.bLabel || '未定');
+        var sc = setsText(m);
+        var res = sc ? '<span class="hqscore">' + esc(sc) + '</span>' : '<span class="hqbox"></span>';
+        return '<td><div class="hqteams">' + an + ' vs ' + bn + '</div>' +
+          '<div class="hqmeta"><span class="hqref">審判：' + refPrintHTML(m) + '</span>' + res + '</div></td>';
+      }
+      function grid(title, courts, kindWanted, breaks){
+        var rows = matches.filter(function(m){ return m.kind === kindWanted; });
+        var times = [];
+        rows.forEach(function(m){ if(times.indexOf(m.time) < 0) times.push(m.time); });
+        var items = times.map(function(t){ return { t: timeMin(t), time: t }; });
+        (breaks || []).forEach(function(b){ items.push({ t: timeMin(b[0]), brk: b[1] }); });
+        items.sort(function(x, y){ return x.t - y.t; });
+        var h = '<div class="hqsec"><h2>' + title + '</h2><table class="hqgrid"><thead><tr><th style="width:14mm">時刻</th>';
+        courts.forEach(function(c){ h += '<th>' + COURT_MARK[c] + 'コート</th>'; });
+        h += '</tr></thead><tbody>';
+        items.forEach(function(it){
+          if(it.brk){
+            h += '<tr class="hqbreak"><td colspan="' + (courts.length + 1) + '">休憩（' + it.brk + '）</td></tr>';
+            return;
+          }
+          h += '<tr><td class="hqtime">' + esc(it.time) + '</td>';
+          courts.forEach(function(c){
+            var m = null;
+            rows.forEach(function(x){ if(x.time === it.time && x.court === c) m = x; });
+            h += cell(m);
+          });
+          h += '</tr>';
+        });
+        return h + '</tbody></table></div>';
+      }
+      return grid('Sクラス 進行表', [1, 2, 3], 'S', [['11:00', '11:00〜11:30'], ['13:00', '13:00〜13:30'], ['15:00', '15:00〜15:30']]) +
+        grid('A・Bクラス総当たり 進行表', [4, 5, 6], 'P', null);
     }
     /* 得点記入票の対象試合：対戦カードとまったく同じデータ（buildMatches）から作る。
        そのため組分け確定後のチーム名（編集した名前を含む）がそのまま印字される。
@@ -2801,6 +2855,9 @@
       if(kind === 'reception'){
         area.className = 'pdoc fitmode fillpage';
         h = printReceptionHTML();
+      } else if(kind === 'hqgrid'){
+        area.className = 'pdoc fitmode fillpage';
+        h += printHQGridHTML(matches);
       } else if(kind === 'standings'){
         area.className = 'pdoc fitmode fillpage';
         var ss = sStandings(matches);
@@ -2974,7 +3031,7 @@
     var pdfTask = null;
     var previewReady = false;
     var frameNatW = 0, frameNatH = 0;
-    var PDF_KIND_NAMES = { reception:'受付リスト', standings:'星取表', stage2:'エキシビション進行表', schedule:'対戦表（コート別）', bracket:'トーナメント表', s2grid:'時間×コート一覧', slips:'得点記入票', plates:'チームプレート', results:'結果一覧（コート別）', awardS:'Sクラス順位表（読み上げ用）', awardOverall:'A・Bクラス順位（読み上げ用）', awardFinal:'最終順位（読み上げ用）' };
+    var PDF_KIND_NAMES = { reception:'受付リスト', hqgrid:'本部用進行表', standings:'星取表', stage2:'エキシビション進行表', schedule:'対戦表（コート別）', bracket:'トーナメント表', s2grid:'時間×コート一覧', slips:'得点記入票', plates:'チームプレート', results:'結果一覧（コート別）', awardS:'Sクラス順位表（読み上げ用）', awardOverall:'A・Bクラス順位（読み上げ用）', awardFinal:'最終順位（読み上げ用）' };
     function pdfFileName(kind){ return '第18回Links cup ' + (PDF_KIND_NAMES[kind] || '印刷物') + '.pdf'; }
     function isAppleMobile(){
       var ua = navigator.userAgent || '';
@@ -3039,6 +3096,27 @@
               sheets.push(bcur);
             }
             bcur.appendChild(ch);
+          }
+        });
+      } else if(kind === 'hqgrid'){
+        /* 本部用進行表は .hqsec ごとに別シート（共通見出しは最初のシートに一緒に入る） */
+        var hcur = null;
+        Array.prototype.slice.call(area.children).forEach(function(ch){
+          if(ch.classList && ch.classList.contains('hqsec')){
+            if(!hcur || hcur.querySelector('table')){
+              hcur = mkSheet();
+              area.appendChild(hcur);
+              sheets.push(hcur);
+            }
+            Array.prototype.slice.call(ch.children).forEach(function(gc){ hcur.appendChild(gc); });
+            if(ch.parentNode) ch.parentNode.removeChild(ch);
+          } else {
+            if(!hcur){
+              hcur = mkSheet();
+              area.appendChild(hcur);
+              sheets.push(hcur);
+            }
+            hcur.appendChild(ch);
           }
         });
       } else if(area.querySelector('.psheet')){
