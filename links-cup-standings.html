@@ -392,6 +392,7 @@
       .pdoc table.presults th:nth-child(5){ width:13%; }
       .pdoc table.presults th:nth-child(6){ width:21%; }
       .pdoc table.psched{ table-layout:fixed; }
+    .pbreak td{ background:#e8e8e8; text-align:center; font-weight:700; }
       .pdoc table.psched th:nth-child(1){ width:9%; }
       .pdoc table.psched th:nth-child(2){ width:18%; }
       .pdoc table.psched th:nth-child(3){ width:45%; }
@@ -1509,6 +1510,13 @@
        チーム名が途中で改行しないよう、CSS側で各行をnowrapにしている */
     function vsStackHTML(aHTML, bHTML){
       return '<span class="vs-stack"><span class="vs-team">' + aHTML + '</span><span class="vs-sep">vs</span><span class="vs-team">' + bHTML + '</span></span>';
+    }
+
+    /* 印刷の区分欄：エキシビションの長い試合名は「（」の前で改行し、隣の列への文字のはみ出し（被り）を防ぐ */
+    function printLabelHTML(m, lab){
+      var s = esc(lab != null ? lab : m.label);
+      if(m.kind === 'T') s = s.replace('（', '<br>（');
+      return s;
     }
     /* 午後の部（14:30以降）の時間×コート一覧。Sクラスの試合も同じ表に入れて全体が見渡せるようにする */
     function timetableHTML(matches){
@@ -2781,7 +2789,7 @@
           var res = sets && matchWinner(sets) ? sets.map(function(x){ return x[0] + '-' + x[1]; }).join(' ') : '―';
           var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
           var bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
-          h += '<tr><td class="ct">' + m.time + '</td><td class="ct">' + COURT_MARK[m.court] + '</td><td class="tm nw">' + esc(m.label) + '</td><td class="tm keep">' +
+          h += '<tr><td class="ct">' + m.time + '</td><td class="ct">' + COURT_MARK[m.court] + '</td><td class="tm">' + printLabelHTML(m) + '</td><td class="tm keep">' +
             vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
         });
         h += '</tbody></table>' +
@@ -2807,6 +2815,7 @@
           if(c === 1) h += '<p class="pnote">チーム名はアプリの現在の内容で印字されます。エキシビションの未定枠はシード表記（Aクラス○位など）で出ます。</p>';
           if(!cm.length){ h += '<p>このコートの試合はまだありません。</p></div>'; continue; }
           h += '<table class="psched"><thead><tr><th class="ct">時刻</th><th class="tm">区分</th><th class="tm">対戦</th><th class="tm">審判</th></tr></thead><tbody>';
+          var srows = [];
           cm.forEach(function(m){
             var an, bn, lab = m.label;
             if(m.kind === 'T'){
@@ -2820,9 +2829,16 @@
               an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
               bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
             }
-            h += '<tr><td class="ct">' + m.time + '</td><td class="tm nw">' + esc(lab) + '</td><td class="tm keep">' +
-              vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
+            srows.push({ t: timeMin(m.time), html: '<tr><td class="ct">' + m.time + '</td><td class="' + (m.kind === 'T' ? 'tm' : 'tm nw') + '">' + printLabelHTML(m, lab) + '</td><td class="tm keep">' +
+              vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>' });
           });
+          if(c <= 3){
+            ['11:00','13:00','15:00'].forEach(function(bt){
+              srows.push({ t: timeMin(bt), html: '<tr class="pbreak"><td class="ct">' + bt + '</td><td class="tm" colspan="3">休憩（30分）</td></tr>' });
+            });
+          }
+          srows.sort(function(x, y){ return x.t - y.t; });
+          srows.forEach(function(r){ h += r.html; });
           h += '</tbody></table></div>';
         }
       } else if(kind === 'bracket'){
@@ -2875,7 +2891,7 @@
             var res = sets && matchWinner(sets) ? sets.map(function(x){ return x[0] + '-' + x[1]; }).join(' ') : '―';
             var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
             var bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
-            h += '<tr><td class="ct">' + m.time + '</td><td class="tm nw">' + esc(m.label) + '</td><td class="tm keep">' +
+            h += '<tr><td class="ct">' + m.time + '</td><td class="' + (m.kind === 'T' ? 'tm' : 'tm nw') + '">' + printLabelHTML(m) + '</td><td class="tm keep">' +
               vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + esc(m.refText || '―') + '</td></tr>';
           });
           h += '</tbody></table></div>';
