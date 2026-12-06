@@ -793,6 +793,17 @@
       ['14:00', [[1,0,2,5],[2,4,6,3]]],
       ['14:30', [[1,0,5,6],[2,2,3,4]]]
     ];
+    /* Sクラス決勝フェーズ：総当たり（21試合）の全結果が入ったら、アプリ自身の
+       総当たり順位（rank）から自動で組み上がる。a/b/ref は {rank:n} {win:id} {lose:id} で表す。
+       結果キーは 'F:'+id。総当たり順位の計算（validMatchesFor の 'S:' 対象）には混ぜない */
+    var FINALS_DEFS = [
+      {id:'SF1', short:'準決勝1', name:'上位トーナメント 準決勝①', time:'15:00', court:1, a:{rank:1}, b:{rank:4}, ref:[{rank:5}]},
+      {id:'SF2', short:'準決勝2', name:'上位トーナメント 準決勝②', time:'15:00', court:2, a:{rank:2}, b:{rank:3}, ref:[{rank:6}]},
+      {id:'UF',  short:'決勝', name:'上位トーナメント 決勝', time:'15:30', court:1, a:{win:'SF1'}, b:{win:'SF2'}, ref:[{lose:'SF1'}]},
+      {id:'LR1', short:'下位総当たり', name:'下位総当たり（5位・6位・7位）', time:'15:30', court:2, a:{rank:5}, b:{rank:7}, ref:[{lose:'SF2'}]},
+      {id:'LR2', short:'下位総当たり', name:'下位総当たり（5位・6位・7位）', time:'16:00', court:1, a:{rank:5}, b:{rank:6}, ref:[{rank:7}]},
+      {id:'LR3', short:'下位総当たり', name:'下位総当たり（5位・6位・7位）', time:'16:30', court:1, a:{rank:6}, b:{rank:7}, ref:[{rank:5}]}
+    ];
     /* 本体アプリ（9チーム編成）のSスケジュール。結果取り込み時の対戦カードの向き判定にだけ使う */
     var MAIN_S_SCHED = [
       ['9:30', [[1,2,8,7],[2,0,1,5],[3,3,6,4]]],
@@ -1237,6 +1248,39 @@
     /* ================= 試合リストの構築 ================= */
     function timeMin(t){ var p = t.split(':'); return (+p[0]) * 60 + (+p[1]); }
 
+    /* ================= Sクラス決勝フェーズの解決 ================= */
+    function finalsDef(id){ for(var i = 0; i < FINALS_DEFS.length; i++) if(FINALS_DEFS[i].id === id) return FINALS_DEFS[i]; return null; }
+    /* 総当たり順位（1位→7位のチームID列）。総当たりの全結果が入っていなければ null */
+    function finalsOrder(rrMatches){
+      var st = sStandings(rrMatches);
+      if(!st.complete) return null;
+      return st.flat.map(function(f){ return f.id; });
+    }
+    /* 決勝フェーズの試合結果（勝者・敗者のチームID） */
+    function finalsOutcome(defId, order){
+      var d = finalsDef(defId);
+      if(!d || !order) return null;
+      var ra = resolveFinSrc(d.a, order), rb = resolveFinSrc(d.b, order);
+      if(!ra.id || !rb.id) return null;
+      var sets = getResult('F:' + defId);
+      var w = sets ? matchWinner(sets) : null;
+      if(!w) return null;
+      return { winner: w === 'a' ? ra.id : rb.id, loser: w === 'a' ? rb.id : ra.id };
+    }
+    function resolveFinSrc(src, order){
+      if(!src) return {id:null, label:''};
+      if(src.rank){
+        var id = order ? order[src.rank - 1] : null;
+        return { id:id || null, label: src.rank + '位' };
+      }
+      var mid = src.win || src.lose;
+      var d = finalsDef(mid);
+      var short = d ? d.short : mid;
+      var oc = finalsOutcome(mid, order);
+      if(oc) return { id: src.win ? oc.winner : oc.loser, label:'' };
+      return { id:null, label: short + (src.win ? 'の勝者' : 'の敗者') };
+    }
+
     /* 試合オブジェクト: {id, kind:'S'|'P'|'T', time, court, label, cat, aId, bId, aLabel, bLabel, refText, key} */
     function buildMatches(){
       var list = [];
@@ -1247,6 +1291,20 @@
             aId:a, bId:b, refText: teamName(sId(m[3])), refItems:[{id:sId(m[3])}], key: pairKey('S', a, b) });
         });
       });
+      /* Sクラス決勝フェーズ：総当たりが確定したら順位から自動で組み上げる */
+      var fOrder = finalsOrder(list);
+      if(fOrder){
+        FINALS_DEFS.forEach(function(d){
+          var ra = resolveFinSrc(d.a, fOrder), rb = resolveFinSrc(d.b, fOrder);
+          var refItems = d.ref.map(function(r){
+            var x = resolveFinSrc(r, fOrder);
+            return x.id ? {id:x.id} : {label:x.label};
+          });
+          var refParts = refItems.map(function(it){ return it.id ? teamName(it.id) : it.label; });
+          list.push({ id:'F-'+d.id, kind:'F', fid:d.id, time:d.time, court:d.court, label:d.name, cat:'決勝フェーズ',
+            aId:ra.id, bId:rb.id, aLabel:ra.label, bLabel:rb.label, refText: refParts.join('・'), refItems: refItems, key:'F:'+d.id });
+        });
+      }
       if(state.groupsConfirmed){
         AB_PATTERN.forEach(function(slot, si){
           slot[1].forEach(function(m, mi){
@@ -2536,7 +2594,8 @@
         '<button class="btn navy" data-act="print" data-p="schedule">対戦表（コート別予定表）を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="plates">チームプレートを印刷</button>' +
         (S_ONLY ? '' : '<button class="btn navy" data-act="print" data-p="stage2">エキシビション進行表を印刷</button>') +
-        (S_ONLY ? '<button class="btn navy" data-act="print" data-p="awardS">Sクラス順位（読み上げ用）を印刷</button></div>' : '<button class="btn navy" data-act="print" data-p="awardFinal">最終順位（読み上げ用）を印刷</button></div>') +
+        (S_ONLY ? '<button class="btn navy" data-act="print" data-p="awardS">Sクラス順位（読み上げ用）を印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="finals">決勝対戦表を印刷</button></div>' : '<button class="btn navy" data-act="print" data-p="awardFinal">最終順位（読み上げ用）を印刷</button></div>') +
         '<p class="note">受付チェックリストは、アプリの現在のチーム名で、S・A・Bクラスを横並びにしたA4横1枚の受付用リストです（チーム名を変更すると、そのまま反映されます）。</p>' +
         '<p class="note">本部用進行表は、時刻×3コートで全試合を1枚ずつにまとめた本部確認用の表です（1枚目＝Sクラスの①②③コート、2枚目＝A・Bクラス総当たりの④⑤⑥コート）。各マスに結果の記入欄があり、アプリに結果が入っていれば印字されます。</p>' +
         '<p class="note">最終順位（読み上げ用）は、Sクラス・Aクラス・Bクラスの順位が全部入った1冊です（クラス別の読み上げ用ボタンは分けていません）。エキシビション進行表は、エキシビションの組み合わせと審判だけの表です。</p>' +
@@ -2986,6 +3045,26 @@
         });
         h += '</tbody></table>' +
           '<p class="pnote">エキシビションはクラス順位の同順位同士の対戦で、順位・表彰には影響しません。表彰は各クラスの総当たり順位の優勝・準優勝です。</p>';
+      } else if(kind === 'finals'){
+        area.className = 'pdoc fitmode fillpage';
+        h += '<h2>Sクラス 決勝フェーズ 対戦表</h2>';
+        var fms = matches.filter(function(m){ return m.kind === 'F'; }).slice()
+          .sort(function(x, y){ var dt = timeMin(x.time) - timeMin(y.time); return dt !== 0 ? dt : x.court - y.court; });
+        if(!fms.length){
+          h += '<p class="pnote">総当たり（21試合）の全結果が入ると、決勝フェーズの対戦表が自動で組み上がります。</p>';
+        } else {
+          h += '<table class="pprogress"><thead><tr><th class="ct">時刻</th><th class="ct">コート</th><th class="tm">試合</th><th class="tm">対戦</th><th class="tm">結果</th><th class="tm">審判</th></tr></thead><tbody>';
+          fms.forEach(function(m){
+            var sets = getResult(m.key);
+            var res = sets && matchWinner(sets) ? sets.map(function(x){ return x[0] + '-' + x[1]; }).join(' ') : '―';
+            var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
+            var bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
+            h += '<tr><td class="ct">' + m.time + '</td><td class="ct">' + COURT_MARK[m.court] + '</td><td class="tm">' + printLabelHTML(m) + '</td><td class="tm keep">' +
+              vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + refPrintHTML(m) + '</td></tr>';
+          });
+          h += '</tbody></table>' +
+            '<p class="pnote">決勝フェーズは上位トーナメント（1〜4位）と下位総当たり（5位・6位・7位）です。決勝フェーズの結果は総当たり順位・表彰には影響しません。表彰は総当たり順位の優勝・準優勝です。</p>';
+        }
       } else if(kind === 'schedule'){
         /* 対戦表はA4縦・コートごとに1ページ（1コートの表が途中で割れない形）。
            共通見出しは付けず、各シートに見出しを持たせてシート単位でページに収める */
@@ -3138,7 +3217,7 @@
     var pdfTask = null;
     var previewReady = false;
     var frameNatW = 0, frameNatH = 0;
-    var PDF_KIND_NAMES = { reception:'受付リスト', hqgrid:'本部用進行表', standings:'星取表', stage2:'エキシビション進行表', schedule:'対戦表（コート別）', bracket:'トーナメント表', s2grid:'時間×コート一覧', slips:'得点記入票', plates:'チームプレート', results:'結果一覧（コート別）', awardS:'Sクラス順位表（読み上げ用）', awardOverall:'A・Bクラス順位（読み上げ用）', awardFinal:'最終順位（読み上げ用）' };
+    var PDF_KIND_NAMES = { reception:'受付リスト', hqgrid:'本部用進行表', standings:'星取表', stage2:'エキシビション進行表', finals:'決勝対戦表（Sクラス）', schedule:'対戦表（コート別）', bracket:'トーナメント表', s2grid:'時間×コート一覧', slips:'得点記入票', plates:'チームプレート', results:'結果一覧（コート別）', awardS:'Sクラス順位表（読み上げ用）', awardOverall:'A・Bクラス順位（読み上げ用）', awardFinal:'最終順位（読み上げ用）' };
     function pdfFileName(kind){ return '第18回Links cup ' + (PDF_KIND_NAMES[kind] || '印刷物') + '.pdf'; }
     function isAppleMobile(){
       var ua = navigator.userAgent || '';
