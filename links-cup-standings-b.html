@@ -815,6 +815,15 @@
     var AB_PATTERN = []; /* S専用アプリではA・Bクラスを使わない */
     /* ステージ2：確定スケジュール。a/b/ref は {rank:n} {win:id} {lose:id} {both:id} で表す */
     var S2_DEFS = []; /* S専用アプリではエキシビションを使わない */
+    /* 決勝フェーズ（Bクラス専用）：総当たり確定後に、アプリ自身の総当たり順位から自動で組み上がる。
+       a/b/ref は {rank:n}（総当たり順位）・{win:id}・{lose:id} で表す。結果キーは 'F:<id>'。
+       決勝フェーズの結果は総当たり順位・表彰には一切混ぜない */
+    var FINALS_DEFS = [
+      { id:'FSF1', time:'16:00', court:4, name:'上位トーナメント 準決勝1', short:'準決勝1', cat:'上位', a:{rank:1}, b:{rank:4}, ref:[{rank:5}] },
+      { id:'FSF2', time:'16:00', court:6, name:'上位トーナメント 準決勝2', short:'準決勝2', cat:'上位', a:{rank:2}, b:{rank:3}, ref:[{rank:6}] },
+      { id:'FF', time:'16:30', court:4, name:'上位トーナメント 決勝', short:'決勝', cat:'上位', a:{win:'FSF1'}, b:{win:'FSF2'}, ref:[{lose:'FSF1'}] },
+      { id:'FL', time:'16:30', court:5, name:'下位トーナメント 決勝', short:'下位決勝', cat:'下位', a:{rank:5}, b:{rank:6}, ref:[{lose:'FSF2'}] }
+    ];
     /* クラス別総当たりのクラス分け（固定）。Aクラス7チーム・Bクラス7チーム。
        イリザロフ（ab7）は棄権のため、どちらのクラスにも入らない */
     var RR_A_IDS = ['ab0','ab1','ab4','ab5','ab6','ab8','ab12'];
@@ -1226,6 +1235,41 @@
     /* ================= 試合リストの構築 ================= */
     function timeMin(t){ var p = t.split(':'); return (+p[0]) * 60 + (+p[1]); }
 
+    /* ================= 決勝フェーズ（Bクラス専用） ================= */
+    function finalsDef(id){ for(var i = 0; i < FINALS_DEFS.length; i++) if(FINALS_DEFS[i].id === id) return FINALS_DEFS[i]; return null; }
+    /* 決勝フェーズの参照（{rank}/{win}/{lose}）をチームIDに解決する。
+       order は総当たり順位の確定順（rank1→order[0]）。未確定なら id:null とシード表記を返す */
+    function finalsResolve(src, order){
+      if(!src) return { id:null, label:'' };
+      if(src.rank){
+        var id = order ? order[src.rank - 1] : null;
+        return { id: id || null, label: src.rank + '位' };
+      }
+      var mid = src.win || src.lose;
+      var d = finalsDef(mid);
+      var short = d ? d.short : mid;
+      var oc = finalsOutcome(mid, order);
+      if(oc) return { id: src.win ? oc.winner : oc.loser, label:'' };
+      return { id:null, label: short + (src.win ? ' 勝者' : ' 敗者') };
+    }
+    /* 決勝フェーズの1試合の勝者・敗者（チームID）。対戦相手が未確定・結果未入力なら null */
+    function finalsOutcome(defId, order){
+      var d = finalsDef(defId);
+      if(!d || !order) return null;
+      var ra = finalsResolve(d.a, order), rb = finalsResolve(d.b, order);
+      if(!ra.id || !rb.id) return null;
+      var sets = getResult('F:' + defId);
+      var w = sets ? matchWinner(sets) : null;
+      if(!w) return null;
+      return { winner: w === 'a' ? ra.id : rb.id, loser: w === 'a' ? rb.id : ra.id };
+    }
+    /* 総当たりが全試合終了していれば確定順位の並び（rank順のチームID配列）を返す。未完了なら null */
+    function finalsOrder(sMatches){
+      var ss = sStandings(sMatches);
+      if(!ss.complete) return null;
+      return ss.flat.map(function(f){ return f.id; });
+    }
+
     /* 試合オブジェクト: {id, kind:'S'|'P'|'T', time, court, label, cat, aId, bId, aLabel, bLabel, refText, key} */
     function buildMatches(){
       var list = [];
@@ -1235,6 +1279,19 @@
           list.push({ id:'S'+ri+'-'+mi, kind:'S', time:rd[0], court:m[0], label:'Bクラス総当たり',
             aId:a, bId:b, refText: teamName(sId(m[3])), refItems:[{id:sId(m[3])}], key: pairKey('S', a, b) });
         });
+      });
+      /* 決勝フェーズ：総当たり確定後に順位から組み上がる（未確定の間はシード表記で出す） */
+      var fOrder = finalsOrder(list);
+      FINALS_DEFS.forEach(function(d){
+        var ra = finalsResolve(d.a, fOrder), rb = finalsResolve(d.b, fOrder);
+        var refItems = d.ref.map(function(r){
+          var x = finalsResolve(r, fOrder);
+          return x.id ? {id:x.id} : {label:x.label};
+        });
+        var refParts = refItems.map(function(it){ return it.id ? teamName(it.id) : it.label; });
+        list.push({ id:'F-'+d.id, kind:'F', fid:d.id, time:d.time, court:d.court, label:d.name, cat:d.cat,
+          aId:ra.id, bId:rb.id, aLabel: ra.id ? '' : ra.label, bLabel: rb.id ? '' : rb.label,
+          refText: refParts.join('・'), refItems: refItems, key:'F:'+d.id });
       });
       if(state.groupsConfirmed){
         AB_PATTERN.forEach(function(slot, si){
@@ -1303,7 +1360,7 @@
     function validMatchesFor(ids, keyPrefix, matches){
       var out = [];
       matches.forEach(function(m){
-        if(m.kind === 'T' || !m.aId || !m.bId) return;
+        if(m.kind === 'T' || m.kind === 'F' || !m.aId || !m.bId) return;
         if(ids.indexOf(m.aId) < 0 || ids.indexOf(m.bId) < 0) return;
         if(keyPrefix && m.key.indexOf(keyPrefix) !== 0) return;
         var sets = getResult(m.key);
@@ -2006,8 +2063,8 @@
       var w = matchWinner(sets);
       var winnerId = w ? (w === 'a' ? m.aId : m.bId) : null;
       var st = resultStatus(m);
-      var tagCls = m.kind === 'S' ? 's' : m.kind === 'T' ? 't' : '';
-      var ck = m.kind === 'T' ? catKey(m.cat) : '';
+      var tagCls = m.kind === 'S' ? 's' : (m.kind === 'T' || m.kind === 'F') ? 't' : '';
+      var ck = (m.kind === 'T' || m.kind === 'F') ? catKey(m.cat) : '';
       var canEditBase = (typeof extra.editable === 'boolean') ? extra.editable : canEditMatch(m);
       var borrowed = isBorrowedMatch(m);
       var lockInfo = activeLockFor(m.key);
@@ -2248,7 +2305,7 @@
         return h;
       }
       h += '<div class="chips">' +
-        [['all','すべて'],['S','Bクラス'],['P','A・B予選'],['T','ステージ2']].map(function(f){
+        [['all','すべて'],['S','Bクラス'],['P','A・B予選'],['T','ステージ2'],['F','決勝フェーズ']].map(function(f){
           return '<button data-act="filter" data-f="' + f[0] + '"' + (matchFilter === f[0] ? ' class="active"' : '') + '>' + f[1] + '</button>';
         }).join('') + '</div>';
       if(!state.groupsConfirmed && (matchFilter === 'all' || matchFilter === 'P')){
@@ -2516,6 +2573,7 @@
         '<button class="btn navy" data-act="print" data-p="hqgrid">本部用進行表を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="slips">得点記入票を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="schedule">対戦表（コート別予定表）を印刷</button>' +
+        '<button class="btn navy" data-act="print" data-p="finals">決勝対戦表を印刷</button>' +
         '<button class="btn navy" data-act="print" data-p="plates">チームプレートを印刷</button>' +
         (S_ONLY ? '' : '<button class="btn navy" data-act="print" data-p="stage2">エキシビション進行表を印刷</button>') +
         (S_ONLY ? '<button class="btn navy" data-act="print" data-p="awardS">Bクラス順位（読み上げ用）を印刷</button></div>' : '<button class="btn navy" data-act="print" data-p="awardFinal">最終順位（読み上げ用）を印刷</button></div>') +
@@ -2968,6 +3026,19 @@
         });
         h += '</tbody></table>' +
           '<p class="pnote">エキシビションはクラス順位の同順位同士の対戦で、順位・表彰には影響しません。表彰は各クラスの総当たり順位の優勝・準優勝です。</p>';
+      } else if(kind === 'finals'){
+        area.className = 'pdoc fitmode fillpage';
+        h += '<h2>Bクラス 決勝フェーズ 対戦表</h2><table class="pprogress"><thead><tr><th class="ct">時刻</th><th class="ct">コート</th><th class="tm">試合</th><th class="tm">対戦</th><th class="tm">結果</th><th class="tm">審判</th></tr></thead><tbody>';
+        matches.filter(function(m){ return m.kind === 'F'; }).slice().sort(function(x, y){ var dt = timeMin(x.time) - timeMin(y.time); return dt !== 0 ? dt : x.court - y.court; }).forEach(function(m){
+          var sets = getResult(m.key);
+          var res = sets && matchWinner(sets) ? sets.map(function(x){ return x[0] + '-' + x[1]; }).join(' ') : '―';
+          var an = m.aId ? teamName(m.aId) : (m.aLabel || '未定');
+          var bn = m.bId ? teamName(m.bId) : (m.bLabel || '未定');
+          h += '<tr><td class="ct">' + m.time + '</td><td class="ct">' + COURT_MARK[m.court] + '</td><td class="tm">' + printLabelHTML(m) + '</td><td class="tm keep">' +
+            vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + refPrintHTML(m) + '</td></tr>';
+        });
+        h += '</tbody></table>' +
+          '<p class="pnote">決勝フェーズの組み合わせは、Bクラス総当たりの順位で決まります（上位：1〜4位、下位：5・6位）。決勝フェーズの結果は順位・表彰には影響しません。表彰は総当たり順位の優勝・準優勝です。</p>';
       } else if(kind === 'schedule'){
         /* 対戦表はA4縦・コートごとに1ページ（1コートの表が途中で割れない形）。
            共通見出しは付けず、各シートに見出しを持たせてシート単位でページに収める */
@@ -3120,7 +3191,7 @@
     var pdfTask = null;
     var previewReady = false;
     var frameNatW = 0, frameNatH = 0;
-    var PDF_KIND_NAMES = { reception:'受付リスト', hqgrid:'本部用進行表', standings:'星取表', stage2:'エキシビション進行表', schedule:'対戦表（コート別）', bracket:'トーナメント表', s2grid:'時間×コート一覧', slips:'得点記入票', plates:'チームプレート', results:'結果一覧（コート別）', awardS:'Bクラス順位表（読み上げ用）', awardOverall:'A・Bクラス順位（読み上げ用）', awardFinal:'最終順位（読み上げ用）' };
+    var PDF_KIND_NAMES = { reception:'受付リスト', hqgrid:'本部用進行表', standings:'星取表', stage2:'エキシビション進行表', finals:'決勝対戦表', schedule:'対戦表（コート別）', bracket:'トーナメント表', s2grid:'時間×コート一覧', slips:'得点記入票', plates:'チームプレート', results:'結果一覧（コート別）', awardS:'Bクラス順位表（読み上げ用）', awardOverall:'A・Bクラス順位（読み上げ用）', awardFinal:'最終順位（読み上げ用）' };
     function pdfFileName(kind){ return '第18回Links cup ' + (PDF_KIND_NAMES[kind] || '印刷物') + '.pdf'; }
     function isAppleMobile(){
       var ua = navigator.userAgent || '';
