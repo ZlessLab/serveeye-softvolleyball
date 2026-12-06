@@ -797,12 +797,12 @@
        総当たり順位（rank）から自動で組み上がる。a/b/ref は {rank:n} {win:id} {lose:id} で表す。
        結果キーは 'F:'+id。総当たり順位の計算（validMatchesFor の 'S:' 対象）には混ぜない */
     var FINALS_DEFS = [
-      {id:'SF1', short:'準決勝1', name:'上位トーナメント 準決勝①', time:'15:00', court:1, a:{rank:1}, b:{rank:4}, ref:[{rank:5}]},
-      {id:'SF2', short:'準決勝2', name:'上位トーナメント 準決勝②', time:'15:00', court:2, a:{rank:2}, b:{rank:3}, ref:[{rank:6}]},
-      {id:'UF',  short:'決勝', name:'上位トーナメント 決勝', time:'15:30', court:1, a:{win:'SF1'}, b:{win:'SF2'}, ref:[{lose:'SF1'}]},
-      {id:'LR1', short:'下位総当たり', name:'下位総当たり（5位・6位・7位）', time:'15:30', court:2, a:{rank:5}, b:{rank:7}, ref:[{lose:'SF2'}]},
-      {id:'LR2', short:'下位総当たり', name:'下位総当たり（5位・6位・7位）', time:'16:00', court:1, a:{rank:5}, b:{rank:6}, ref:[{rank:7}]},
-      {id:'LR3', short:'下位総当たり', name:'下位総当たり（5位・6位・7位）', time:'16:30', court:1, a:{rank:6}, b:{rank:7}, ref:[{rank:5}]}
+      {id:'SF1', short:'準決勝1', name:'上位トーナメント 準決勝①', time:'15:00', court:1, a:{rank:1}, b:{rank:4}, ref:[{rank:2}]},
+      {id:'SF2', short:'準決勝2', name:'上位トーナメント 準決勝②', time:'15:30', court:1, a:{rank:2}, b:{rank:3}, ref:[{lose:'SF1'}]},
+      {id:'UF',  short:'決勝', name:'上位トーナメント 決勝', time:'16:00', court:1, a:{win:'SF1'}, b:{win:'SF2'}, ref:[{lose:'SF2'}]},
+      {id:'LR1', short:'下位リーグ', name:'下位リーグ（5位・6位・7位）', time:'15:00', court:2, a:{rank:5}, b:{rank:6}, ref:[{rank:7}]},
+      {id:'LR2', short:'下位リーグ', name:'下位リーグ（5位・6位・7位）', time:'15:30', court:2, a:{rank:6}, b:{rank:7}, ref:[{rank:5}]},
+      {id:'LR3', short:'下位リーグ', name:'下位リーグ（5位・6位・7位）', time:'16:00', court:2, a:{rank:5}, b:{rank:7}, ref:[{rank:6}]}
     ];
     /* 本体アプリ（9チーム編成）のSスケジュール。結果取り込み時の対戦カードの向き判定にだけ使う */
     var MAIN_S_SCHED = [
@@ -3063,7 +3063,7 @@
               vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + refPrintHTML(m) + '</td></tr>';
           });
           h += '</tbody></table>' +
-            '<p class="pnote">決勝フェーズは上位トーナメント（1〜4位）と下位総当たり（5位・6位・7位）です。決勝フェーズの結果は総当たり順位・表彰には影響しません。表彰は総当たり順位の優勝・準優勝です。</p>';
+            '<p class="pnote">決勝フェーズは上位トーナメント（1〜4位・①コート）と下位リーグ（5位・6位・7位・②コート）です。決勝フェーズの結果は総当たり順位・表彰には影響しません。表彰は総当たり順位の優勝・準優勝です。</p>';
         }
       } else if(kind === 'schedule'){
         /* 対戦表はA4縦・コートごとに1ページ（1コートの表が途中で割れない形）。
