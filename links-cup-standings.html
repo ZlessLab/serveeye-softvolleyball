@@ -1013,6 +1013,7 @@
     var matchViewMode = 'court'; /* 'court' = コート別（主表示） / 'list' = 時間枠順の一覧 */
     var viewerTab = 'standings'; /* viewer: standings|courts */
     var viewerClassTab = 'S'; /* viewer standings: S|A|B */
+    try { var vcParam = new URLSearchParams(window.location.search).get('class'); if(vcParam === 'S' || vcParam === 'A' || vcParam === 'B') viewerClassTab = vcParam; } catch(e){}
     var viewerCourtTab = 1; /* viewer courts filter: 1-6=court */
     /* 借用試合：コート②③で区分が予選（P）の試合。Sクラスの休憩枠を借りているため本部が入力する */
     function isBorrowedMatch(m){ return !!m && (m.court === 2 || m.court === 3) && m.kind === 'P'; }
