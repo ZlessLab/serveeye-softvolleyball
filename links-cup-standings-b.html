@@ -3808,6 +3808,29 @@
       });
       state.overall = null; state.overallHash = null;
     }
+    /* 決勝フェーズ（F:/T:）のカードへ、総当たりの同じ対戦とまったく同じスコアを
+       保存しようとしたときの確認ガード。総当たり結果の誤転記を防ぐ（2026-12-06 Sクラスで発生）。
+       本当に同じスコアの場合は、確認ダイアログで了承すればそのまま保存できる */
+    var rrDupConfirmed = {};
+    function finalsDupRR(key, card){
+      if(!card) return null;
+      var ms = buildMatches();
+      var fm = null, rm = null;
+      ms.forEach(function(m){ if(m.key === key) fm = m; });
+      if(!fm || (fm.kind !== 'F' && fm.kind !== 'T') || !fm.aId || !fm.bId) return null;
+      ms.forEach(function(m){
+        if((m.kind === 'S' || m.kind === 'P') && m.aId && m.bId &&
+           ((m.aId === fm.aId && m.bId === fm.bId) || (m.aId === fm.bId && m.bId === fm.aId))) rm = m;
+      });
+      if(!rm) return null;
+      var rs = getResult(rm.key);
+      if(!rs || !matchWinner(rs)) return null;
+      var oriented = (rm.aId === fm.aId) ? rs : rs.map(function(x){ return [x[1], x[0]]; });
+      var sets = readCardSets(card);
+      var v = validateSetsInput(sets);
+      if(!v.ok || v.empty) return null;
+      return JSON.stringify(sets) === JSON.stringify(oriented) ? oriented : null;
+    }
     function onAction(act, el){
       var matches;
       if(act === 'unlock'){ showPinUnlock().then(function(ok){ if(ok) render(); }); return; }
@@ -3915,6 +3938,14 @@
       if(act === 'save-card' || act === 'clear-card'){
         var card = el.closest('[data-card]');
         var key = card.getAttribute('data-key');
+        if(act === 'save-card' && finalsDupRR(key, card)){
+          if(!rrDupConfirmed[key]){
+            showConfirm('入力されたスコアは、総当たりでの同じ対戦の結果とまったく同じです。\n決勝フェーズの試合結果として保存してよいですか？\n（総当たりの結果を誤って入れている場合はキャンセルしてください）').then(function(ok){
+              if(ok){ rrDupConfirmed[key] = true; onAction(act, el); }
+            });
+            return;
+          }
+        } else if(act === 'save-card'){ delete rrDupConfirmed[key]; }
         var msg = card.querySelector('[data-cardmsg]');
         var baseSnapshot = (key in baseResults) ? baseResults[key] : (getResult(key) ? JSON.stringify(getResult(key)) : '');
         /* 試合単位の古い画面チェック：開いた後に他端末で保存されていたら上書きしない */
