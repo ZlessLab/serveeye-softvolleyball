@@ -565,6 +565,9 @@
       .pdoc .pbpath.losepath{ border-top:2px dashed #666; }
       .pdoc .pbpath .plab{ font-weight:800; }
       .pdoc .pnote{ font-size:12px; color:#333; margin:0 0 6px; }
+      .pdoc .finsum{ border:1.6px solid #333; border-radius:2mm; padding:3mm 4mm; margin:0 0 6px; }
+      .pdoc .finsum .ft{ font-size:15px; font-weight:900; margin-bottom:1.5mm; }
+      .pdoc .finsum .fl{ font-size:14px; font-weight:700; line-height:1.7; }
       .pdoc h1{ font-size:21px; margin:0 0 2px; }
       .pdoc h2{ font-size:17px; margin:14px 0 6px; }
       .pdoc .pmeta{ font-size:12.5px; color:#333; margin-bottom:8px; }
@@ -1266,6 +1269,74 @@
       var w = sets ? matchWinner(sets) : null;
       if(!w) return null;
       return { winner: w === 'a' ? ra.id : rb.id, loser: w === 'a' ? rb.id : ra.id };
+    }
+    /* 決勝フェーズの結果まとめ（表示専用。保存データは読み取りのみ）：
+       決まった項目だけを {title, lines:[{lab, name}]} の形で返す */
+    /* 下位リーグ（3チーム総当たり）の順位：勝数 → セット率 → 得点率 → 総当たり順位の順 */
+    function finalsLeagueOrder(ids, vm, fallback){
+      var st = computeStats(ids, vm);
+      function ratio(x, y){ return y === 0 ? (x > 0 ? 1e9 : 0) : x / y; }
+      return ids.slice().sort(function(x, y){
+        var a = st[x], b = st[y];
+        if(b.wins !== a.wins) return b.wins - a.wins;
+        var ra = ratio(a.sw, a.sl), rb = ratio(b.sw, b.sl);
+        if(rb !== ra) return rb - ra;
+        var pa = ratio(a.pf, a.pa), pb = ratio(b.pf, b.pa);
+        if(pb !== pa) return pb - pa;
+        return fallback.indexOf(x) - fallback.indexOf(y);
+      });
+    }
+    function finalsSummaryBoxes(matches){
+      var order = finalsOrder(matches);
+      if(!order) return [];
+      var boxes = [];
+      var uf = finalsOutcome('UF', order);
+      if(uf){
+        boxes.push({ title:'上位トーナメント', lines:[
+          { lab:'優勝', name: teamName(uf.winner) },
+          { lab:'準優勝', name: teamName(uf.loser) } ] });
+      } else {
+        var s1 = finalsOutcome('SF1', order), s2 = finalsOutcome('SF2', order);
+        if(s1 && s2) boxes.push({ title:'上位トーナメント', lines:[
+          { lab:'決勝進出', name: teamName(s1.winner) + '・' + teamName(s2.winner), wide:true } ] });
+      }
+      var lids = [order[4], order[5], order[6]];
+      var lvm = [];
+      matches.forEach(function(m){
+        if(m.kind !== 'F' || ['LR1','LR2','LR3'].indexOf(m.fid) < 0 || !m.aId || !m.bId) return;
+        var sets = getResult(m.key);
+        if(sets && matchWinner(sets)) lvm.push({ a:m.aId, b:m.bId, sets:sets });
+      });
+      if(lvm.length === 3){
+        var lo = finalsLeagueOrder(lids, lvm, order);
+        boxes.push({ title:'下位リーグ', lines:[
+          { lab:'1位', name: teamName(lo[0]) },
+          { lab:'2位', name: teamName(lo[1]) },
+          { lab:'3位', name: teamName(lo[2]) } ] });
+      }
+      return boxes;
+    }
+    function finalsSummaryScreenHTML(matches){
+      var boxes = finalsSummaryBoxes(matches);
+      if(!boxes.length) return '';
+      var h = '<h3 class="sub">決勝フェーズ 結果</h3><div class="award">';
+      boxes.forEach(function(b){
+        h += '<div class="abox"><div class="at">' + b.title + '</div>';
+        b.lines.forEach(function(l){
+          h += '<div class="aline"><span class="lab"' + (l.wide ? ' style="width:auto"' : '') + '>' + l.lab + '</span><span>' + esc(l.name) + '</span></div>';
+        });
+        h += '</div>';
+      });
+      return h + '</div>';
+    }
+    function finalsSummaryPrintHTML(matches){
+      var boxes = finalsSummaryBoxes(matches);
+      if(!boxes.length) return '';
+      var h = '<div class="finsum"><div class="ft">決勝フェーズ 結果</div>';
+      boxes.forEach(function(b){
+        h += '<div class="fl">' + b.title + '　' + b.lines.map(function(l){ return l.lab + '：' + esc(l.name); }).join('　') + '</div>';
+      });
+      return h + '</div>';
     }
     function resolveFinSrc(src, order){
       if(!src) return {id:null, label:''};
@@ -2321,6 +2392,7 @@
           h += '<p class="note">ステージ2の試合は、予選の総合順位を確定すると各コートの試合列に組み上がります。</p>';
         }
         h += renderCourtGrid(matches);
+        h += finalsSummaryScreenHTML(matches);
         return h;
       }
       h += '<div class="chips">' +
@@ -2349,6 +2421,7 @@
       });
       if(curTime !== null) h += '</div>';
       if(!shown.length) h += '<div class="empty">表示する試合がありません。</div>';
+      if(matchFilter === 'all') h += finalsSummaryScreenHTML(matches);
       return h;
     }
     /* カードの入力欄から結果を読む */
@@ -3062,7 +3135,7 @@
             h += '<tr><td class="ct">' + m.time + '</td><td class="ct">' + COURT_MARK[m.court] + '</td><td class="tm">' + printLabelHTML(m) + '</td><td class="tm keep">' +
               vsStackHTML(esc(an), esc(bn)) + '</td><td class="tm nw">' + res + '</td><td class="tm keep">' + refPrintHTML(m) + '</td></tr>';
           });
-          h += '</tbody></table>' +
+          h += '</tbody></table>' + finalsSummaryPrintHTML(matches) +
             '<p class="pnote">決勝フェーズは上位トーナメント（1〜4位・①コート）と下位リーグ（5位・6位・7位・②コート）です。決勝フェーズの結果は総当たり順位・表彰には影響しません。表彰は総当たり順位の優勝・準優勝です。</p>';
         }
       } else if(kind === 'schedule'){
