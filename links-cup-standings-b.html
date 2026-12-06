@@ -819,10 +819,10 @@
        a/b/ref は {rank:n}（総当たり順位）・{win:id}・{lose:id} で表す。結果キーは 'F:<id>'。
        決勝フェーズの結果は総当たり順位・表彰には一切混ぜない */
     var FINALS_DEFS = [
-      { id:'FSF1', time:'16:00', court:4, name:'上位トーナメント 準決勝1', short:'準決勝1', cat:'上位', a:{rank:1}, b:{rank:4}, ref:[{rank:5}] },
-      { id:'FSF2', time:'16:00', court:6, name:'上位トーナメント 準決勝2', short:'準決勝2', cat:'上位', a:{rank:2}, b:{rank:3}, ref:[{rank:6}] },
-      { id:'FF', time:'16:30', court:4, name:'上位トーナメント 決勝', short:'決勝', cat:'上位', a:{win:'FSF1'}, b:{win:'FSF2'}, ref:[{lose:'FSF1'}] },
-      { id:'FL', time:'16:30', court:5, name:'下位トーナメント 決勝', short:'下位決勝', cat:'下位', a:{rank:5}, b:{rank:6}, ref:[{lose:'FSF2'}] }
+      { id:'FSF1', time:'16:00', court:4, name:'上位トーナメント 準決勝1', short:'準決勝1', cat:'上位', a:{rank:1}, b:{rank:4}, ref:[{rank:2}] },
+      { id:'FSF2', time:'16:30', court:5, name:'上位トーナメント 準決勝2', short:'準決勝2', cat:'上位', a:{rank:2}, b:{rank:3}, ref:[{lose:'FSF1'}] },
+      { id:'FF', time:'17:00', court:5, name:'上位トーナメント 決勝', short:'決勝', cat:'上位', a:{win:'FSF1'}, b:{win:'FSF2'}, ref:[{lose:'FSF2'}] },
+      { id:'FL', time:'16:00', court:6, name:'下位トーナメント 決勝', short:'下位決勝', cat:'下位', a:{rank:5}, b:{rank:6}, ref:[{rank:3}] }
     ];
     /* クラス別総当たりのクラス分け（固定）。Aクラス7チーム・Bクラス7チーム。
        イリザロフ（ab7）は棄権のため、どちらのクラスにも入らない */
