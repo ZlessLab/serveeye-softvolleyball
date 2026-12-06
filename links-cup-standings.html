@@ -824,16 +824,16 @@
     ];
     /* 決勝フェーズ（Aクラス）：クラス順位の確定後に自動で組み上がる。
        a/b/ref は {rank:n}（overall.order の順位。1〜7位＝Aクラス順位） {win:id} {lose:id} {text:'…'}（表記のみ）で表す。
-       上位トーナメント（1〜4位）と下位総当たり（5〜7位）で、結果はクラス順位・表彰に影響しない。
-       16:30は3試合同時進行で、Aクラスで空いているのは7位だけのため、準決勝1と下位総当たり（5位vs6位）の
-       審判はBクラスの準決勝敗者が務める前提で表記のみとする（5位は下位総当たりに出場するため審判と重なる） */
+       上位トーナメント（1〜4位）は③コート、下位総当たり（5〜7位）は④コートで実施する。
+       結果はクラス順位・表彰に影響しない。審判はすべてAクラス内のチームでまかなう
+       （準決勝1は2位、以降はトーナメントの敗者が次の試合の審判。下位総当たりは出ていないチームが審判） */
     var S2_DEFS = [
-      {id:'ASF1', short:'準決勝1', name:'上位トーナメント 準決勝1', cat:'上位', time:'16:30', court:6, a:{rank:1}, b:{rank:4}, ref:[{text:'Bクラスの準決勝2の敗者'}]},
-      {id:'ASF2', short:'準決勝2', name:'上位トーナメント 準決勝2', cat:'上位', time:'16:30', court:3, a:{rank:2}, b:{rank:3}, ref:[{rank:7}]},
-      {id:'AFF', short:'決勝', name:'上位トーナメント 決勝', cat:'上位', time:'17:00', court:6, a:{win:'ASF1'}, b:{win:'ASF2'}, ref:[{lose:'ASF1'}]},
-      {id:'AL1', short:'下位総当たり', name:'下位総当たり（5位 vs 6位）', cat:'下位', time:'16:30', court:2, a:{rank:5}, b:{rank:6}, ref:[{text:'Bクラスの準決勝1の敗者'}]},
-      {id:'AL2', short:'下位総当たり', name:'下位総当たり（5位 vs 7位）', cat:'下位', time:'17:00', court:5, a:{rank:5}, b:{rank:7}, ref:[{lose:'ASF2'}]},
-      {id:'AL3', short:'下位総当たり', name:'下位総当たり（6位 vs 7位）', cat:'下位', time:'17:30', court:5, a:{rank:6}, b:{rank:7}, ref:[{rank:5}]}
+      {id:'ASF1', short:'準決勝1', name:'上位トーナメント 準決勝1', cat:'上位', time:'16:30', court:3, a:{rank:1}, b:{rank:4}, ref:[{rank:2}]},
+      {id:'ASF2', short:'準決勝2', name:'上位トーナメント 準決勝2', cat:'上位', time:'17:00', court:3, a:{rank:2}, b:{rank:3}, ref:[{lose:'ASF1'}]},
+      {id:'AFF', short:'決勝', name:'上位トーナメント 決勝', cat:'上位', time:'17:30', court:3, a:{win:'ASF1'}, b:{win:'ASF2'}, ref:[{lose:'ASF2'}]},
+      {id:'AL1', short:'下位総当たり', name:'下位総当たり（5位 vs 6位）', cat:'下位', time:'16:30', court:4, a:{rank:5}, b:{rank:6}, ref:[{rank:7}]},
+      {id:'AL2', short:'下位総当たり', name:'下位総当たり（6位 vs 7位）', cat:'下位', time:'17:00', court:4, a:{rank:6}, b:{rank:7}, ref:[{rank:5}]},
+      {id:'AL3', short:'下位総当たり', name:'下位総当たり（5位 vs 7位）', cat:'下位', time:'17:30', court:4, a:{rank:5}, b:{rank:7}, ref:[{rank:6}]}
     ];
     /* クラス別総当たりのクラス分け（固定）。Aクラス7チーム・Bクラス7チーム。
        イリザロフ（ab7）は棄権のため、どちらのクラスにも入らない */
@@ -2080,10 +2080,10 @@
     }
     /* そのコートの試合列（時刻順）。buildMatches は時刻→コート順なので、コートで抜き出せば時刻順になる */
     function courtQueue(matches, court){
-      /* クラス順位の確定後は、②③コートはAクラス決勝フェーズ専用として使う。
-         Sクラスの残りの試合は別アプリで進行しているため、このアプリの②③コートでは
+      /* クラス順位の確定後は、③④コートはAクラス決勝フェーズ専用として使う（③＝上位トーナメント、④＝下位総当たり）。
+         Sクラスの残りの試合は別アプリで進行しているため、このアプリの②コートも含め、
          決勝フェーズの試合だけを「現在の試合」として出す（本部の一覧表示には全試合が残る） */
-      if(state.overall && (court === 2 || court === 3)){
+      if(state.overall && (court === 2 || court === 3 || court === 4)){
         return matches.filter(function(m){ return m.court === court && m.kind === 'T'; });
       }
       return matches.filter(function(m){ return m.court === court; });
